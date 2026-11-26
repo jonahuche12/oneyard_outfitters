@@ -19,6 +19,7 @@ class StaffWalletEntry extends Model
     public const TYPE_REVERSAL = 'reversal';
     public const TYPE_COMMISSION = 'commission';
     public const TYPE_WITHDRAWAL = 'withdrawal';
+    public const TYPE_STORE_BONUS = 'store_bonus';
 
     protected $fillable = [
         'user_id',
@@ -28,6 +29,7 @@ class StaffWalletEntry extends Model
         'order_earnings_allocation_id',
         'reverses_entry_id',
         'procurement_offer_id',
+        'store_pool_share_id',
         'reason',
         'created_by',
     ];

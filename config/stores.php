@@ -20,4 +20,18 @@ return [
     */
     'timezone' => env('STORE_TIMEZONE', 'Africa/Lagos'),
 
+    /*
+    | Store finance pool. Cycles are made of closed Lagos business days on or
+    | after pool_cutover_date (Y-m-d, null = no filter). Pool = min(cap,
+    | rate x cycle net profit) x performance factor; the reserve share goes to
+    | the store reserve ledger and the rest is shared by points.
+    */
+    'pool_cutover_date' => env('STORE_POOL_CUTOVER_DATE'),
+    'pool_cycle_days' => (int) env('STORE_POOL_CYCLE_DAYS', 6),
+    'pool_rate' => (float) env('STORE_POOL_RATE', 0.05),
+    'pool_cap' => (float) env('STORE_POOL_CAP', 15000),
+    'pool_reserve_share' => (float) env('STORE_POOL_RESERVE_SHARE', 0.30),
+    'pool_coordinator_weight' => (float) env('STORE_POOL_COORDINATOR_WEIGHT', 1.5),
+    'pool_coordinator_ceiling' => (float) env('STORE_POOL_COORDINATOR_CEILING', 0.40),
+
 ];

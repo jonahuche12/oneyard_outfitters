@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
+
+/** Append-only store reserve ledger. Balance = sum of signed amounts. */
+class StoreReserveEntry extends Model
+{
+    public const UPDATED_AT = null;
+
+    public const TYPE_CREDIT = 'credit';
+    public const TYPE_SPEND = 'spend';
+    public const TYPE_REVERSAL = 'reversal';
+
+    protected $fillable = [
+        'store_id',
+        'type',
+        'amount',
+        'store_pool_id',
+        'reverses_entry_id',
+        'reason',
+        'created_by',
+    ];
+
+    protected static function booted(): void
+    {
+        static::updating(function () {
+            throw new LogicException('Reserve entries cannot be modified.');
+        });
+
+        static::deleting(function () {
+            throw new LogicException('Reserve entries cannot be deleted.');
+        });
+    }
+
+    protected function casts(): array
+    {
+        return ['amount' => 'decimal:2'];
+    }
+
+    public static function balanceFor(Store|int $store): string
+    {
+        $id = $store instanceof Store ? $store->id : $store;
+
+        return number_format(
+            (float) static::query()->where('store_id', $id)->sum('amount'),
+            2,
+            '.',
+            ''
+        );
+    }
+
+    public function store(): BelongsTo
+    {
+        return $this->belongsTo(Store::class);
+    }
+
+    public function pool(): BelongsTo
+    {
+        return $this->belongsTo(StorePool::class, 'store_pool_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+}
