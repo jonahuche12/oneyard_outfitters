@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Stores\FinalizeStorePool;
+use App\Actions\Stores\ReverseStoreReserveSpend;
+use App\Actions\Stores\SpendStoreReserve;
 use App\Models\Store;
 use App\Models\StorePool;
+use App\Models\StoreReserveEntry;
 use App\Models\User;
 use App\Support\Stores\StorePoolAllocator;
 use App\Support\Stores\StorePoolCalculator;
@@ -52,9 +55,25 @@ class StorePoolController extends Controller
             ->get();
 
         $canFinalize = Gate::allows('finalize', [StorePool::class, $store]);
+        $canSpend = Gate::allows('spendReserve', [StorePool::class, $store]);
+        $canReverse = Gate::allows('reverseReserve', [StorePool::class, $store]);
+
+        $reserveBalance = StoreReserveEntry::exactBalanceFor($store->id);
+        $reserveEntries = StoreReserveEntry::query()
+            ->where('store_id', $store->id)
+            ->with('creator')
+            ->latest('id')
+            ->limit(50)
+            ->get();
+        $reversedIds = StoreReserveEntry::query()
+            ->where('store_id', $store->id)
+            ->whereNotNull('reverses_entry_id')
+            ->pluck('reverses_entry_id')
+            ->all();
 
         return view('stores.pool.show', compact(
-            'store', 'cycle', 'calculation', 'allocation', 'holds', 'names', 'history', 'canFinalize'
+            'store', 'cycle', 'calculation', 'allocation', 'holds', 'names', 'history', 'canFinalize',
+            'canSpend', 'canReverse', 'reserveBalance', 'reserveEntries', 'reversedIds'
         ));
     }
 
@@ -74,5 +93,38 @@ class StorePoolController extends Controller
         return redirect()
             ->route('stores.pool.show', $store)
             ->with('status', 'Store pool finalized. Staff bonuses were credited to their wallets.');
+    }
+
+    public function spendReserve(Request $request, Store $store, SpendStoreReserve $action): RedirectResponse
+    {
+        Gate::authorize('spendReserve', [StorePool::class, $store]);
+
+        $data = $request->validate([
+            'amount' => ['required', 'string', 'max:20'],
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        // A ValidationException from the action (overdraft, staff, inactive store) redirects back.
+        $action->execute($store, $data['amount'], $data['reason'], $request->user());
+
+        return redirect()
+            ->route('stores.pool.show', $store)
+            ->with('status', 'Reserve spend recorded.');
+    }
+
+    public function reverseReserve(Request $request, Store $store, StoreReserveEntry $reserveEntry, ReverseStoreReserveSpend $action): RedirectResponse
+    {
+        Gate::authorize('reverseReserve', [StorePool::class, $store]);
+        abort_unless($reserveEntry->store_id === $store->id, 404);
+
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        $action->execute($reserveEntry, $data['reason'], $request->user());
+
+        return redirect()
+            ->route('stores.pool.show', $store)
+            ->with('status', 'Reserve spend reversed.');
     }
 }

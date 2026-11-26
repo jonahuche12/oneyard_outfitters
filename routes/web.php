@@ -113,6 +113,10 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::post('/stores/{store}/pool/finalize', [\App\Http\Controllers\StorePoolController::class, 'finalize'])
         ->name('stores.pool.finalize');
+    Route::post('/stores/{store}/pool/reserve-spend', [\App\Http\Controllers\StorePoolController::class, 'spendReserve'])
+        ->name('stores.pool.reserve.spend');
+    Route::post('/stores/{store}/pool/reserve/{reserveEntry}/reverse', [\App\Http\Controllers\StorePoolController::class, 'reverseReserve'])
+        ->name('stores.pool.reserve.reverse');
 
 Route::get('/my-store', [\App\Http\Controllers\StoreController::class, 'mine'])
         ->name('my-store');

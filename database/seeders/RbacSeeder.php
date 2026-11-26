@@ -294,6 +294,11 @@ class RbacSeeder extends Seeder
                 'description' => 'Finalize store finance pool cycles',
             ],
             [
+                'name' => 'Spend store reserve',
+                'slug' => 'stores.reserve.spend',
+                'description' => 'Record spends from a store finance-pool reserve and reverse them.',
+            ],
+            [
                 'name' => 'View Assigned Funds',
                 'slug' => 'stores.funds.view',
                 'description' => 'View assigned-fund records and store fund requests within authorized scope.',
@@ -572,6 +577,7 @@ class RbacSeeder extends Seeder
                     'stores.manage',
                     'stores.remittances.review',
                     'stores.pools.finalize',
+                    'stores.reserve.spend',
                     'stores.funds.view',
                     'stores.funds.manage',
 
@@ -751,6 +757,7 @@ class RbacSeeder extends Seeder
                     'earnings.adjustments.create',
                     'stores.remittances.review',
                     'stores.pools.finalize',
+                    'stores.reserve.spend',
                     'stores.funds.view',
                     'stores.funds.review',
 

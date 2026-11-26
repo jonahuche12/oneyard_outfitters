@@ -172,6 +172,120 @@
         @endif
     </section>
 
+    @php
+        $reserveLabels = [
+            'pool_reserve' => 'Pool reserve',
+            'pool_excess' => 'Coordinator ceiling excess',
+            'credit' => 'Credit',
+            'spend' => 'Spend',
+            'reversal' => 'Reversal',
+        ];
+        $spendReopen = old('form') === 'spend' && $errors->any();
+    @endphp
+
+    <section class="oy-card overflow-hidden">
+        <div class="flex flex-col gap-3 border-b border-slate-200 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div>
+                <h2 class="text-base font-bold text-slate-900">Reserve</h2>
+                <p class="text-xs text-slate-500">Balance is the sum of all entries below.</p>
+            </div>
+            <div class="flex items-center gap-4">
+                <p class="text-xl font-bold tabular-nums text-slate-900">{{ $naira($reserveBalance) }}</p>
+                @if($canSpend)
+                    <button type="button" data-open-dialog="store-pool-spend-dialog" class="oy-btn oy-btn-primary">Record spend</button>
+                @endif
+            </div>
+        </div>
+        @if($reserveEntries->isEmpty())
+            <p class="px-4 py-5 text-sm text-slate-600 sm:px-6">No reserve entries yet.</p>
+        @else
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-100 text-sm">
+                    <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        <tr><th class="px-4 py-2">Date</th><th class="px-4 py-2">Type</th><th class="px-4 py-2 text-right">Amount</th><th class="px-4 py-2">Reason</th><th class="px-4 py-2">By</th><th class="px-4 py-2"></th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach($reserveEntries as $entry)
+                            <tr>
+                                <td class="px-4 py-2">{{ $entry->created_at?->format('d M Y H:i') }}</td>
+                                <td class="px-4 py-2">{{ $reserveLabels[$entry->type] ?? $entry->type }}@if($entry->reverses_entry_id) <span class="text-xs text-slate-500">(of #{{ $entry->reverses_entry_id }})</span>@endif</td>
+                                <td class="px-4 py-2 text-right tabular-nums {{ (float) $entry->amount < 0 ? 'text-red-700' : 'text-emerald-700' }}">{{ (float) $entry->amount < 0 ? '-' : '+' }}{{ $naira(abs((float) $entry->amount)) }}</td>
+                                <td class="px-4 py-2">{{ $entry->reason }}</td>
+                                <td class="px-4 py-2">{{ $entry->creator?->name }}</td>
+                                <td class="px-4 py-2 text-right">
+                                    @if($canReverse && $entry->type === 'spend')
+                                        @if(in_array($entry->id, $reversedIds, true))
+                                            <span class="text-xs text-slate-500">Reversed</span>
+                                        @else
+                                            <button type="button"
+                                                    data-open-reverse
+                                                    data-action="{{ route('stores.pool.reserve.reverse', [$store, $entry]) }}"
+                                                    data-amount="{{ $naira(abs((float) $entry->amount)) }}"
+                                                    class="text-xs font-semibold text-red-700 hover:text-red-900">Reverse</button>
+                                        @endif
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </section>
+
+    @if($canSpend)
+        <dialog id="store-pool-spend-dialog"
+                @if($spendReopen) data-reopen @endif
+                aria-labelledby="store-pool-spend-title"
+                class="m-auto w-[calc(100vw-1.5rem)] max-w-md rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/50">
+            <form method="POST" action="{{ route('stores.pool.reserve.spend', $store) }}" data-submit-spinner>
+                @csrf
+                <input type="hidden" name="form" value="spend">
+                <div class="space-y-3 p-5">
+                    <h2 id="store-pool-spend-title" class="text-base font-bold">Record reserve spend</h2>
+                    <p class="text-sm text-slate-600">Available: {{ $naira($reserveBalance) }}. A spend cannot be edited; mistakes are corrected by reversing it.</p>
+                    <label class="block text-sm font-medium text-slate-700">Amount (NGN)
+                        <input type="text" name="amount" inputmode="decimal" required value="{{ $spendReopen ? old('amount') : '' }}"
+                               class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </label>
+                    <label class="block text-sm font-medium text-slate-700">Reason (10 to 500 characters)
+                        <textarea name="reason" rows="3" required maxlength="500"
+                                  class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{{ $spendReopen ? old('reason') : '' }}</textarea>
+                    </label>
+                    @if($spendReopen)
+                        <p class="text-sm text-red-700">{{ $errors->first('amount') ?: ($errors->first('reason') ?: $errors->first()) }}</p>
+                    @endif
+                </div>
+                <div class="flex flex-col-reverse gap-2 border-t border-slate-200 px-5 py-4 sm:flex-row sm:justify-end">
+                    <button type="button" data-close-dialog class="oy-btn oy-btn-secondary w-full sm:w-auto">Cancel</button>
+                    <button type="submit" data-loading-text="Recording..." class="oy-btn oy-btn-primary w-full sm:w-auto">Record spend</button>
+                </div>
+            </form>
+        </dialog>
+    @endif
+
+    @if($canReverse)
+        <dialog id="store-pool-reverse-dialog"
+                aria-labelledby="store-pool-reverse-title"
+                class="m-auto w-[calc(100vw-1.5rem)] max-w-md rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/50">
+            <form method="POST" action="#" data-reverse-form data-submit-spinner>
+                @csrf
+                <div class="space-y-3 p-5">
+                    <h2 id="store-pool-reverse-title" class="text-base font-bold">Reverse this spend?</h2>
+                    <p class="text-sm text-slate-600">This returns <span data-reverse-amount class="font-semibold"></span> to the reserve. It can only be done once.</p>
+                    <label class="block text-sm font-medium text-slate-700">Reason (10 to 500 characters)
+                        <textarea name="reason" rows="3" required maxlength="500"
+                                  class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+                    </label>
+                </div>
+                <div class="flex flex-col-reverse gap-2 border-t border-slate-200 px-5 py-4 sm:flex-row sm:justify-end">
+                    <button type="button" data-close-dialog class="oy-btn oy-btn-secondary w-full sm:w-auto">Cancel</button>
+                    <button type="submit" data-loading-text="Reversing..." class="oy-btn oy-btn-primary w-full sm:w-auto">Reverse spend</button>
+                </div>
+            </form>
+        </dialog>
+    @endif
+
     @if($canFinalize && $cycle['ready'] && $holds === [])
         <dialog id="store-pool-finalize-dialog"
                 aria-labelledby="store-pool-finalize-title"

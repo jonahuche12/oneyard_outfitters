@@ -14,6 +14,8 @@ class StoreReserveEntry extends Model
     public const TYPE_CREDIT = 'credit';
     public const TYPE_SPEND = 'spend';
     public const TYPE_REVERSAL = 'reversal';
+    public const TYPE_POOL_RESERVE = 'pool_reserve';
+    public const TYPE_POOL_EXCESS = 'pool_excess';
 
     protected $fillable = [
         'store_id',
@@ -51,6 +53,18 @@ class StoreReserveEntry extends Model
             '.',
             ''
         );
+    }
+
+    /** Exact balance for overdraft checks (bcmath, no float rounding). */
+    public static function exactBalanceFor(int $storeId): string
+    {
+        $total = '0.00';
+
+        foreach (static::query()->where('store_id', $storeId)->pluck('amount') as $amount) {
+            $total = bcadd($total, (string) $amount, 2);
+        }
+
+        return $total;
     }
 
     public function store(): BelongsTo
