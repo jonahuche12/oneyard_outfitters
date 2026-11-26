@@ -313,6 +313,7 @@ class RbacTest extends TestCase
             'measurements.review',
             'stores.manage',
             'stores.remittances.review',
+            'stores.pools.finalize',
             'stores.funds.view',
             'stores.funds.review',
             'stores.funds.manage',

@@ -289,6 +289,11 @@ class RbacSeeder extends Seeder
                 'description' => 'Confirm or reject remissions of store closing balances to finance.',
             ],
             [
+                'name' => 'Finalize store pools',
+                'slug' => 'stores.pools.finalize',
+                'description' => 'Finalize store finance pool cycles',
+            ],
+            [
                 'name' => 'View Assigned Funds',
                 'slug' => 'stores.funds.view',
                 'description' => 'View assigned-fund records and store fund requests within authorized scope.',
@@ -566,6 +571,7 @@ class RbacSeeder extends Seeder
 
                     'stores.manage',
                     'stores.remittances.review',
+                    'stores.pools.finalize',
                     'stores.funds.view',
                     'stores.funds.manage',
 
@@ -744,6 +750,7 @@ class RbacSeeder extends Seeder
                     'earnings.pools.finalize',
                     'earnings.adjustments.create',
                     'stores.remittances.review',
+                    'stores.pools.finalize',
                     'stores.funds.view',
                     'stores.funds.review',
 
