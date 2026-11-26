@@ -7033,3 +7033,15 @@ operations unless a specific integration change is approved.
 - Not built: reserve spend screen (finance/admin spend from the reserve with a reason; ledger entries exist, no UI), history beyond the last 10, any link from the finance dashboard.
 - Open: unclosed 20 Nov and the 45,600 opening shortfall on 22 Nov (cause unknown); Mailtrap rate limit on queued mail; Meta template approval; git push credential (branch is ahead of origin).
 - Next: commit, browser verification on dev data (finalize only deliberately, it credits real wallets), then reserve spend design.
+
+### 2026-11-26 — Store Daily Cash: Cash Gap Diagnosis, Lagos Day, Late Close — VERIFIED (test level)
+- Diagnosis (store 1, read-only): 20 Nov was opened 11:59 and never closed; no screen could close it after midnight. 21 Nov has no record and no activity. 22 Nov opened at 99,200 (cash 2,000 / bank 97,200) against an expected 144,800 from the 20 Nov opening, collections and expense, a gap of 45,600. At least 71,400 appears to have moved from cash to bank, which the system cannot record; the remaining 45,600 left with no record (inferred; cause unconfirmed). 22 and 23 Nov reconcile on totals. The 23 Nov bank remittance of 75,800 was rejected as not received and is still owed.
+- The three existing remittance rows show submitted_at exactly one hour after reviewed_at. SubmitStoreRemittance writes plain now() and no other code writes the column, so these rows look hand-edited during testing (inferred). No code change.
+- Root cause found: StoreDailyCashController::open and close used UTC today() and close could only act on today's record. Both now use StoreBusinessDay (Lagos). StoreController::show and the store page heading also use it.
+- Added: migration 2026_11_26_150000 (closed_at, closed_late, close_note), closed_at stamped on normal close, CloseUnclosedStoreDay (active coordinator only; counted cash and bank, reason 10-500 chars; earlier days only; flagged closed_late), route stores.daily-cash.close-past, and an "Earlier days not closed" panel on the store page for the coordinator.
+- `php artisan test tests/Feature/Stores/StoreLateCloseTest.php tests/Feature/Stores/StoreDailyCashTest.php` (user-run): 19 passed / 106 assertions. `php artisan test tests/Feature/Stores` earlier in the unit: 307 passed / 1141 assertions.
+- Config: STORE_POOL_CUTOVER_DATE=2026-11-22 set in .env (local only; set it on every environment).
+- Not verified: browser walkthrough of the panel; 20 Nov not yet closed (needs the coordinator's counted figures); full suite.
+- Not built: refusing a new opening while an earlier day is unclosed (deliberately deferred until 20 Nov is closed); admin resolution permission stores.cash.resolve (only if the coordinator route proves insufficient); a cash/bank transfer record.
+- Open: the 45,600 and the cash-to-bank movement need an explanation from the coordinator or finance; the rejected 75,800 bank remittance is still owed.
+- Next: close 20 Nov in the browser with real counts, then add the opening block.
