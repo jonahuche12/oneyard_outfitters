@@ -6895,3 +6895,141 @@ operations unless a specific integration change is approved.
 - Script correction required before resuming: allow a not-yet-existing destination directory during preflight, then create parent directories during the write stage after all preflight checks pass and backups are made. Preserve the corrected method-scoped `show()` preflight; do not reintroduce a global occurrence check for `canManageItems`, which appears more than once in the controller.
 - Verification status: NOT TESTED. No migrations, feature tests, full test suite, browser walkthrough, commit, or push have been reported for this unit.
 - Resume instruction: continue with the corrected complete implementation script, inspect its resulting diff, add and run the focused tests, review the implementation, and update this log with actual test output before proceeding to the separate consignment-reversal unit.
+
+### 2026-11-26 — Store Dashboard Audit and Metrics Rebuild — IN PROGRESS
+- Audit of store 1 (user-run tinker output): sales 10 / 220,400.00; payments 13 / 210,400.00, tips 0; receivables 10,000.00; inventory value matches quantity x cost. Daily reconciliation ties on the total for 22 and 23 Nov (variance 0).
+- Defects confirmed in StoreDashboardController: (1) throughput drops consigned stock (owner-store filter); (2) throughput ignores manual additions and consignment_out; (3) expected remittance mixes dispatch value, funds and expenses and depends on the date filter; (4) goods_purchase is 95% of expenses; (5) mixed-unit "units sold" and throughput chart; (6) period boundaries use UTC, not Africa/Lagos; (7) GREATEST() is MySQL-only.
+- Approved definitions: owed = latest closed day counted balance minus confirmed remittances; overdue after config('stores.remittance_flag_days'); reconciliation on totals with cash/bank movement shown separately; stock accountability from the movement ledger; performance block with gross margin from cost snapshots; metrics in a tested class, Lagos days.
+- Unit A: app/Support/Stores/StoreDashboardMetrics.php created (performance, receivables ageing, expenses, top items). Not yet wired to the controller. Verification against audited figures: pending.
+- Data observation: 20 Nov never closed, 21 Nov has no record, 22 Nov opened 45,600 below the expected carry-forward. Cause unknown.
+- Side findings (separate unit E): RecordStockSale uses today() in UTC for the business day; sales check quantity, not quantity minus quarantined; RecordStockSalePayment has no open-day check.
+- Next: Units B and C.
+
+### 2026-11-26 — Store Dashboard Metrics: Units A, B, C — IMPLEMENTED (verification noted below)
+- Unit A (StoreDashboardMetrics) VERIFIED against store 1 tinker output: revenue 220,400.00; collections 210,400.00; receivables 10,000.00; COGS 154,820.00; margin 65,580.00 (29.8%); expenses 79,600.00 (operating 4,000.00, goods purchase 75,600.00). Lagos-day grouping confirmed.
+- Defect found and fixed in Unit A: stock_levels.quantity is AVAILABLE stock (quarantine held separately), so available = quantity, not quantity minus quarantined. The old dashboard formula is also wrong.
+- Unit B (StoreCashMetrics): daily reconciliation on totals (opening + collections + funds confirmed after opening - expenses vs counted close); remittances tracked against closing balance, not inside the day; owed = latest closed day counted balance minus confirmed remittances; overdue after config('stores.remittance_flag_days'); unclosed past days listed.
+- Unit C (StoreStockAccountability): per item from the signed movement ledger (direction derived from type); compared with stock_levels; differences shown, never netted.
+- Verification of B and C: pending tinker output (stores 1 and 2).
+- Not yet done: Unit D (controller, view, charts, tests), Unit E (RecordStockSale/RecordStockSalePayment day handling).
+
+### 2026-11-26 — Store Dashboard Rebuild: Unit D (controller, view, tests) — IMPLEMENTED
+- Units B and C VERIFIED against store 1 and store 2 tinker output: reconciliation ties (variance 0.00 on 22 and 23 Nov), amount still to submit 75,800.00 (overdue, 3 days), unclosed day 20 Nov listed, stock balanced for all items in both stores. Earlier "doubled" movement sums confirmed as unsigned quantities (direction comes from type).
+- StoreDashboardMetrics gained inventory() and recent(); StoreDashboardController replaced by a thin controller (old copy /tmp/StoreDashboardController.php.old); stores/dashboard.blade.php replaced (old copy /tmp/dashboard.blade.php.old). Mixed-unit throughput chart removed. dashboard.js unchanged (revenue and collections charts).
+- Added tests/Feature/Stores/StoreDashboardTest.php (12 tests: Lagos day boundary, tips vs receivables, per-unit quantities and uncosted lines, expenses split, funds after opening, remittance overdue/confirmed, ledger direction, page access).
+- Test results and browser verification: record from the next run.
+- Open: Unit E (RecordStockSale and RecordStockSalePayment use UTC today()/no open-day check); 20 Nov never closed and 22 Nov opened 45,600 below the carry-forward, cause unknown; config('stores.timezone') defaults to Africa/Lagos in code (not in config/stores.php).
+
+### 2026-11-26 — Unit E: Sale and Payment Business-Day Handling — SCRIPT PREPARED (not yet run or verified)
+- Code read: RecordStockSale used today() (UTC) to find the open day; RecordStockSalePayment had no open-day check and accepted a client paid_at. No view posts paid_at for stock-sale payments (grep).
+- Script scripts/unit_e_business_day.py: adds App\Support\Stores\StoreBusinessDay (Lagos today(), locked open-record check) and config('stores.timezone'); RecordStockSale uses it (message unchanged); RecordStockSalePayment requires today's open record, drops paid_at and stamps now(); existing *Sale* tests switched from today() to the resolver. Backups in /tmp/*.unitE.bak (delete before staging).
+- New tests/Feature/Stock/SaleBusinessDayTest.php (7): no record, closed day, Lagos vs UTC boundary, payment refused when closed or unopened, payment on older sale allowed, paid_at ignored.
+- Decision: payments on older sales are blocked when today is not open.
+- Pending: run results, StoreSalesController::businessDayIsOpen and date-range inspection, remaining today() in tests.
+- Follow-ups outside this unit: RecordStoreExpense:49 uses today(); RequestStoreFunds, CreateDirectStoreFundAssignment, ConfirmStoreFundAssignmentReceipt day derivation not inspected.
+- Store Finance Pool design still awaiting CONTINUE / IMPROVE / REDO.
+
+### 2026-11-26 — Unit E: Fix Script Halted; Controller Findings
+- User-run: scripts/unit_e_fixes.py exited with no changes (StoreSalesHttpTest has no Store::query()->create anchor). Three failures from the previous run remain: paid_at test (microsecond precision), two StoreSalesHttpTest payment tests (no open day in fixture; foreign-sale payment returns redirect instead of 403 because the open-day check precedes the ownership check).
+- Finding (grep): StoreSalesController::businessDayIsOpen (line 540) uses UTC today(); line 273 `$today = today()` drives dashboard ranges (lines ~300, 353, 364 whereBetween paid_at). Not yet inspected.
+- Pending: files requested above; Finance Pool design awaiting CONTINUE/IMPROVE/REDO.
+
+### 2026-11-26 — Unit E: Fix Script Reported Applied
+- User-run: scripts/unit_e_fixes.py printed "Applied. Backups in /tmp/*.unitE2.bak" (terminal echo of the heredoc was garbled; application inferred from the success message, to be confirmed by git diff --stat).
+- Pending: Stock and Stores folder run, diff stat, salesDashboard() Lagos-boundary change (method output requested), Finance Pool design decision.
+
+### 2026-11-26 — Unit E: Sale and Payment Business-Day Handling — VERIFIED (test level)
+- `php artisan test tests/Feature/Stock tests/Feature/Stores` (user-run): 383 passed / 1610 assertions / 0 failed. git diff --check clean.
+- Applied: StoreBusinessDay resolver, config('stores.timezone'), RecordStockSale and RecordStockSalePayment on the Lagos day, payment open-day check after the ownership check (foreign sale returns 403), client paid_at dropped, StoreSalesController::businessDayIsOpen on the Lagos day, fixtures updated, SaleBusinessDayTest (7).
+- Open: salesDashboard() still uses UTC today() and unconverted Carbon ranges (method read; patch pending lines 440-540); RecordStoreExpense:49 and fund-assignment day logic; Finance Pool design awaiting CONTINUE/IMPROVE/REDO.
+- Uncommitted: Unit E plus the dashboard rebuild and remittance views; commit separately.
+
+### 2026-11-26 — Unit E: salesDashboard Lagos Boundaries — VERIFIED (test level)
+- `php artisan test tests/Feature/Stock tests/Feature/Stores` (user-run): 384 passed / 1612 assertions / 0 failed. SalesDashboardLagosDayTest (1) passed.
+- StoreSalesController::salesDashboard now uses the Lagos day with paid_at ranges converted to UTC. Unit E complete for sale, payment and sales-dashboard day handling.
+- Open: RecordStoreExpense:49 (UTC today()); sales filter ranges (lines ~262/265); fund-assignment day logic; 20 Nov unclosed / 22 Nov opening shortfall of 45,600; commit Unit E separately from the dashboard rebuild.
+- Next: Store Finance Pool design decision.
+
+### 2026-11-26 — Store Finance Pool: DESIGN APPROVED
+- User: CONTINUE with coordinator weight 1.5.
+- Frozen: 6 closed Lagos days per cycle from a cut-over date; net profit = collected-share gross margin minus operating expenses (goods purchases and reserve spend excluded); pool = min(15,000, 5% x net) x performance factor (40% sales days, 30% collection, 20% remittances on time, 10% stock balanced); 30% to a per-store reserve ledger (finance/admin spend with reason); 70% staff portion by points (coordinator 1.5, assistant 1.0, activity weight 30%), coordinator above any assistant and capped at 40% of the whole pool; finance finalizes, then store_bonus wallet entries; held for stock variance or overdue remittance.
+- Build order: expense day fix, schema, calculator, allocation, finalization, reserve spend, UI.
+- Pending: RecordStoreExpense.php (requested). No code changed.
+
+### 2026-11-26 — Store Expense Business Day — SCRIPT PREPARED (not yet run or verified)
+- RecordStoreExpense used UTC today() for the open-day lookup. scripts/unit_e_expense.py switches it to StoreBusinessDay::openRecordOrFail (same message and check order). New ExpenseBusinessDayTest (1). Backup in /tmp (delete before staging). Results pending.
+- Next: Finance Pool schema and models (Step 2 of the approved build order).
+
+### 2026-11-26 — Store Expense Business Day — VERIFIED (test level)
+- `php artisan test` ExpenseBusinessDayTest + StoreExpenseTest + StoreExpensesHttpTest (user-run): 17 passed / 77 assertions / 0 failed. git diff --check clean. RecordStoreExpense now uses StoreBusinessDay (Lagos). Backup /tmp/RecordStoreExpense.php.*.unitE4.bak; scripts/ not for staging.
+- Next: Finance Pool Step 2 schema, presented for approval: store_pool_cycles, store_pool_cycle_days, store_pools, store_pool_shares, store_reserve_entries; staff_wallet_entries gains store_pool_share_id (unique) and type store_bonus. Defaults: a day counts when its record is closed and on or after pool_cutover_date; first cycle starts at the first such day; reserve credited at finalization.
+- Awaiting CONTINUE. No code changed.
+
+### 2026-11-26 — Store Finance Pool Step 2: Conventions Read, Migrations Still Needed
+- User-run output: StaffWalletEntry and StoreRemittance models seen (append-only hooks confirmed); migrate:status tail shows batch 61 ran. The three migration files were listed but not shown, so the wallet type column kind (string or enum) is unknown.
+- Requested: contents of the staff_wallet_entries create migration, the procurement_offer_id migration and the store_remittances migration. No code changed.
+
+### 2026-11-26 — Store Finance Pool Step 2 (Schema): VERIFIED (test level)
+- User-run: migrate DONE (2026_11_26_120000); StorePoolSchemaTest + StoreRemittanceSchemaTest 21 passed / 47 assertions; tests/Feature/Earnings + tests/Feature/Stores 458 passed / 1806 assertions / 0 failed. git diff --check result not visible in the output.
+- Terminal echo of heredocs was garbled; file contents not re-read. git status requested to confirm the files exist.
+- Step 3 (cycle builder and metrics, read-only) design presented; open decisions: collected-share margin, active sales day, collection ratio, on-time remittance, activity points. Files requested: StoreDashboardMetrics, StoreStaff, StockSale, StockSaleItem, StockSalePayment.
+- Uncommitted: Unit E, expense day fix, dashboard rebuild, pool schema. Commit in separate commits.
+
+### 2026-11-26 — Finance Pool Step 3: Inputs Read, Decisions Pending
+- git status: pool files present; StoreDashboardMetrics, StoreCashMetrics, StoreStockAccountability and StoreDashboardTest are still untracked (commit before building on them).
+- Read: StoreDashboardMetrics (reusable revenue, collections, COGS, operating expenses), StoreStaff (starts_at/ends_at give presence days), sale/payment/expense models (created_by, received_by, recorded_by give per-person activity). Gap: no collected-share margin yet.
+- Pending: five metric decisions (defaults proposed) and StoreCashMetrics for the remittance component. No code changed.
+
+### 2026-11-26 — Finance Pool Step 3: Cycle Builder and Calculator — IMPLEMENTED (not yet verified)
+- Commits (user-run): 6dace8b dashboard rebuild; 33b211d expense business day; 43d12af pool schema. Push state unconfirmed.
+- Added StorePoolCycleBuilder (next N closed days on/after pool_cutover_date, skipping days in saved cycles) and StorePoolCalculator (collected-share margin capped at 1, net profit, capped amount, performance factor 40/30/20/10, pool, 30% reserve, hold reasons). Read-only; writes nothing. Files written by shell script, not pasted.
+- Decisions: on-time remittance deadline = end of (business date + flag days - 1), matching the overdue rule; stock-balanced is current-state (accountability has no as-at mode); staff points and assistant cap moved to Step 4 (90% assistant cap unconfirmed).
+- Pending: lint, tests, Stores folder run.
+
+### 2026-11-26 — Finance Pool Step 3: Cycle Builder and Calculator — VERIFIED (focused)
+- `php artisan test tests/Feature/Stores/StorePoolCalculatorTest.php` (user-run): 14 passed / 46 assertions. First run failed on a helper named result() clashing with PHPUnit's final TestCase::result(); renamed to poolResult() (test only, no application change).
+- Verified: cycle chunking (5 days not ready, 6 ready), saved-cycle skip, cutover date, unclosed-day hold, incomplete-cycle rejection, zero pool, collected-share ratio and cap at 1, pool cap 15,000, factor weights and split (200.01 / 60.00 / 140.01), stock-variance hold, rejected and late remittances not on time, Lagos sales days.
+- Not covered: remittance_overdue hold reason; stock-balanced is current-state only.
+- Next: Step 4 (staff allocation: points, coordinator 1.5, 40% ceiling, assistant cap 90% pending confirmation), then Step 5 finalization.
+
+### 2026-11-26 — Finance Pool Step 4: Allocator — IMPLEMENTED (not yet verified)
+- Confirmed store_expenses recorder column is recorded_by. Step 4 defaults accepted: activity counted for eligible staff on assigned days only; end day inclusive; sole-coordinator excess to reserve; inactive staff flagged (Step 5 holds); ceiling per coordinator; assistant cap 90% (config stores.pool_assistant_cap).
+- Added StorePoolAllocator (read-only: score 0.7 base + 0.3 activity, assistant cap, coordinator ceiling with redistribution, largest-remainder cents) and StorePoolAllocatorTest (11 tests). Files written by script. Results pending.
+- Next: Step 5 finalization (persist cycle, days, pool, shares, store_bonus wallet entries, reserve ledger entry incl. ceiling excess).
+
+### 2026-11-26 — Finance Pool Step 4: Allocator — VERIFIED (focused)
+- `php artisan test tests/Feature/Stores/StorePoolAllocatorTest.php` (user-run): 11 passed / 35 assertions. Config key stores.pool_assistant_cap added (default 0.90).
+- Verified: incomplete cycle rejected; no staff held (no_eligible_staff); sole coordinator capped at 40% of pool with excess to reserve; 1.5:1:1 split; busy assistant capped at 90% (368.42 / 331.58); ceiling redistribution to assistants; mid-cycle coordinator change; ended assignments ineligible; remainder cents to lowest user id, sums exact; inactive flagged; activity outside assigned days ignored.
+- Not covered: several coordinators with ceiling hit on one; tie-break between equal fractions across mixed roles.
+- Next: Step 5 finalization.
+
+### 2026-11-26 — Finance Pool Step 5: Finalization — VERIFIED (focused)
+- `php artisan test tests/Feature/Stores/FinalizeStorePoolTest.php` (user-run): 10 passed / 31 assertions.
+- Verified: pool, shares, store_bonus wallet entries (80.00 / 60.01) and pool_reserve entry written; sole-coordinator excess to pool_excess; snapshot flags beneficiary finalizer; finalized days not reused; incomplete cycle refused; no staff and inactive staff return a hold and write nothing; zero pool finalizes with no entries; unauthorized and inactive actors refused.
+- Not covered: concurrent finalization (lock only); permission not yet seeded in RbacSeeder.
+- Allocator commit 9c82de2. Next: seed stores.pools.finalize (finance, admin) + RbacTest list, then route/policy/UI for finalize, then reserve spend.
+
+### 2026-11-26 — Finance Pool: Permission stores.pools.finalize Seeded (pending verification)
+- Added by script: definition (copied from stores.remittances.review block), grants at the two roles that hold remittances.review (expected admin and finance; confirm in diff), RbacTest list entry. Backups in /tmp/*.pools.bak. RbacSeeder re-run on dev. Test result pending.
+- Deployment: run RbacSeeder on every environment.
+- Next: StorePoolPolicy, preview screen (calculator + allocator + hold reasons), Finalize modal with spinner.
+
+### 2026-11-26 — Finance Pool Step 6: Policy Started
+- Grant check (user-run tinker): stores.pools.finalize held by super-admin, admin, finance. RbacTest 15 passed / 140 assertions.
+- Added StorePoolPolicy (view: finalizers or the store's active coordinator; finalize: active user, active store, permission) and StorePoolPolicyTest (5). Results pending.
+- Next: StorePoolController (preview + finalize), routes, Blade view with finalize modal and spinner, HTTP tests, history list. View conventions requested.
+
+### 2026-11-26 — Finance Pool Step 6: Policy VERIFIED
+- `StorePoolPolicyTest` (user-run): 5 passed / 9 assertions. Seeder commit was a no-op (already committed earlier); branch 7 commits ahead of origin.
+- Committing FinalizeStorePool, FinalizeStorePoolTest, StorePoolPolicy, StorePoolPolicyTest together.
+- Next: StorePoolController, routes, view with finalize modal and spinner, HTTP tests. Modal/spinner markup conventions still to be read.
+
+### 2026-11-26 — Store Finance Pool Step 6: Preview, Finalize and History Screen — VERIFIED (test level)
+- Added StorePoolController (show, finalize), routes stores.pool.show (GET /stores/{store}/pool) and stores.pool.finalize (POST), view stores/pool/show.blade.php, resources/js/stores/pool.js (dialog open/close), and a "Pool" link on the store page gated by StorePoolPolicy::view.
+- The page uses the same cycle builder, calculator and allocator as FinalizeStorePool, so the preview matches what finalizing writes. It shows the cycle, the net profit and pool figures, the performance factor breakdown, the staff allocation preview with inactive flags, unclosed days, hold reasons, and finalized history (last 10).
+- The Finalize button and modal (data-submit-spinner) appear only for finalizers when the cycle is ready and there are no hold reasons. Coordinators can view but not finalize; assistants and outsiders get 403. A held pool redirects back with an error and writes nothing; an incomplete cycle returns the action's cycle validation error.
+- `php artisan test tests/Feature/Stores/StorePoolHttpTest.php` (user-run): 10 passed / 52 assertions. `php artisan test tests/Feature/Stores tests/Feature/RbacTest.php`: 313 passed / 1245 assertions / 0 failed. view:cache and npm run build clean; git diff --check clean.
+- Not verified: browser walkthrough (not-ready, held and ready stores; finalize modal and spinner); full suite since the pool work; route:list output.
+- Not built: reserve spend screen (finance/admin spend from the reserve with a reason; ledger entries exist, no UI), history beyond the last 10, any link from the finance dashboard.
+- Open: unclosed 20 Nov and the 45,600 opening shortfall on 22 Nov (cause unknown); Mailtrap rate limit on queued mail; Meta template approval; git push credential (branch is ahead of origin).
+- Next: commit, browser verification on dev data (finalize only deliberately, it credits real wallets), then reserve spend design.
