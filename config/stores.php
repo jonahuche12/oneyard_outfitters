@@ -33,5 +33,6 @@ return [
     'pool_reserve_share' => (float) env('STORE_POOL_RESERVE_SHARE', 0.30),
     'pool_coordinator_weight' => (float) env('STORE_POOL_COORDINATOR_WEIGHT', 1.5),
     'pool_coordinator_ceiling' => (float) env('STORE_POOL_COORDINATOR_CEILING', 0.40),
+    'pool_assistant_cap' => (float) env('STORE_POOL_ASSISTANT_CAP', 0.90),
 
 ];
