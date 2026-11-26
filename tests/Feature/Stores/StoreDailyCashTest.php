@@ -30,7 +30,7 @@ class StoreDailyCashTest extends TestCase
         $record = StoreDailyCashRecord::query()->sole();
 
         $this->assertSame($store->id, $record->store_id);
-        $this->assertSame(today()->toDateString(), $record->business_date->toDateString());
+        $this->assertSame(\App\Support\Stores\StoreBusinessDay::today(), $record->business_date->toDateString());
         $this->assertSame('1250.50', $record->entered_opening_cash);
         $this->assertSame('9000.00', $record->entered_opening_bank);
         $this->assertSame('0.00', $record->assigned_opening_cash);
@@ -59,7 +59,7 @@ class StoreDailyCashTest extends TestCase
             $store,
             $coordinator,
             StoreFundAssignment::STATUS_CONFIRMED,
-            today()->toDateString(),
+            \App\Support\Stores\StoreBusinessDay::today(),
             '100.25',
             '2000.00'
         );
@@ -68,7 +68,7 @@ class StoreDailyCashTest extends TestCase
             $store,
             $coordinator,
             StoreFundAssignment::STATUS_CONFIRMED,
-            today()->toDateString(),
+            \App\Support\Stores\StoreBusinessDay::today(),
             '50.75',
             '300.00'
         );
@@ -77,7 +77,7 @@ class StoreDailyCashTest extends TestCase
             $store,
             $coordinator,
             StoreFundAssignment::STATUS_SENT,
-            today()->toDateString(),
+            \App\Support\Stores\StoreBusinessDay::today(),
             '500.00',
             '500.00'
         );
@@ -86,7 +86,7 @@ class StoreDailyCashTest extends TestCase
             $store,
             $coordinator,
             StoreFundAssignment::STATUS_APPROVED,
-            today()->toDateString(),
+            \App\Support\Stores\StoreBusinessDay::today(),
             null,
             null
         );
@@ -141,7 +141,7 @@ class StoreDailyCashTest extends TestCase
         $assistant = $this->assign($store, StoreStaff::ROLE_ASSISTANT);
 
         $record = $store->dailyCashRecords()->create([
-            'business_date' => today()->toDateString(),
+            'business_date' => \App\Support\Stores\StoreBusinessDay::today(),
             'opening_cash' => '1000.00',
             'opening_bank' => '5000.00',
             'opened_by' => $coordinator->id,
@@ -242,7 +242,7 @@ class StoreDailyCashTest extends TestCase
         $coordinator = $this->assign($store, StoreStaff::ROLE_COORDINATOR);
 
         $store->dailyCashRecords()->create([
-            'business_date' => today()->toDateString(),
+            'business_date' => \App\Support\Stores\StoreBusinessDay::today(),
             'opening_cash' => '1250.50',
             'opening_bank' => '9000.00',
             'opened_by' => $coordinator->id,

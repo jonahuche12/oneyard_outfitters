@@ -90,7 +90,7 @@ class StoreController extends Controller
             && in_array($activeAssignment->role, ['coordinator', 'assistant'], true);
 
         $dailyCashToday = $store->dailyCashRecords()
-            ->whereDate('business_date', today()->toDateString())
+            ->whereDate('business_date', \App\Support\Stores\StoreBusinessDay::today())
             ->with(['openedBy', 'closedBy'])
             ->first();
 

@@ -120,6 +120,9 @@ Route::get('/my-store', [\App\Http\Controllers\StoreController::class, 'mine'])
     Route::post('/stores/{store}/daily-cash/open', [\App\Http\Controllers\StoreDailyCashController::class, 'open'])
         ->name('stores.daily-cash.open');
 
+    Route::post('/stores/{store}/daily-cash/{record}/close', [\App\Http\Controllers\StoreDailyCashController::class, 'closePast'])
+        ->name('stores.daily-cash.close-past');
+
     Route::post('/stores/{store}/daily-cash/close', [\App\Http\Controllers\StoreDailyCashController::class, 'close'])
         ->name('stores.daily-cash.close');
 

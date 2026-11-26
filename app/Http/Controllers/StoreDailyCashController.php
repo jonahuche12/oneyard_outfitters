@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Stores\CloseUnclosedStoreDay;
 use App\Models\Store;
 use App\Models\StoreDailyCashRecord;
 use App\Models\StoreFundAssignment;
 use App\Models\StoreStaff;
+use App\Support\Stores\StoreBusinessDay;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +27,7 @@ class StoreDailyCashController extends Controller
         DB::transaction(function () use ($store, $request, $data): void {
             // Serialize opening attempts for this store before checking today's record.
             $lockedStore = Store::query()->lockForUpdate()->findOrFail($store->id);
-            $date = today()->toDateString();
+            $date = StoreBusinessDay::today();
 
             $existing = StoreDailyCashRecord::query()
                 ->where('store_id', $lockedStore->id)
@@ -108,7 +110,7 @@ class StoreDailyCashController extends Controller
             $lockedStore = Store::query()->lockForUpdate()->findOrFail($store->id);
 
             $record = $lockedStore->dailyCashRecords()
-                ->whereDate('business_date', today()->toDateString())
+                ->whereDate('business_date', StoreBusinessDay::today())
                 ->lockForUpdate()
                 ->first();
 
@@ -128,12 +130,32 @@ class StoreDailyCashController extends Controller
                 'closing_cash' => $data['closing_cash'],
                 'closing_bank' => $data['closing_bank'],
                 'closed_by' => $request->user()->id,
+                'closed_at' => now(),
             ]);
         });
 
         return redirect()
             ->route('stores.show', $store)
             ->with('success', 'Today’s closing balances have been recorded.');
+    }
+
+    /**
+     * Close an earlier business day that was never closed. The coordinator
+     * supplies the counted balances and a reason; the record is flagged late.
+     */
+    public function closePast(
+        Request $request,
+        Store $store,
+        StoreDailyCashRecord $record,
+        CloseUnclosedStoreDay $action
+    ): RedirectResponse {
+        abort_unless($record->store_id === $store->id, 404);
+
+        $action->execute($request->user(), $store, $record, $request->only(['closing_cash', 'closing_bank', 'reason']));
+
+        return redirect()
+            ->route('stores.show', $store)
+            ->with('success', 'The earlier business day was closed and flagged as a late close.');
     }
 
     /**

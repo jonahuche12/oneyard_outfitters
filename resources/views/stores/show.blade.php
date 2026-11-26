@@ -185,7 +185,7 @@
                         <div>
                             <p class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500"><svg class="h-3.5 w-3.5 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18"/></svg> Today's business record</p>
                             <h3 class="mt-1 text-base font-semibold text-slate-900">
-                                {{ today()->format('l, d F Y') }}
+                                {{ \Carbon\Carbon::parse(\App\Support\Stores\StoreBusinessDay::today())->format('l, d F Y') }}
                             </h3>
                         </div>
 
@@ -283,6 +283,88 @@
                         </p>
 
                     @endif
+                </div>
+            @endif
+
+            @php
+                $lateCloseUser = auth()->user();
+                $lateCloseAssignment = $lateCloseUser?->activeStoreAssignment;
+                $canCloseEarlierDays = $store->is_active
+                    && $lateCloseAssignment
+                    && (int) $lateCloseAssignment->store_id === (int) $store->id
+                    && $lateCloseAssignment->role === 'coordinator';
+                $unclosedEarlierDays = $canCloseEarlierDays
+                    ? $store->dailyCashRecords()
+                        ->whereNull('closed_by')
+                        ->whereDate('business_date', '<', \App\Support\Stores\StoreBusinessDay::today())
+                        ->orderBy('business_date')
+                        ->get()
+                    : collect();
+            @endphp
+
+            @if ($unclosedEarlierDays->isNotEmpty())
+                <div class="border-b border-amber-200 bg-amber-50/70 px-4 py-4 sm:px-6 sm:py-5" id="unclosed-earlier-days">
+                    <h3 class="text-base font-bold text-amber-900">Earlier days not closed</h3>
+                    <p class="mt-1 text-xs text-amber-800 sm:text-sm">
+                        These days were opened but never closed. Count the cash and bank balances for each day and close it. The record will be marked as a late close.
+                    </p>
+
+                    <div class="mt-4 space-y-4">
+                        @foreach ($unclosedEarlierDays as $unclosed)
+                            @php $isThis = (string) old('_record') === (string) $unclosed->id; @endphp
+                            <form method="POST" action="{{ route('stores.daily-cash.close-past', [$store, $unclosed]) }}"
+                                  data-submit-spinner
+                                  class="rounded-xl border border-amber-200 bg-white p-3 shadow-sm sm:p-5">
+                                @csrf
+                                <input type="hidden" name="_record" value="{{ $unclosed->id }}">
+
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <p class="text-sm font-bold text-slate-900">{{ $unclosed->business_date->format('l, d M Y') }}</p>
+                                    <p class="text-xs text-slate-500">
+                                        Opened with ₦{{ number_format((float) $unclosed->opening_cash, 2) }} cash and ₦{{ number_format((float) $unclosed->opening_bank, 2) }} bank
+                                    </p>
+                                </div>
+
+                                <div class="mt-3 grid gap-3 sm:grid-cols-2 sm:gap-4">
+                                    <div>
+                                        <label for="late_close_cash_{{ $unclosed->id }}" class="block text-sm font-semibold text-emerald-800">Counted cash</label>
+                                        <div class="relative mt-1.5">
+                                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-slate-500">₦</span>
+                                            <input id="late_close_cash_{{ $unclosed->id }}" name="closing_cash" type="number" min="0" step="0.01" inputmode="decimal" required
+                                                   value="{{ $isThis ? old('closing_cash') : '' }}"
+                                                   class="block w-full rounded-lg border {{ $isThis && $errors->has('closing_cash') ? 'border-red-300' : 'border-slate-300' }} bg-white py-2.5 pl-8 pr-3 text-sm text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                                        </div>
+                                        @if ($isThis) @error('closing_cash')<p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>@enderror @endif
+                                    </div>
+
+                                    <div>
+                                        <label for="late_close_bank_{{ $unclosed->id }}" class="block text-sm font-semibold text-blue-800">Counted bank balance</label>
+                                        <div class="relative mt-1.5">
+                                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-slate-500">₦</span>
+                                            <input id="late_close_bank_{{ $unclosed->id }}" name="closing_bank" type="number" min="0" step="0.01" inputmode="decimal" required
+                                                   value="{{ $isThis ? old('closing_bank') : '' }}"
+                                                   class="block w-full rounded-lg border {{ $isThis && $errors->has('closing_bank') ? 'border-red-300' : 'border-slate-300' }} bg-white py-2.5 pl-8 pr-3 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                        </div>
+                                        @if ($isThis) @error('closing_bank')<p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>@enderror @endif
+                                    </div>
+
+                                    <div class="sm:col-span-2">
+                                        <label for="late_close_reason_{{ $unclosed->id }}" class="block text-sm font-semibold text-slate-800">Why was this day not closed?</label>
+                                        <textarea id="late_close_reason_{{ $unclosed->id }}" name="reason" rows="2" maxlength="500" required
+                                                  placeholder="At least 10 characters"
+                                                  class="mt-1.5 block w-full rounded-lg border {{ $isThis && $errors->has('reason') ? 'border-red-300' : 'border-slate-300' }} bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500">{{ $isThis ? old('reason') : '' }}</textarea>
+                                        @if ($isThis) @error('reason')<p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>@enderror @endif
+                                    </div>
+                                </div>
+
+                                <div class="mt-4 flex justify-end border-t border-slate-100 pt-4">
+                                    <button type="submit" data-loading-text="Closing..." class="oy-btn oy-btn-primary w-full justify-center sm:w-auto">
+                                        Close this day
+                                    </button>
+                                </div>
+                            </form>
+                        @endforeach
+                    </div>
                 </div>
             @endif
 

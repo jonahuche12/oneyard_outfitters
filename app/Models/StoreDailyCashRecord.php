@@ -20,6 +20,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'closing_bank',
     'opened_by',
     'closed_by',
+    'closed_at',
+    'closed_late',
+    'close_note',
 ])]
 class StoreDailyCashRecord extends Model
 {
@@ -35,6 +38,8 @@ class StoreDailyCashRecord extends Model
             'assigned_opening_bank' => 'decimal:2',
             'closing_cash' => 'decimal:2',
             'closing_bank' => 'decimal:2',
+            'closed_at' => 'datetime',
+            'closed_late' => 'boolean',
         ];
     }
 
