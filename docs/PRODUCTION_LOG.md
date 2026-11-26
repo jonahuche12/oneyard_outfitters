@@ -7045,3 +7045,10 @@ operations unless a specific integration change is approved.
 - Not built: refusing a new opening while an earlier day is unclosed (deliberately deferred until 20 Nov is closed); admin resolution permission stores.cash.resolve (only if the coordinator route proves insufficient); a cash/bank transfer record.
 - Open: the 45,600 and the cash-to-bank movement need an explanation from the coordinator or finance; the rejected 75,800 bank remittance is still owed.
 - Next: close 20 Nov in the browser with real counts, then add the opening block.
+
+### 2026-11-26 — Store Daily Cash: Opening Blocked While an Earlier Day Is Unclosed — IMPLEMENTED
+- StoreDailyCashController::open refuses (error on opening_cash, naming the dates) when the store has any earlier day with closed_by null. Other stores' days and already-closed days do not block. Check runs inside the store-locked transaction.
+- User reports 20 Nov for store 1 was closed through the earlier-days panel (browser step; counted figures and reason were entered by the user, not recorded here).
+- Tests added to StoreLateCloseTest: refused while unclosed, allowed after closing, other store ignored, closed earlier days ignored. Results to be recorded from the run.
+- Open: the 45,600 and cash-to-bank movement explanation; rejected 75,800 bank remittance still owed; pool first cycle starts 22 Nov (STORE_POOL_CUTOVER_DATE, local .env only).
+- Next: full suite and pushes (credential issue), pool browser walkthrough, then reserve spend.
