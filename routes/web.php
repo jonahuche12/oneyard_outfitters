@@ -108,6 +108,12 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/stores/{store}/dashboard', [\App\Http\Controllers\StoreDashboardController::class, 'show'])
         ->name('stores.dashboard');
 
+    Route::get('/stores/{store}/pool', [\App\Http\Controllers\StorePoolController::class, 'show'])
+        ->name('stores.pool.show');
+
+    Route::post('/stores/{store}/pool/finalize', [\App\Http\Controllers\StorePoolController::class, 'finalize'])
+        ->name('stores.pool.finalize');
+
 Route::get('/my-store', [\App\Http\Controllers\StoreController::class, 'mine'])
         ->name('my-store');
 

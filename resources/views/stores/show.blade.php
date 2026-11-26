@@ -74,6 +74,9 @@
                         @can('viewDashboard', $store)
                             <a href="{{ route('stores.dashboard', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 text-xs font-semibold text-indigo-800 transition hover:bg-indigo-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/></svg>Dashboard</a>
                         @endcan
+                        @can('view', [\App\Models\StorePool::class, $store])
+                            <a href="{{ route('stores.pool.show', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M16 7.5c0-1.4-1.8-2.5-4-2.5s-4 1.1-4 2.5S9.8 10 12 10s4 1.1 4 2.5-1.8 2.5-4 2.5-4-1.1-4-2.5"/></svg>Pool</a>
+                        @endcan
                         @can('viewStore', [\App\Models\StoreRemittance::class, $store])
                             <a href="{{ route('stores.remittances.manage', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-cyan-50 px-2.5 text-xs font-semibold text-cyan-800 transition hover:bg-cyan-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/></svg>Remittances</a>
                         @endcan
