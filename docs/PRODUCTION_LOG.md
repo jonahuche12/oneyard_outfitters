@@ -7052,3 +7052,11 @@ operations unless a specific integration change is approved.
 - Tests added to StoreLateCloseTest: refused while unclosed, allowed after closing, other store ignored, closed earlier days ignored. Results to be recorded from the run.
 - Open: the 45,600 and cash-to-bank movement explanation; rejected 75,800 bank remittance still owed; pool first cycle starts 22 Nov (STORE_POOL_CUTOVER_DATE, local .env only).
 - Next: full suite and pushes (credential issue), pool browser walkthrough, then reserve spend.
+
+### 2026-11-26 — Store Daily Cash: Opening Blocked While an Earlier Day Is Unclosed — VERIFIED (test level)
+- StoreDailyCashController::open refuses (error on opening_cash, naming the dates) when the store has any earlier day with closed_by null. Other stores' days and already-closed days do not block. The check runs inside the store-locked transaction.
+- User reports 20 Nov for store 1 was closed through the earlier-days panel (counted figures and reason entered by the user, not recorded here).
+- Tests added to StoreLateCloseTest: refused while unclosed, allowed after closing, other store ignored, closed earlier days ignored.
+- Full suite run in two shards (`php -d memory_limit=1G vendor/bin/pest --shard=N/2`): shard 2 of 2 = 715 passed / 2724 assertions (67 of 134 files). Shard 1 reported green by the user; its totals were not supplied. The focused run of the two daily-cash test files was not pasted.
+- Open: the 45,600 and cash-to-bank explanation; rejected 75,800 bank remittance still owed; pool first cycle starts 22 Nov (STORE_POOL_CUTOVER_DATE, local .env only; set it on production); push blocked by the git credential issue.
+- Next: reserve spend design (awaiting decisions), pool browser walkthrough.
