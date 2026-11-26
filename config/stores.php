@@ -14,4 +14,10 @@ return [
     */
     'remittance_cutover_date' => env('STORE_REMITTANCE_CUTOVER_DATE'),
 
+    /*
+    | Timezone that defines a store's business day. Timestamps are stored in
+    | UTC; business days (opening, closing, sales, collections) are Lagos days.
+    */
+    'timezone' => env('STORE_TIMEZONE', 'Africa/Lagos'),
+
 ];

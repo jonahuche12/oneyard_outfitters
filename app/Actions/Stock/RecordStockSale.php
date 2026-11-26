@@ -12,6 +12,7 @@ use App\Models\StockSalePayment;
 use App\Models\Store;
 use App\Models\StoreStaff;
 use App\Models\User;
+use App\Support\Stores\StoreBusinessDay;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -39,16 +40,10 @@ class RecordStockSale
                 throw new AuthorizationException('Sales cannot be recorded against an inactive store.');
             }
 
-            $businessDay = $lockedStore->dailyCashRecords()
-                ->whereDate('business_date', today()->toDateString())
-                ->lockForUpdate()
-                ->first();
-
-            if (! $businessDay || $businessDay->closed_by !== null) {
-                throw ValidationException::withMessages([
-                    'business_day' => 'Record opening balances before recording sales. Sales are unavailable after the business day is closed.',
-                ]);
-            }
+            StoreBusinessDay::openRecordOrFail(
+                $lockedStore,
+                'Record opening balances before recording sales. Sales are unavailable after the business day is closed.'
+            );
 
             $assigned = StoreStaff::query()
                 ->where('user_id', $lockedActor->id)

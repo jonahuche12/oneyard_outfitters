@@ -270,7 +270,13 @@ class StoreSalesController extends Controller
 
     private function salesDashboard(Store $store): array
     {
-        $today = today();
+        $today = Carbon::parse(
+            \App\Support\Stores\StoreBusinessDay::today(),
+            \App\Support\Stores\StoreBusinessDay::timezone()
+        );
+
+        // Day boundaries are Lagos days; timestamps are stored in UTC.
+        $utc = static fn ($moment) => $moment->copy()->setTimezone('UTC');
 
         $todayStart = $today->copy()->startOfDay();
         $todayEnd = $today->copy()->endOfDay();
@@ -290,14 +296,14 @@ class StoreSalesController extends Controller
             return number_format((float) $amount, 2, '.', '');
         };
 
-        $paymentsReceived = function ($start, $end) use ($store): string {
+        $paymentsReceived = function ($start, $end) use ($store, $utc): string {
             return number_format(
                 (float) StockSalePayment::query()
                     ->whereHas(
                         'sale',
                         fn ($query) => $query->where('store_id', $store->id)
                     )
-                    ->whereBetween('paid_at', [$start, $end])
+                    ->whereBetween('paid_at', [$utc($start), $utc($end)])
                     ->sum('amount'),
                 2,
                 '.',
@@ -350,7 +356,7 @@ class StoreSalesController extends Controller
                         'sale',
                         fn ($query) => $query->where('store_id', $store->id)
                     )
-                    ->whereBetween('paid_at', [$todayStart, $todayEnd])
+                    ->whereBetween('paid_at', [$utc($todayStart), $utc($todayEnd)])
                     ->where('payment_method', 'cash')
                     ->sum('amount')
             );
@@ -361,7 +367,7 @@ class StoreSalesController extends Controller
                         'sale',
                         fn ($query) => $query->where('store_id', $store->id)
                     )
-                    ->whereBetween('paid_at', [$todayStart, $todayEnd])
+                    ->whereBetween('paid_at', [$utc($todayStart), $utc($todayEnd)])
                     ->where('payment_method', '<>', 'cash')
                     ->sum('amount')
             );
@@ -540,7 +546,7 @@ class StoreSalesController extends Controller
     private function businessDayIsOpen(Store $store): bool
     {
         return $store->dailyCashRecords()
-            ->whereDate('business_date', today()->toDateString())
+            ->whereDate('business_date', \App\Support\Stores\StoreBusinessDay::today())
             ->whereNull('closed_by')
             ->exists();
     }

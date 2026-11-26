@@ -143,6 +143,8 @@ class StoreSalesHttpTest extends TestCase
         $this->assign($store, $coordinator, StoreStaff::ROLE_COORDINATOR);
         $sale = $this->makeSale($store, $coordinator);
 
+        $this->openToday($store, $coordinator);
+
         $this->actingAs($coordinator)
             ->post(route('stores.sales.payments.store', [$store, $sale]), [
                 'amount' => 35,
@@ -308,6 +310,17 @@ class StoreSalesHttpTest extends TestCase
         } finally {
             Carbon::setTestNow();
         }
+    }
+
+    private function openToday(Store $store, User $opener): void
+    {
+        StoreDailyCashRecord::query()->create([
+            'store_id' => $store->id,
+            'business_date' => \App\Support\Stores\StoreBusinessDay::today(),
+            'opening_cash' => 1000,
+            'opening_bank' => 5000,
+            'opened_by' => $opener->id,
+        ]);
     }
 
     private function makeStore(): Store

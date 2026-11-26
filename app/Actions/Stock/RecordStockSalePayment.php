@@ -7,6 +7,7 @@ use App\Models\StockSalePayment;
 use App\Models\Store;
 use App\Models\StoreStaff;
 use App\Models\User;
+use App\Support\Stores\StoreBusinessDay;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -53,6 +54,14 @@ class RecordStockSalePayment
                 throw new AuthorizationException();
             }
 
+            // Collections feed the daily reconciliation, so a payment can only
+            // be recorded while today's business day is open. The payment is
+            // always stamped now(); a caller cannot backdate or future-date it.
+            StoreBusinessDay::openRecordOrFail(
+                $store,
+                'Record opening balances before recording payments. Payments are unavailable after the business day is closed.'
+            );
+
             $validated = Validator::make($data, [
                 'amount' => [
                     'required',
@@ -60,7 +69,6 @@ class RecordStockSalePayment
                 ],
                 'payment_method' => ['required', 'string', 'max:30'],
                 'reference' => ['nullable', 'string', 'max:120'],
-                'paid_at' => ['nullable', 'date'],
                 'notes' => ['nullable', 'string'],
             ])->validate();
 
@@ -100,7 +108,7 @@ class RecordStockSalePayment
                 'tip_amount' => $tipAmount,
                 'payment_method' => $validated['payment_method'],
                 'reference' => $validated['reference'] ?? null,
-                'paid_at' => $validated['paid_at'] ?? now(),
+                'paid_at' => now(),
                 'notes' => $validated['notes'] ?? null,
                 'received_by' => $actor->id,
             ]);
