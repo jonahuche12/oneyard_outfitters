@@ -6,6 +6,7 @@ use App\Models\Store;
 use App\Models\StoreExpense;
 use App\Models\StoreStaff;
 use App\Models\User;
+use App\Support\Stores\StoreBusinessDay;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -45,16 +46,10 @@ class RecordStoreExpense
                 );
             }
 
-            $businessDay = $lockedStore->dailyCashRecords()
-                ->whereDate('business_date', today()->toDateString())
-                ->lockForUpdate()
-                ->first();
-
-            if (! $businessDay || $businessDay->closed_by !== null) {
-                throw ValidationException::withMessages([
-                    'business_day' => 'Record opening balances before recording expenses. Expenses cannot be recorded after the business day is closed.',
-                ]);
-            }
+            $businessDay = StoreBusinessDay::openRecordOrFail(
+                $lockedStore,
+                'Record opening balances before recording expenses. Expenses cannot be recorded after the business day is closed.'
+            );
 
             $assigned = StoreStaff::query()
                 ->where('user_id', $lockedActor->id)
