@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Store;
 use App\Support\Stores\StoreCashMetrics;
+use App\Support\Stores\StoreDashboardCharts;
 use App\Support\Stores\StoreDashboardMetrics;
 use App\Support\Stores\StoreStockAccountability;
 use Carbon\Carbon;
@@ -36,17 +37,39 @@ class StoreDashboardController extends Controller
 
         $cash = new StoreCashMetrics($store, $from, $to);
 
+        $performance = $metrics->performance();
+        $inventory = $metrics->inventory();
+        $reconciliation = $cash->reconciliation();
+        $remittance = $cash->remittanceStatus();
+        $stockAccountability = (new StoreStockAccountability($store))->items();
+
+        $charts = [
+            'remittance' => StoreDashboardCharts::remittance($remittance['latest']),
+            'remitted_by_day' => StoreDashboardCharts::remittedByDay($reconciliation),
+            'expected_vs_counted' => StoreDashboardCharts::expectedVsCounted($reconciliation),
+            'expenses_category' => StoreDashboardCharts::expensesByCategory($performance['expenses']['by_category']),
+            'expense_types' => StoreDashboardCharts::expenseTypes($performance['expenses']),
+            'payment_methods' => StoreDashboardCharts::paymentMethods($performance['collections_by_method']),
+            'receivables_age' => StoreDashboardCharts::receivablesAge($performance['receivables']['buckets']),
+            'margin_by_unit' => StoreDashboardCharts::marginByUnit($performance['units_by_type']),
+            'top_items' => StoreDashboardCharts::topItems($performance['top_items']),
+            'stock_value' => StoreDashboardCharts::stockValueByCategory($inventory['by_category']),
+            'stock_comparison' => StoreDashboardCharts::stockComparison($stockAccountability['items']),
+            'stock_movements' => StoreDashboardCharts::stockMovements($stockAccountability['items']),
+        ];
+
         return view('stores.dashboard', [
             'store' => $store,
             'from' => $from,
             'to' => $to,
-            'performance' => $metrics->performance(),
-            'inventory' => $metrics->inventory(),
+            'performance' => $performance,
+            'inventory' => $inventory,
+            'charts' => $charts,
             'recent' => $metrics->recent(),
-            'reconciliation' => $cash->reconciliation(),
-            'remittance' => $cash->remittanceStatus(),
+            'reconciliation' => $reconciliation,
+            'remittance' => $remittance,
             'movements' => $cash->movements(),
-            'stockAccountability' => (new StoreStockAccountability($store))->items(),
+            'stockAccountability' => $stockAccountability,
         ]);
     }
 }
