@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\DB;
  * Read-only cash position, daily reconciliation and remittance status.
  *
  * Reconciliation is on the total (cash + bank): the counted closing balance is
- * compared with opening + collections + funds confirmed after opening - expenses.
+ * compared with opening + collections + credit repayments + funds confirmed after
+ * opening - expenses.
  * Movement between cash and bank (deposits, withdrawals) is shown separately
  * because it is not recorded anywhere. Remittances happen after close and are
  * tracked against the counted closing balance, not inside the day.
@@ -108,6 +109,16 @@ class StoreCashMetrics
             $expenses[$rid][$bucket] = self::add($expenses[$rid][$bucket] ?? '0.00', $expense->amount);
         }
 
+        $creditRepayments = [];
+        foreach (DB::table('store_credit_repayments')
+            ->where('store_id', $this->store->id)
+            ->whereIn('store_daily_cash_record_id', $ids)
+            ->get(['store_daily_cash_record_id', 'method', 'amount']) as $repayment) {
+            $rid = $repayment->store_daily_cash_record_id;
+            $bucket = self::bucket($repayment->method);
+            $creditRepayments[$rid][$bucket] = self::add($creditRepayments[$rid][$bucket] ?? '0.00', $repayment->amount);
+        }
+
         $remittances = [];
         foreach (DB::table('store_remittances')
             ->where('store_id', $this->store->id)
@@ -147,8 +158,11 @@ class StoreCashMetrics
             $expenseCash = $expenses[$rid]['cash'] ?? '0.00';
             $expenseBank = $expenses[$rid]['bank'] ?? '0.00';
 
-            $expectedCash = bcsub(bcadd(bcadd($openingCash, $collectedCash, 2), $fundsCash, 2), $expenseCash, 2);
-            $expectedBank = bcsub(bcadd(bcadd($openingBank, $collectedBank, 2), $fundsBank, 2), $expenseBank, 2);
+            $creditCash = $creditRepayments[$rid]['cash'] ?? '0.00';
+            $creditBank = $creditRepayments[$rid]['bank'] ?? '0.00';
+
+            $expectedCash = bcsub(bcadd(bcadd(bcadd($openingCash, $collectedCash, 2), $creditCash, 2), $fundsCash, 2), $expenseCash, 2);
+            $expectedBank = bcsub(bcadd(bcadd(bcadd($openingBank, $collectedBank, 2), $creditBank, 2), $fundsBank, 2), $expenseBank, 2);
             $expectedTotal = bcadd($expectedCash, $expectedBank, 2);
 
             $closed = $record->closed_by !== null
@@ -163,6 +177,8 @@ class StoreCashMetrics
                 'opening_bank' => $openingBank,
                 'collected_cash' => $collectedCash,
                 'collected_bank' => $collectedBank,
+                'credit_repayments_cash' => $creditCash,
+                'credit_repayments_bank' => $creditBank,
                 'funds_after_opening_cash' => $fundsCash,
                 'funds_after_opening_bank' => $fundsBank,
                 'expenses_cash' => $expenseCash,

@@ -13,6 +13,7 @@ use App\Models\Store;
 use App\Models\StoreStaff;
 use App\Models\User;
 use App\Support\Stores\StoreBusinessDay;
+use App\Support\Stores\StoreCreditCapCalculator;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -254,6 +255,23 @@ class RecordStockSale
                 throw ValidationException::withMessages([
                     'customer_id' => 'Select a store customer for an unpaid or part-paid sale.',
                 ]);
+            }
+
+            // Credit cap: the store row is already locked, so this check and the
+            // offer-creation check cannot both pass on the same room.
+            if (bccomp($balance, '0', 2) > 0) {
+                $credit = app(StoreCreditCapCalculator::class);
+
+                if (! $credit->saleBalanceFits($lockedStore, $balance)) {
+                    $room = $credit->capRoom($lockedStore);
+
+                    throw ValidationException::withMessages([
+                        'initial_payment_amount' => bccomp($room, '0', 2) === 0
+                            ? 'Credit cap reached: this sale must be paid in full.'
+                            : 'The unpaid balance of ₦'.number_format((float) $balance, 2)
+                                .' exceeds the remaining credit room of ₦'.number_format((float) $room, 2).'.',
+                    ]);
+                }
             }
 
             $sale = StockSale::query()->create([

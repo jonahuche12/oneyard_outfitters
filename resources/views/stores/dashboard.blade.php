@@ -390,6 +390,7 @@
                             <dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
                                 <div><dt class="text-slate-500">Opening</dt><dd class="font-semibold tabular-nums text-slate-900">{{ $naira(bcadd($r['opening_cash'], $r['opening_bank'], 2)) }}</dd></div>
                                 <div><dt class="text-slate-500">+ Collected</dt><dd class="font-semibold tabular-nums text-slate-900">{{ $naira(bcadd($r['collected_cash'], $r['collected_bank'], 2)) }}</dd></div>
+                                <div><dt class="text-slate-500">+ Credit repaid</dt><dd class="font-semibold tabular-nums text-slate-900">{{ $naira(bcadd($r['credit_repayments_cash'], $r['credit_repayments_bank'], 2)) }}</dd></div>
                                 <div><dt class="text-slate-500">+ Funds</dt><dd class="font-semibold tabular-nums text-slate-900">{{ $naira(bcadd($r['funds_after_opening_cash'], $r['funds_after_opening_bank'], 2)) }}</dd></div>
                                 <div><dt class="text-slate-500">− Expenses</dt><dd class="font-semibold tabular-nums text-slate-900">{{ $naira(bcadd($r['expenses_cash'], $r['expenses_bank'], 2)) }}</dd></div>
                                 <div><dt class="text-slate-500">Cash↔bank</dt><dd class="font-semibold tabular-nums text-slate-600">{{ $r['moved_cash_bank'] === null ? '—' : $naira($r['moved_cash_bank']) }}</dd></div>
@@ -406,7 +407,7 @@
                 <div data-desktop-table class="hidden overflow-x-auto rounded-xl border border-slate-200">
                     <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
                         <thead class="bg-slate-50"><tr class="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                            <th class="px-3 py-3">Date</th><th class="px-3 py-3">Status</th><th class="px-3 py-3 text-right">Opening</th><th class="px-3 py-3 text-right">+ Collected</th><th class="px-3 py-3 text-right">+ Funds</th><th class="px-3 py-3 text-right">− Expenses</th><th class="px-3 py-3 text-right">Expected</th><th class="px-3 py-3 text-right">Counted</th><th class="px-3 py-3 text-right">Variance</th><th class="px-3 py-3 text-right">Cash↔bank</th><th class="px-3 py-3 text-right">Remitted</th>
+                            <th class="px-3 py-3">Date</th><th class="px-3 py-3">Status</th><th class="px-3 py-3 text-right">Opening</th><th class="px-3 py-3 text-right">+ Collected</th><th class="px-3 py-3 text-right">+ Credit repaid</th><th class="px-3 py-3 text-right">+ Funds</th><th class="px-3 py-3 text-right">− Expenses</th><th class="px-3 py-3 text-right">Expected</th><th class="px-3 py-3 text-right">Counted</th><th class="px-3 py-3 text-right">Variance</th><th class="px-3 py-3 text-right">Cash↔bank</th><th class="px-3 py-3 text-right">Remitted</th>
                         </tr></thead>
                         <tbody class="divide-y divide-slate-100 bg-white tabular-nums">
                             @foreach ($reconciliation as $r)
@@ -416,6 +417,7 @@
                                     <td class="px-3 py-3"><span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset {{ $statusClass }}">{{ $statusText }}</span></td>
                                     <td class="whitespace-nowrap px-3 py-3 text-right">{{ $naira(bcadd($r['opening_cash'], $r['opening_bank'], 2)) }}</td>
                                     <td class="whitespace-nowrap px-3 py-3 text-right">{{ $naira(bcadd($r['collected_cash'], $r['collected_bank'], 2)) }}</td>
+                                    <td class="whitespace-nowrap px-3 py-3 text-right">{{ $naira(bcadd($r['credit_repayments_cash'], $r['credit_repayments_bank'], 2)) }}</td>
                                     <td class="whitespace-nowrap px-3 py-3 text-right">{{ $naira(bcadd($r['funds_after_opening_cash'], $r['funds_after_opening_bank'], 2)) }}</td>
                                     <td class="whitespace-nowrap px-3 py-3 text-right">{{ $naira(bcadd($r['expenses_cash'], $r['expenses_bank'], 2)) }}</td>
                                     <td class="whitespace-nowrap px-3 py-3 text-right font-semibold">{{ $naira($r['expected_total']) }}</td>

@@ -30,10 +30,15 @@
                     </div>
 
                     {{-- Primary actions: compact icon-first controls on mobile --}}
-                    <div class="grid w-full grid-cols-3 gap-2 sm:w-auto sm:min-w-[360px] sm:gap-3">
+                    <div class="grid w-full grid-cols-2 gap-2 sm:w-auto sm:min-w-[480px] sm:grid-cols-4 sm:gap-3">
                         <a href="{{ route('stock.index', ['store_id' => $store->id]) }}" class="group flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2 py-2 text-center transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/60 sm:min-h-12 sm:flex-row sm:gap-2 sm:px-4 sm:py-3">
                             <svg class="h-5 w-5 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 7.5 9-4.5 9 4.5v9L12 21l-9-4.5v-9Z"/><path d="m3.5 7.7 8.5 4.5 8.5-4.5M12 12.2V21"/></svg>
                             <span class="text-[10px] font-bold leading-tight text-white sm:text-xs">View stock</span>
+                        </a>
+
+                        <a href="{{ route('stores.sales.index', $store) }}" class="group flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2 py-2 text-center transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/60 sm:min-h-12 sm:flex-row sm:gap-2 sm:px-4 sm:py-3">
+                            <svg class="h-5 w-5 text-rose-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/><path d="M7 3v4M17 3v4"/></svg>
+                            <span class="text-[10px] font-bold leading-tight text-white sm:text-xs">View sales</span>
                         </a>
 
                         @if ($dailyCashToday && $dailyCashToday->closed_by === null)
@@ -79,6 +84,9 @@
                         @endcan
                         @can('viewStore', [\App\Models\StoreRemittance::class, $store])
                             <a href="{{ route('stores.remittances.manage', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-cyan-50 px-2.5 text-xs font-semibold text-cyan-800 transition hover:bg-cyan-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/></svg>Remittances</a>
+                        @endcan
+                        @can('viewStore', [\App\Models\StoreCreditOffer::class, $store])
+                            <a href="{{ route('stores.credit.index', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-amber-50 px-2.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M12 9v6M9.5 10.5c0-.8 1.1-1.5 2.5-1.5s2.5.7 2.5 1.5-1.1 1.5-2.5 1.5-2.5.7-2.5 1.5 1.1 1.5 2.5 1.5"/></svg>Credit</a>
                         @endcan
                     </div>
                 </div>

@@ -299,6 +299,16 @@ class RbacSeeder extends Seeder
                 'description' => 'Record spends from a store finance-pool reserve and reverse them.',
             ],
             [
+                'name' => 'Manage Store Credit',
+                'slug' => 'stores.credit.manage',
+                'description' => 'Approve, reject, dispatch and cancel store credit offers.',
+            ],
+            [
+                'name' => 'View Store Credit',
+                'slug' => 'stores.credit.view',
+                'description' => 'View store credit offers, repayments and debts across stores.',
+            ],
+            [
                 'name' => 'View Assigned Funds',
                 'slug' => 'stores.funds.view',
                 'description' => 'View assigned-fund records and store fund requests within authorized scope.',
@@ -580,6 +590,8 @@ class RbacSeeder extends Seeder
                     'stores.reserve.spend',
                     'stores.funds.view',
                     'stores.funds.manage',
+                    'stores.credit.manage',
+                    'stores.credit.view',
 
                     'quality-control.view',
 
@@ -760,6 +772,7 @@ class RbacSeeder extends Seeder
                     'stores.reserve.spend',
                     'stores.funds.view',
                     'stores.funds.review',
+                    'stores.credit.view',
 
                     'specifications.view',
                 ],

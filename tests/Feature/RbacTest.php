@@ -318,6 +318,8 @@ class RbacTest extends TestCase
             'stores.funds.view',
             'stores.funds.review',
             'stores.funds.manage',
+            'stores.credit.manage',
+            'stores.credit.view',
         ];
 
         $this->assertDatabaseCount(

@@ -118,6 +118,23 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/stores/{store}/pool/reserve/{reserveEntry}/reverse', [\App\Http\Controllers\StorePoolController::class, 'reverseReserve'])
         ->name('stores.pool.reserve.reverse');
 
+    Route::get('/stores/{store}/credit', [\App\Http\Controllers\StoreCreditController::class, 'index'])
+        ->name('stores.credit.index');
+    Route::post('/stores/{store}/credit', [\App\Http\Controllers\StoreCreditController::class, 'store'])
+        ->name('stores.credit.store');
+    Route::post('/stores/{store}/credit/{offer}/resend', [\App\Http\Controllers\StoreCreditController::class, 'resend'])
+        ->name('stores.credit.resend');
+    Route::post('/stores/{store}/credit/{offer}/cancel', [\App\Http\Controllers\StoreCreditController::class, 'cancel'])
+        ->name('stores.credit.cancel');
+    Route::post('/stores/{store}/credit/{offer}/repay', [\App\Http\Controllers\StoreCreditController::class, 'repay'])
+        ->name('stores.credit.repay');
+
+    Route::get('/store-credit', [\App\Http\Controllers\StoreCreditAdminController::class, 'index'])->name('store-credit.manage.index');
+    Route::post('/store-credit/{offer}/approve', [\App\Http\Controllers\StoreCreditAdminController::class, 'approve'])->name('store-credit.manage.approve');
+    Route::post('/store-credit/{offer}/reject', [\App\Http\Controllers\StoreCreditAdminController::class, 'reject'])->name('store-credit.manage.reject');
+    Route::post('/store-credit/{offer}/dispatch', [\App\Http\Controllers\StoreCreditAdminController::class, 'dispatchOffer'])->name('store-credit.manage.dispatch');
+    Route::get('/store-credit/{offer}/receipt', [\App\Http\Controllers\StoreCreditAdminController::class, 'receipt'])->name('store-credit.manage.receipt');
+
 Route::get('/my-store', [\App\Http\Controllers\StoreController::class, 'mine'])
         ->name('my-store');
 
@@ -725,3 +742,12 @@ Route::middleware(['auth', 'active'])->prefix('stock')->name('stock.')->group(fu
     Route::post('/consignment-returns/{stockReturn}/confirm', [\App\Http\Controllers\StockConsignmentReturnController::class, 'confirmReceipt'])->name('consignments.returns.confirm');
     Route::post('/consignments/{consignment}/acknowledgements', [\App\Http\Controllers\StockConsignmentAcknowledgementController::class, 'store'])->name('consignments.acknowledgements.store');
 });
+
+Route::view('/credit-offers/terms', 'store-credit.terms')->name('store-credit.terms');
+
+Route::get('/credit-offers/{token}', [\App\Http\Controllers\PublicStoreCreditOfferController::class, 'show'])
+    ->middleware('throttle:30,1')
+    ->name('store-credit.public.show');
+Route::post('/credit-offers/{token}', [\App\Http\Controllers\PublicStoreCreditOfferController::class, 'submit'])
+    ->middleware('throttle:5,1')
+    ->name('store-credit.public.submit');
