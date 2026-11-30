@@ -79,7 +79,7 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 bg-white">
-                        @foreach($queue as $row)
+                        @foreach($queuePage as $row)
                             <tr class="align-top">
                                 <td class="px-4 py-3">
                                     <p class="font-semibold text-slate-900">{{ $row['description'] }}</p>
@@ -126,6 +126,9 @@
                     </tbody>
                 </table>
             </div>
+            @if($queuePage->hasPages())
+                <div class="border-t border-slate-100 px-4 py-3 sm:px-6">{{ $queuePage->links() }}</div>
+            @endif
         @endif
     </section>
 

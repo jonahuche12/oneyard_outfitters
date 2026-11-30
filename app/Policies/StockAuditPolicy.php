@@ -33,6 +33,15 @@ class StockAuditPolicy
             && ! $this->worksIn($user, $store->id);
     }
 
+    /**
+     * Called as: Gate::authorize('viewOverview', StockAudit::class).
+     * The cross-store audit overview is for auditors only.
+     */
+    public function viewOverview(User $user): bool
+    {
+        return $user->is_active && $user->hasPermission(self::AUDIT_PERMISSION);
+    }
+
     private function worksIn(User $user, int $storeId): bool
     {
         return StoreStaff::query()

@@ -11,12 +11,17 @@ use App\Support\Stores\StoreBusinessDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class StockAuditController extends Controller
 {
-    public function index(Store $store): View
+    public const QUEUE_PER_PAGE = 15;
+
+    public const HISTORY_PER_PAGE = 10;
+
+    public function index(Request $request, Store $store): View
     {
         Gate::authorize('view', [StockAudit::class, $store]);
 
@@ -56,6 +61,19 @@ class StockAuditController extends Controller
                 <=> [$b['due_on'] ?? '9999-12-31', strtolower($b['description'])];
         });
 
+        // The summary and the dialog reopen use the FULL queue; only the table is paged.
+        $queueTotal = count($queue);
+        $queueLast = max(1, (int) ceil($queueTotal / self::QUEUE_PER_PAGE));
+        $queuePageNumber = min(max(1, (int) $request->query('queue_page', 1)), $queueLast);
+
+        $queuePage = (new LengthAwarePaginator(
+            array_slice($queue, ($queuePageNumber - 1) * self::QUEUE_PER_PAGE, self::QUEUE_PER_PAGE),
+            $queueTotal,
+            self::QUEUE_PER_PAGE,
+            $queuePageNumber,
+            ['path' => $request->url(), 'pageName' => 'queue_page']
+        ))->withQueryString();
+
         $since = CarbonImmutable::parse($today, StoreBusinessDay::timezone())->subDays(30)->toDateString();
 
         $recent = StockAudit::query()
@@ -65,15 +83,21 @@ class StockAuditController extends Controller
             ->groupBy('result')
             ->pluck('total', 'result');
 
+        $historyTotal = StockAudit::query()->where('store_id', $store->id)->count();
+        $historyLast = max(1, (int) ceil($historyTotal / self::HISTORY_PER_PAGE));
+        $historyPageNumber = min(max(1, (int) $request->query('history', 1)), $historyLast);
+
         $history = StockAudit::query()
             ->where('store_id', $store->id)
             ->with(['item:id,description,unit', 'auditor:id,name'])
             ->latest('id')
-            ->paginate(15, ['*'], 'history');
+            ->paginate(self::HISTORY_PER_PAGE, ['*'], 'history', $historyPageNumber)
+            ->withQueryString();
 
         return view('stores.audits.index', [
             'store' => $store,
             'queue' => $queue,
+            'queuePage' => $queuePage,
             'history' => $history,
             'canRecord' => Gate::allows('record', [StockAudit::class, $store]),
             'summary' => [
@@ -85,6 +109,15 @@ class StockAuditController extends Controller
             'intervalDays' => (int) config('stores.audit_interval_days', 14),
             'tolerance' => (float) config('stores.audit_tolerance', 3),
         ]);
+    }
+
+    public function mine(Request $request): RedirectResponse
+    {
+        $assignment = $request->user()->activeStoreAssignment()->first();
+
+        abort_unless($assignment, 404);
+
+        return redirect()->route('stores.audits.index', $assignment->store_id);
     }
 
     public function store(Request $request, Store $store, StockItem $stockItem, RecordStockAudit $action): RedirectResponse
