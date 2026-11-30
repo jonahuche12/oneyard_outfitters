@@ -197,10 +197,45 @@ class StockItemController extends Controller
             ->latest()
             ->paginate(30);
 
+        // Audit panel: shown to store staff, who may view their store's audits.
+        $audit = null;
+        if ($assignment->store && \Illuminate\Support\Facades\Gate::allows('view', [\App\Models\StockAudit::class, $assignment->store])) {
+            $due = app(\App\Support\Stores\StockAuditDue::class)->forItem($assignment->store_id, $stockItem->id) ?? [];
+            $mix = \Illuminate\Support\Facades\DB::table('stock_movements')
+                ->where('store_id', $assignment->store_id)
+                ->where('stock_item_id', $stockItem->id)
+                ->selectRaw('type, SUM(quantity) AS qty')
+                ->groupBy('type')
+                ->orderByDesc('qty')
+                ->pluck('qty', 'type');
+
+            $audit = [
+                'due' => (bool) ($due['due'] ?? false),
+                'reasons' => $due['reasons'] ?? [],
+                'due_on' => $due['due_on'] ?? null,
+                'last_date' => $due['last_audit_date'] ?? null,
+                'recent' => \App\Models\StockAudit::query()
+                    ->where('store_id', $assignment->store_id)
+                    ->where('stock_item_id', $stockItem->id)
+                    ->with('auditor:id,name')
+                    ->latest('id')
+                    ->limit(5)
+                    ->get(),
+                'chart' => $mix->isEmpty() ? null : [
+                    'type' => 'bar',
+                    'horizontal' => true,
+                    'format' => 'quantity',
+                    'labels' => $mix->keys()->map(fn ($t) => \Illuminate\Support\Str::headline($t))->all(),
+                    'datasets' => [['label' => 'Quantity', 'data' => $mix->values()->map(fn ($q) => (float) $q)->all()]],
+                ],
+            ];
+        }
+
         return view('stock.show', [
             'item' => $stockItem,
             'level' => $level->load('store'),
             'movements' => $movements,
+            'audit' => $audit,
             'canManageItems' => $assignment->role === StoreStaff::ROLE_COORDINATOR
                 && $assignment->store?->is_active
                 && (int) $stockItem->store_id === (int) $assignment->store_id,

@@ -342,6 +342,10 @@
         </div>
     </section>
 
+    @if($audit)
+        @include('stock.partials.audit-panel')
+    @endif
+
     {{-- Item information --}}
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="flex items-center gap-3 border-b border-slate-100 px-5 py-5 sm:px-6">

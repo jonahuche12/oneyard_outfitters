@@ -200,6 +200,11 @@ class StockItem extends Model
         return $this->hasMany(StockProcessing::class, 'raw_stock_item_id');
     }
 
+    public function audits(): HasMany
+    {
+        return $this->hasMany(StockAudit::class);
+    }
+
     public function consignmentItems(): HasMany
     {
         return $this->hasMany(StockConsignmentItem::class);
