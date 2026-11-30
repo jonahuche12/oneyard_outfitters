@@ -5,7 +5,7 @@
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="bg-gradient-to-r from-slate-950 via-slate-900 to-slate-800 px-5 py-6 sm:px-7">
-            <a href="{{ route('stock.index') }}"
+            <a href="{{ route('stock.index', ['store_id' => $level->store_id]) }}"
                class="inline-flex items-center gap-2 text-sm font-medium text-slate-300 transition hover:text-white">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="m15 18-6-6 6-6"/>
@@ -341,6 +341,23 @@
             </div>
         </div>
     </section>
+
+    @if (!empty($itemCharts) && ($itemCharts['mix'] || $itemCharts['sold'] || $itemCharts['split']))
+        <details class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 sm:px-6">
+                <span class="text-base font-bold text-slate-950">Stock charts</span>
+                <span class="text-xs font-semibold text-indigo-700 group-open:hidden">Show</span>
+                <span class="hidden text-xs font-semibold text-indigo-700 group-open:inline">Hide</span>
+            </summary>
+            <div class="grid gap-4 border-t border-slate-100 px-4 pb-5 sm:px-6 lg:grid-cols-2">
+                @include('stores.partials.chart', ['config' => $itemCharts['split'], 'title' => 'Available vs quarantined ('.$item->unit.')', 'height' => 'h-56'])
+                @include('stores.partials.chart', ['config' => $itemCharts['mix'], 'title' => 'Quantity by movement type', 'height' => 'h-56'])
+                <div class="lg:col-span-2">
+                    @include('stores.partials.chart', ['config' => $itemCharts['sold'], 'title' => 'Sold per day, last 30 days', 'height' => 'h-56'])
+                </div>
+            </div>
+        </details>
+    @endif
 
     @if($audit)
         @include('stock.partials.audit-panel')

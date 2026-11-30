@@ -25,7 +25,7 @@ class StoreSalesController extends Controller
 
     public function create(Request $request, Store $store): View
     {
-        $this->authorizeStoreAccess($request, $store);
+        $this->authorizeStoreOperatorAccess($request, $store);
         $canRecordSales = $this->businessDayIsOpen($store);
 
         abort_unless(
@@ -68,7 +68,7 @@ class StoreSalesController extends Controller
         Store $store,
         RecordStockSale $recordStockSale
     ): RedirectResponse {
-        $this->authorizeStoreAccess($request, $store);
+        $this->authorizeStoreOperatorAccess($request, $store);
 
         $sale = $recordStockSale->execute(
             $request->user(),
@@ -109,6 +109,7 @@ class StoreSalesController extends Controller
                     'store' => $store,
                     'sales' => $sales,
                     'outstandingOnly' => false,
+                    'canRecordPayments' => $this->isStoreOperator($request, $store),
                 ])
                 ->header('Vary', 'X-Requested-With', false);
         }
@@ -118,8 +119,10 @@ class StoreSalesController extends Controller
                 'store' => $store,
                 'sales' => $sales,
                 'outstandingOnly' => false,
-                'canRecordSales' => $this->businessDayIsOpen($store),
+                'canRecordSales' => $this->isStoreOperator($request, $store) && $this->businessDayIsOpen($store),
+                'canRecordPayments' => $this->isStoreOperator($request, $store),
                 'salesDashboard' => $this->salesDashboard($store),
+                'salesCharts' => \App\Support\Stores\SalesChartData::forStore($store, $request->integer('chart_days') ?: null),
                 'salesFilters' => $salesFilters,
             ])
             ->header('Vary', 'X-Requested-With', false);
@@ -160,6 +163,7 @@ class StoreSalesController extends Controller
                     'store' => $store,
                     'sales' => $sales,
                     'outstandingOnly' => true,
+                    'canRecordPayments' => $this->isStoreOperator($request, $store),
                 ])
                 ->header('Vary', 'X-Requested-With', false);
         }
@@ -169,8 +173,10 @@ class StoreSalesController extends Controller
                 'store' => $store,
                 'sales' => $sales,
                 'outstandingOnly' => true,
-                'canRecordSales' => $this->businessDayIsOpen($store),
+                'canRecordSales' => $this->isStoreOperator($request, $store) && $this->businessDayIsOpen($store),
+                'canRecordPayments' => $this->isStoreOperator($request, $store),
                 'salesDashboard' => $this->salesDashboard($store),
+                'salesCharts' => \App\Support\Stores\SalesChartData::forStore($store, $request->integer('chart_days') ?: null),
                 'salesFilters' => $salesFilters,
             ])
             ->header('Vary', 'X-Requested-With', false);
@@ -182,7 +188,7 @@ class StoreSalesController extends Controller
         StockSale $sale,
         RecordStockSalePayment $recordStockSalePayment
     ): RedirectResponse {
-        $this->authorizeStoreAccess($request, $store);
+        $this->authorizeStoreOperatorAccess($request, $store);
 
         $recordStockSalePayment->execute(
             $request->user(),
@@ -200,10 +206,29 @@ class StoreSalesController extends Controller
     {
         $user = $request->user();
 
-        abort_unless($user && $user->is_active && $store->is_active, 403);
+        abort_unless($user && $user->is_active, 403);
 
         abort_unless(
-            StoreStaff::query()
+            $user->hasPermission('stores.manage')
+                || ($store->is_active && $this->isStoreOperator($request, $store)),
+            403
+        );
+    }
+
+    private function authorizeStoreOperatorAccess(Request $request, Store $store): void
+    {
+        $user = $request->user();
+
+        abort_unless($user && $user->is_active && $store->is_active, 403);
+        abort_unless($this->isStoreOperator($request, $store), 403);
+    }
+
+    private function isStoreOperator(Request $request, Store $store): bool
+    {
+        $user = $request->user();
+
+        return $user && $user->is_active && $store->is_active
+            && StoreStaff::query()
                 ->active()
                 ->where('user_id', $user->id)
                 ->where('store_id', $store->id)
@@ -211,9 +236,7 @@ class StoreSalesController extends Controller
                     StoreStaff::ROLE_COORDINATOR,
                     StoreStaff::ROLE_ASSISTANT,
                 ])
-                ->exists(),
-            403
-        );
+                ->exists();
     }
 
     private function validatedSalesFilters(Request $request): array

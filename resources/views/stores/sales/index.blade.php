@@ -413,6 +413,36 @@
         </details>
     </section>
 
+    {{-- Sales charts --}}
+    @if (!empty($salesCharts))
+        <details class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" @if (request()->has('chart_days')) open @endif>
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 sm:px-6">
+                <span class="text-base font-bold text-slate-900">Sales charts</span>
+                <span class="text-xs font-semibold text-indigo-700 group-open:hidden">Show</span>
+                <span class="hidden text-xs font-semibold text-indigo-700 group-open:inline">Hide</span>
+            </summary>
+            <div class="border-t border-slate-100 px-4 pb-5 sm:px-6">
+                <div class="mt-4 flex flex-wrap gap-2">
+                    @foreach ($salesCharts['ranges'] as $r)
+                        <a href="{{ route(request()->route()->getName(), array_merge(request()->query(), ['store' => $store, 'chart_days' => $r])) }}"
+                           class="rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $r === $salesCharts['days'] ? 'bg-indigo-700 text-white ring-indigo-700' : 'bg-white text-slate-700 ring-slate-300' }}">Last {{ $r }} days</a>
+                    @endforeach
+                </div>
+                @if (!$salesCharts['daily'] && !$salesCharts['items'] && !$salesCharts['aging'])
+                    <p class="py-6 text-center text-sm text-slate-500">No sales in this period.</p>
+                @else
+                    <div class="grid gap-4 lg:grid-cols-2">
+                        <div class="lg:col-span-2">@include('stores.partials.chart', ['config' => $salesCharts['daily'], 'title' => 'Sales revenue vs collections per day', 'height' => 'h-64'])</div>
+                        @include('stores.partials.chart', ['config' => $salesCharts['methods'], 'title' => 'Collections by payment method', 'height' => 'h-56'])
+                        @include('stores.partials.chart', ['config' => $salesCharts['weekday'], 'title' => 'Sales revenue by weekday', 'height' => 'h-56'])
+                        @include('stores.partials.chart', ['config' => $salesCharts['items'], 'title' => 'Top items by revenue', 'height' => 'h-64', 'note' => 'Naira revenue, so different units are not mixed.'])
+                        @include('stores.partials.chart', ['config' => $salesCharts['aging'], 'title' => 'Outstanding balances by age (all unpaid sales)', 'height' => 'h-64'])
+                    </div>
+                @endif
+            </div>
+        </details>
+    @endif
+
     {{-- Filter --}}
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <details>

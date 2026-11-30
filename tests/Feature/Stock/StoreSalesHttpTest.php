@@ -77,7 +77,7 @@ class StoreSalesHttpTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_manager_without_store_assignment_cannot_view_sales(): void
+    public function test_manager_without_store_assignment_can_view_but_not_record_sales(): void
     {
         $store = $this->makeStore();
         $slug = 'sales-manager-'.Str::lower(Str::random(8));
@@ -99,6 +99,14 @@ class StoreSalesHttpTest extends TestCase
 
         $this->actingAs($manager)
             ->get(route('stores.sales.index', $store))
+            ->assertOk();
+
+        $this->actingAs($manager)
+            ->get(route('stores.sales.outstanding', $store))
+            ->assertOk();
+
+        $this->actingAs($manager)
+            ->get(route('stores.sales.create', $store))
             ->assertForbidden();
     }
 

@@ -6,8 +6,13 @@
     {{-- Page identity and primary action --}}
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 px-4 py-5 text-white sm:px-6 sm:py-7">
-            <a href="{{ route('stores.show', $selectedStoreId) }}"
-               class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 transition hover:text-white sm:text-sm">
+            @if ($isAdministrator)
+                <a href="{{ route('stock.index') }}"
+                   class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 transition hover:text-white sm:text-sm">
+            @else
+                <a href="{{ route('stores.show', $selectedStoreId) }}"
+                   class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 transition hover:text-white sm:text-sm">
+            @endif
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/><path d="M20 12H9"/></svg>
                 Back to Store
             </a>
@@ -25,7 +30,7 @@
                     </div>
                     <h1 class="mt-3 break-words text-2xl font-bold tracking-tight sm:text-3xl">Store stock</h1>
                     <p class="mt-1 max-w-2xl text-xs text-slate-400 sm:text-sm">
-                        Inventory currently held by your assigned store, including stock received from other stores.
+                        Inventory held across stores. Administrator access is view-only.
                     </p>
                 </div>
 
@@ -56,12 +61,11 @@
                         <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700">
                             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>
                         </span>
-                        Owning store
+                        Store
                     </label>
                     <select id="stock-store" name="store_id"
                             class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white py-2.5 px-3 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                        <option value="">All stores</option>
-                        @foreach ($stores as $store)
+                                                @foreach ($stores as $store)
                             <option value="{{ $store->id }}" @selected((string) $selectedStoreId === (string) $store->id)>
                                 {{ $store->name }}{{ $store->is_active ? '' : ' (Inactive)' }}
                             </option>
@@ -82,6 +86,33 @@
                 </div>
             </form>
         </section>
+    @endif
+
+    {{-- Stock at a glance --}}
+    @if (!empty($dashboard))
+        <details id="stock-glance" class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" @if (request()->has('unit')) open @endif>
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 sm:px-6">
+                <span class="text-base font-bold text-slate-900">Stock at a glance</span>
+                <span class="text-xs font-semibold text-indigo-700 group-open:hidden">Show charts</span>
+                <span class="hidden text-xs font-semibold text-indigo-700 group-open:inline">Hide charts</span>
+            </summary>
+            <div class="border-t border-slate-100 px-4 pb-5 sm:px-6">
+                @if (!$dashboard['available'] && !$dashboard['movements'])
+                    <p class="py-6 text-center text-sm text-slate-500">No stock or movements to chart yet.</p>
+                @else
+                    @if (count($dashboard['units']) > 1)
+                        <div class="mt-4 flex flex-wrap gap-2">
+                            @foreach ($dashboard['units'] as $u)
+                                <a href="{{ route('stock.index', array_merge(request()->query(), ['unit' => $u])) }}"
+                                   class="rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $u === $dashboard['unit'] ? 'bg-indigo-700 text-white ring-indigo-700' : 'bg-white text-slate-700 ring-slate-300' }}">{{ ucfirst($u) }}</a>
+                            @endforeach
+                        </div>
+                    @endif
+                    @include('stores.partials.chart', ['config' => $dashboard['available'], 'title' => 'Available stock by item ('.$dashboard['unit'].')', 'height' => 'h-80'])
+                    @include('stores.partials.chart', ['config' => $dashboard['movements'], 'title' => 'Movements by type, last 30 days', 'height' => 'h-64', 'note' => 'Counts movements, not quantities, so units are never mixed.'])
+                @endif
+            </div>
+        </details>
     @endif
 
     {{-- Inventory list --}}
@@ -130,7 +161,7 @@
                     <article class="overflow-hidden rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
-                                <a href="{{ route('stock.items.show', $item) }}"
+                                <a href="{{ route('stock.items.show', array_merge(['stockItem' => $item], $isAdministrator && $selectedStoreId ? ['store_id' => $selectedStoreId] : [])) }}"
                                    class="break-words text-sm font-bold text-slate-900 transition hover:text-indigo-700">
                                     {{ $item->name }}
                                 </a>
@@ -191,7 +222,7 @@
                         @endif
 
                         <div class="mt-3 flex gap-2 border-t border-slate-100 pt-3">
-                            <a href="{{ route('stock.items.show', $item) }}"
+                            <a href="{{ route('stock.items.show', array_merge(['stockItem' => $item], $isAdministrator && $selectedStoreId ? ['store_id' => $selectedStoreId] : [])) }}"
                                class="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 text-xs font-semibold text-indigo-800 transition hover:bg-indigo-100">
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
                                 View details
@@ -236,7 +267,7 @@
                             @php($storeLevel = $item->levels->first())
                             <tr class="transition hover:bg-slate-50/70">
                                 <td class="min-w-56 px-5 py-4">
-                                    <a href="{{ route('stock.items.show', $item) }}"
+                                    <a href="{{ route('stock.items.show', array_merge(['stockItem' => $item], $isAdministrator && $selectedStoreId ? ['store_id' => $selectedStoreId] : [])) }}"
                                        class="font-semibold text-slate-900 decoration-indigo-600 underline-offset-4 transition hover:text-indigo-700 hover:underline">
                                         {{ $item->name }}
                                     </a>
@@ -267,7 +298,7 @@
                                 </td>
                                 <td class="whitespace-nowrap px-5 py-4 text-right">
                                     <div class="inline-flex items-center justify-end gap-2">
-                                        <a href="{{ route('stock.items.show', $item) }}"
+                                        <a href="{{ route('stock.items.show', array_merge(['stockItem' => $item], $isAdministrator && $selectedStoreId ? ['store_id' => $selectedStoreId] : [])) }}"
                                            class="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-indigo-50 px-3 text-xs font-semibold text-indigo-800 transition hover:bg-indigo-100">
                                             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
                                             View

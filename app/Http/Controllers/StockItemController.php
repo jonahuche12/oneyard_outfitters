@@ -8,6 +8,7 @@ use App\Actions\Stock\UpdateStockItem;
 use App\Models\StockItem;
 use App\Models\StockItemPhoto;
 use App\Models\StockLevel;
+use App\Models\Store;
 use Illuminate\Support\Facades\Storage;
 use App\Models\StoreStaff;
 use Illuminate\Http\RedirectResponse;
@@ -16,11 +17,58 @@ use Illuminate\View\View;
 
 class StockItemController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
-        $assignment = $request->user()->activeStoreAssignment;
+        $user = $request->user();
+        $assignment = $user->activeStoreAssignment;
+        $isAdministrator = $user->is_active && $user->hasPermission('stores.manage');
 
-        abort_unless($assignment, 403);
+        abort_unless($isAdministrator || $assignment, 403);
+
+        if ($isAdministrator) {
+            $validated = $request->validate([
+                'store_id' => ['nullable', 'integer', 'exists:stores,id'],
+            ]);
+            $selectedStoreId = filled($validated['store_id'] ?? null)
+                ? (int) $validated['store_id']
+                : null;
+
+            if ($selectedStoreId === null) {
+                $defaultId = Store::query()
+                    ->orderByRaw("CASE WHEN type = 'warehouse' THEN 0 ELSE 1 END")
+                    ->orderBy('name')
+                    ->value('id');
+
+                if ($defaultId) {
+                    return redirect()->route('stock.index', ['store_id' => $defaultId]);
+                }
+            }
+
+            $levelQuery = fn ($query) => $selectedStoreId
+                ? $query->where('store_id', $selectedStoreId)
+                : $query;
+
+            $items = StockItem::query()
+                ->with(['store', 'creator', 'photos', 'levels' => $levelQuery])
+                ->whereHas('levels', $levelQuery)
+                ->latest()
+                ->paginate(20)
+                ->withQueryString();
+
+            return view('stock.index', [
+                'items' => $items,
+                'stores' => Store::query()->orderBy('name')->get(),
+                'selectedStoreId' => $selectedStoreId,
+                'isAdministrator' => true,
+                'canManageItems' => false,
+                'dashboard' => $selectedStoreId
+                    ? \App\Support\Stores\StockDashboardData::forStore(
+                        Store::query()->findOrFail($selectedStoreId),
+                        $request->query('unit')
+                    )
+                    : null,
+            ]);
+        }
 
         $items = StockItem::query()
             ->with([
@@ -39,6 +87,9 @@ class StockItemController extends Controller
             'selectedStoreId' => $assignment->store_id,
             'isAdministrator' => false,
             'canManageItems' => $assignment->role === StoreStaff::ROLE_COORDINATOR && $assignment->store?->is_active,
+            'dashboard' => $assignment->store
+                ? \App\Support\Stores\StockDashboardData::forStore($assignment->store, $request->query('unit'))
+                : null,
         ]);
     }
 
@@ -175,15 +226,48 @@ class StockItemController extends Controller
 
     public function show(Request $request, StockItem $stockItem): View
     {
-        $assignment = $request->user()->activeStoreAssignment;
-        abort_unless($assignment, 403);
+        $user = $request->user();
 
-        $level = StockLevel::query()
-            ->where('stock_item_id', $stockItem->id)
-            ->where('store_id', $assignment->store_id)
-            ->first();
+        abort_unless($user && $user->is_active, 403);
 
-        abort_unless($level, 404);
+        $assignment = $user->activeStoreAssignment;
+        $isAdministrator = $user->hasPermission('stores.manage');
+
+        abort_unless($isAdministrator || $assignment, 403);
+
+        if ($isAdministrator) {
+            $requestedStoreId = $request->integer('store_id');
+
+            $levelQuery = StockLevel::query()
+                ->where('stock_item_id', $stockItem->id);
+
+            if ($requestedStoreId > 0) {
+                $levelQuery->where('store_id', $requestedStoreId);
+            } else {
+                $levelQuery->orderByRaw(
+                    'CASE WHEN store_id = ? THEN 0 ELSE 1 END',
+                    [$stockItem->store_id]
+                );
+            }
+
+            $level = $levelQuery->with('store')->first();
+
+            abort_unless($level && $level->store, 404);
+
+            $contextStore = $level->store;
+        } else {
+            $contextStore = $assignment->store;
+
+            abort_unless($contextStore && $contextStore->is_active, 403);
+
+            $level = StockLevel::query()
+                ->where('stock_item_id', $stockItem->id)
+                ->where('store_id', $contextStore->id)
+                ->with('store')
+                ->first();
+
+            abort_unless($level, 404);
+        }
 
         $stockItem->load([
             'store',
@@ -192,17 +276,27 @@ class StockItemController extends Controller
         ]);
 
         $movements = $stockItem->movements()
-            ->where('store_id', $assignment->store_id)
+            ->where('store_id', $contextStore->id)
             ->with('actor')
             ->latest()
-            ->paginate(30);
+            ->paginate(30)
+            ->withQueryString();
 
-        // Audit panel: shown to store staff, who may view their store's audits.
+        // Audit information remains available to assigned staff only.
         $audit = null;
-        if ($assignment->store && \Illuminate\Support\Facades\Gate::allows('view', [\App\Models\StockAudit::class, $assignment->store])) {
-            $due = app(\App\Support\Stores\StockAuditDue::class)->forItem($assignment->store_id, $stockItem->id) ?? [];
+
+        if (
+            !$isAdministrator
+            && \Illuminate\Support\Facades\Gate::allows(
+                'view',
+                [\App\Models\StockAudit::class, $contextStore]
+            )
+        ) {
+            $due = app(\App\Support\Stores\StockAuditDue::class)
+                ->forItem($contextStore->id, $stockItem->id) ?? [];
+
             $mix = \Illuminate\Support\Facades\DB::table('stock_movements')
-                ->where('store_id', $assignment->store_id)
+                ->where('store_id', $contextStore->id)
                 ->where('stock_item_id', $stockItem->id)
                 ->selectRaw('type, SUM(quantity) AS qty')
                 ->groupBy('type')
@@ -215,7 +309,7 @@ class StockItemController extends Controller
                 'due_on' => $due['due_on'] ?? null,
                 'last_date' => $due['last_audit_date'] ?? null,
                 'recent' => \App\Models\StockAudit::query()
-                    ->where('store_id', $assignment->store_id)
+                    ->where('store_id', $contextStore->id)
                     ->where('stock_item_id', $stockItem->id)
                     ->with('auditor:id,name')
                     ->latest('id')
@@ -225,8 +319,15 @@ class StockItemController extends Controller
                     'type' => 'bar',
                     'horizontal' => true,
                     'format' => 'quantity',
-                    'labels' => $mix->keys()->map(fn ($t) => \Illuminate\Support\Str::headline($t))->all(),
-                    'datasets' => [['label' => 'Quantity', 'data' => $mix->values()->map(fn ($q) => (float) $q)->all()]],
+                    'labels' => $mix->keys()
+                        ->map(fn ($type) => \Illuminate\Support\Str::headline($type))
+                        ->all(),
+                    'datasets' => [[
+                        'label' => 'Quantity',
+                        'data' => $mix->values()
+                            ->map(fn ($quantity) => (float) $quantity)
+                            ->all(),
+                    ]],
                 ],
             ];
         }
@@ -236,9 +337,12 @@ class StockItemController extends Controller
             'level' => $level->load('store'),
             'movements' => $movements,
             'audit' => $audit,
-            'canManageItems' => $assignment->role === StoreStaff::ROLE_COORDINATOR
-                && $assignment->store?->is_active
-                && (int) $stockItem->store_id === (int) $assignment->store_id,
+            'itemCharts' => \App\Support\Stores\StockItemChartData::for($stockItem, $level),
+            'canManageItems' => !$isAdministrator
+                && $assignment
+                && $assignment->role === StoreStaff::ROLE_COORDINATOR
+                && $contextStore->is_active
+                && (int) $stockItem->store_id === (int) $contextStore->id,
         ]);
     }
 
@@ -250,20 +354,25 @@ class StockItemController extends Controller
         StockItem $stockItem,
         StockItemPhoto $photo
     ) {
-        $assignment = $request->user()->activeStoreAssignment;
-        abort_unless($assignment, 403);
+        $user = $request->user();
+        $assignment = $user->activeStoreAssignment;
+        $isAdministrator = $user->is_active && $user->hasPermission('stores.manage');
+
+        abort_unless($isAdministrator || $assignment, 403);
 
         abort_unless(
             (int) $photo->stock_item_id === (int) $stockItem->id,
             404
         );
 
-        $holdsStock = StockLevel::query()
-            ->where('stock_item_id', $stockItem->id)
-            ->where('store_id', $assignment->store_id)
-            ->exists();
+        $holdsStockQuery = StockLevel::query()
+            ->where('stock_item_id', $stockItem->id);
 
-        abort_unless($holdsStock, 404);
+        if (!$isAdministrator) {
+            $holdsStockQuery->where('store_id', $assignment->store_id);
+        }
+
+        abort_unless($holdsStockQuery->exists(), 404);
 
         abort_unless(
             Storage::disk('local')->exists($photo->file_path),

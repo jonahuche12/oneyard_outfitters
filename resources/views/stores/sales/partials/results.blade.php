@@ -535,7 +535,7 @@
                         </span>
                         <p class="text-xs font-semibold text-emerald-800 sm:text-sm">This sale has been paid in full.</p>
                     </div>
-                @else
+                @elseif ($canRecordPayments)
                     <section class="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-white p-3 sm:p-5">
                         <div class="flex items-center gap-2">
                             <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700 sm:h-8 sm:w-8">
@@ -630,6 +630,10 @@
                             </div>
                         </form>
                     </section>
+                @else
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-600">
+                        View-only access. Payments can only be recorded by assigned store staff.
+                    </div>
                 @endif
             </div>
         </div>
