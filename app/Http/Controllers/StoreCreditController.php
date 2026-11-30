@@ -80,6 +80,16 @@ class StoreCreditController extends Controller
             ->with('status', 'The credit offer was cancelled.');
     }
 
+    /** Sidebar entry for store staff: straight to their own store's credit page. */
+    public function mine(Request $request): RedirectResponse
+    {
+        $assignment = $request->user()->activeStoreAssignment()->first();
+
+        abort_unless($assignment, 404);
+
+        return redirect()->route('stores.credit.index', $assignment->store_id);
+    }
+
     public function repay(Request $request, Store $store, StoreCreditOffer $offer, RecordStoreCreditRepayment $action): RedirectResponse
     {
         abort_unless($offer->store_id === $store->id, 404);

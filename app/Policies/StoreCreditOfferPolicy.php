@@ -79,6 +79,12 @@ class StoreCreditOfferPolicy
             && ($offer->created_by === $user->id || $this->canManage($user));
     }
 
+    /** Address and contact details: managers and the offer's own store staff, not finance viewers. */
+    public function viewPersonalDetails(User $user, StoreCreditOffer $offer): bool
+    {
+        return $this->canManage($user) || $this->isActiveMemberOf($user, $offer->store_id);
+    }
+
     /** The dispatch receipt is proof of a bank transfer: managers and viewers only, not store staff. */
     public function viewReceipt(User $user, StoreCreditOffer $offer): bool
     {

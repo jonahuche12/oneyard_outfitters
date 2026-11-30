@@ -134,6 +134,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/store-credit/{offer}/reject', [\App\Http\Controllers\StoreCreditAdminController::class, 'reject'])->name('store-credit.manage.reject');
     Route::post('/store-credit/{offer}/dispatch', [\App\Http\Controllers\StoreCreditAdminController::class, 'dispatchOffer'])->name('store-credit.manage.dispatch');
     Route::get('/store-credit/{offer}/receipt', [\App\Http\Controllers\StoreCreditAdminController::class, 'receipt'])->name('store-credit.manage.receipt');
+    Route::get('/store-credit/{offer}', [\App\Http\Controllers\StoreCreditAdminController::class, 'show'])->name('store-credit.manage.show');
+    Route::get('/my-store/credit', [\App\Http\Controllers\StoreCreditController::class, 'mine'])->name('my-store.credit');
 
 Route::get('/my-store', [\App\Http\Controllers\StoreController::class, 'mine'])
         ->name('my-store');

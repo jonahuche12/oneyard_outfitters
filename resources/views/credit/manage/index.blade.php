@@ -3,7 +3,7 @@
 @section('content')
 @php
     $naira = fn ($v) => '₦'.number_format((float) $v, 2);
-    $tabs = ['action' => 'Needs action', 'dispatched' => 'Dispatched', 'all' => 'All'];
+    $tabs = ['action' => 'Needs action', 'outstanding' => 'Owed to us', 'dispatched' => 'Dispatched', 'all' => 'All'];
     $statusStyle = [
         'submitted' => 'bg-amber-100 text-amber-800',
         'approved' => 'bg-blue-100 text-blue-800',
@@ -32,6 +32,108 @@
         </nav>
     </section>
 
+    @if($tab === 'outstanding')
+        @php $totals = $register['totals']; @endphp
+
+        <section class="grid gap-3 sm:grid-cols-4">
+            <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Owed to us</p>
+                <p class="mt-1 text-xl font-bold text-slate-900">{{ $naira($totals['outstanding']) }}</p>
+            </div>
+            <div class="rounded-2xl border border-red-200 bg-red-50 p-4 shadow-sm">
+                <p class="text-xs font-semibold uppercase tracking-wide text-red-700">Overdue</p>
+                <p class="mt-1 text-xl font-bold text-red-900">{{ $naira($totals['overdue_amount']) }}</p>
+                <p class="mt-1 text-xs text-red-700">{{ $totals['overdue_offers'] }} {{ \Illuminate\Support\Str::plural('offer', $totals['overdue_offers']) }}</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">People</p>
+                <p class="mt-1 text-xl font-bold text-slate-900">{{ $totals['people'] }}</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Open offers</p>
+                <p class="mt-1 text-xl font-bold text-slate-900">{{ $totals['offers'] }}</p>
+            </div>
+        </section>
+
+        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <form method="GET" action="{{ route('store-credit.manage.index') }}" class="grid gap-3 border-b border-slate-100 p-4 sm:grid-cols-4">
+                <input type="hidden" name="tab" value="outstanding">
+                <div>
+                    <label for="reg-q" class="block text-xs font-semibold text-slate-600">Name or phone</label>
+                    <input id="reg-q" name="q" type="text" value="{{ $filters['q'] }}" class="mt-1 block w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label for="reg-store" class="block text-xs font-semibold text-slate-600">Store</label>
+                    <select id="reg-store" name="store_id" class="mt-1 block w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                        <option value="">All stores</option>
+                        @foreach($stores as $s)
+                            <option value="{{ $s->id }}" @selected((string) $filters['store_id'] === (string) $s->id)>{{ $s->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <label class="flex items-end gap-2 pb-2 text-sm font-semibold text-slate-700">
+                    <input type="checkbox" name="overdue" value="1" @checked($filters['overdue_only']) class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    Overdue only
+                </label>
+                <div class="flex items-end gap-2">
+                    <button type="submit" class="oy-btn oy-btn-primary">Filter</button>
+                    <a href="{{ route('store-credit.manage.index', ['tab' => 'outstanding']) }}" class="oy-btn oy-btn-secondary">Clear</a>
+                </div>
+            </form>
+
+            @if($register['rows']->isEmpty())
+                <p class="p-6 text-sm text-slate-500">Nobody owes the stores any cash credit right now.</p>
+            @else
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-200 text-sm">
+                        <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                            <tr>
+                                <th class="px-4 py-3">Person</th>
+                                <th class="px-4 py-3">Store</th>
+                                <th class="px-4 py-3 text-right">To repay</th>
+                                <th class="px-4 py-3 text-right">Repaid</th>
+                                <th class="px-4 py-3 text-right">Outstanding</th>
+                                <th class="px-4 py-3">Repay by</th>
+                                <th class="px-4 py-3"></th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach($register['rows'] as $row)
+                                @php $o = $row['offer']; @endphp
+                                <tr class="align-top">
+                                    <td class="px-4 py-3">
+                                        <a href="{{ route('store-credit.manage.show', $o) }}" class="font-semibold text-indigo-700 hover:underline">{{ $o->person_name }}</a>
+                                        <p class="text-xs text-slate-500">{{ $o->person_phone }}</p>
+                                    </td>
+                                    <td class="px-4 py-3">{{ $row['store_name'] }}</td>
+                                    <td class="px-4 py-3 text-right">{{ $naira($o->repayable_amount) }}</td>
+                                    <td class="px-4 py-3 text-right">{{ $naira($row['repaid']) }}</td>
+                                    <td class="px-4 py-3 text-right font-semibold">{{ $naira($row['outstanding']) }}</td>
+                                    <td class="whitespace-nowrap px-4 py-3">
+                                        {{ $o->due_date->format('j M Y') }}
+                                        @if($row['overdue'])
+                                            <p class="text-xs font-semibold text-red-700">{{ $row['days_overdue'] }} {{ \Illuminate\Support\Str::plural('day', $row['days_overdue']) }} overdue</p>
+                                        @endif
+                                    </td>
+                                    <td class="px-4 py-3">
+                                        <div class="flex flex-wrap justify-end gap-2">
+                                            <a href="{{ route('store-credit.manage.show', $o) }}" class="oy-btn oy-btn-secondary">Ledger</a>
+                                            @can('viewStore', [\App\Models\StoreCreditOffer::class, $o->store])
+                                                <a href="{{ route('stores.credit.index', $o->store_id) }}" class="oy-btn oy-btn-secondary">Store page</a>
+                                            @endcan
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <p class="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">
+                    Repayments are recorded by the store's coordinator or assistant on the store's credit page, so the store's cash and bank balance stay correct.
+                </p>
+            @endif
+        </section>
+    @else
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         @if($offers->isEmpty())
             <p class="p-6 text-sm text-slate-500">Nothing here.</p>
@@ -64,7 +166,7 @@
                                             <summary class="cursor-pointer font-semibold text-indigo-700">Details</summary>
                                             <dl class="mt-1 space-y-0.5">
                                                 <div><dt class="inline text-slate-500">Email:</dt> <dd class="inline">{{ $offer->person_email }}</dd></div>
-                                                <div><dt class="inline text-slate-500">Address:</dt> <dd class="inline">{{ $offer->person_address }}</dd></div>
+                                                @can('viewPersonalDetails', $offer)<div><dt class="inline text-slate-500">Address:</dt> <dd class="inline">{{ $offer->person_address }}</dd></div>@endcan
                                                 <div><dt class="inline text-slate-500">Bank:</dt> <dd class="inline">{{ config('banks.'.$offer->bank_code) ?? $offer->bank_code }} ending {{ $offer->account_last_four }}</dd></div>
                                                 <div><dt class="inline text-slate-500">Account name:</dt> <dd class="inline">{{ $offer->account_name }}</dd></div>
                                                 <div><dt class="inline text-slate-500">Terms:</dt> <dd class="inline">version {{ $offer->consent_terms_version }}, accepted {{ $offer->consented_at?->format('j M Y, H:i') }}</dd></div>
@@ -106,6 +208,7 @@
             <div class="border-t border-slate-100 px-4 py-3">{{ $offers->links() }}</div>
         @endif
     </section>
+    @endif
 
     @foreach($offers as $offer)
         @can('approve', $offer)

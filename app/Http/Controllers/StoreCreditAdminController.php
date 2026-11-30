@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Actions\Stores\ApproveStoreCreditOffer;
 use App\Actions\Stores\DispatchStoreCreditOffer;
 use App\Actions\Stores\RejectStoreCreditOffer;
+use App\Models\Store;
 use App\Models\StoreCreditOffer;
+use App\Support\Stores\StoreCreditRegister;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -15,7 +17,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class StoreCreditAdminController extends Controller
 {
-    private const TABS = ['action', 'dispatched', 'all'];
+    private const TABS = ['action', 'outstanding', 'dispatched', 'all'];
 
     private const MIME = [
         'jpg' => 'image/jpeg',
@@ -37,6 +39,16 @@ class StoreCreditAdminController extends Controller
             'all' => StoreCreditOffer::query()->count(),
         ];
 
+        // The count is never filtered; the table honours the filters on the Owed to us tab only.
+        $unfiltered = (new StoreCreditRegister)->build();
+        $counts['outstanding'] = $unfiltered['totals']['offers'];
+        $filters = [
+            'store_id' => $request->query('store_id'),
+            'q' => $request->query('q'),
+            'overdue_only' => $request->boolean('overdue'),
+        ];
+        $register = $tab === 'outstanding' ? (new StoreCreditRegister)->build($filters) : $unfiltered;
+
         $query = StoreCreditOffer::query()->with(['store', 'creator', 'approver', 'dispatcher']);
 
         if ($tab === 'action') {
@@ -52,6 +64,9 @@ class StoreCreditAdminController extends Controller
             'offers' => $query->paginate(20)->withQueryString(),
             'tab' => $tab,
             'counts' => $counts,
+            'register' => $register,
+            'filters' => $filters,
+            'stores' => Store::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -79,6 +94,33 @@ class StoreCreditAdminController extends Controller
 
         return redirect()->route('store-credit.manage.index', ['tab' => 'dispatched'])
             ->with('status', 'The credit was recorded as dispatched and the receipt was saved.');
+    }
+
+    public function show(StoreCreditOffer $offer): View
+    {
+        Gate::authorize('view', $offer);
+
+        $offer->load(['store', 'creator', 'approver', 'dispatcher', 'events.actor', 'repayments.recorder']);
+
+        $balance = number_format((float) $offer->repayable_amount, 2, '.', '');
+        $ledger = [];
+
+        $repayments = $offer->repayments
+            ->sort(fn ($a, $b) => [$a->paid_at->timestamp, $a->id] <=> [$b->paid_at->timestamp, $b->id])
+            ->values();
+
+        foreach ($repayments as $repayment) {
+            $balance = bcsub($balance, number_format((float) $repayment->amount, 2, '.', ''), 2);
+            $ledger[] = ['repayment' => $repayment, 'balance_after' => $balance];
+        }
+
+        return view('credit.manage.show', [
+            'offer' => $offer,
+            'ledger' => $ledger,
+            'repaid' => $offer->repaidAmount(),
+            'outstanding' => $offer->outstandingAmount(),
+            'events' => $offer->events->sortBy('id')->values(),
+        ]);
     }
 
     public function receipt(StoreCreditOffer $offer): BinaryFileResponse

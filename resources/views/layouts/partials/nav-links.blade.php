@@ -25,10 +25,12 @@
         'Administration' => [
             ['Staff', 'staff.index', 'staff.*', 'users', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\User::class)],
             ['Stores', 'stores.index', 'stores.*', 'store', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\Store::class)],
+            ['Store Credit', 'store-credit.manage.index', 'store-credit.manage.*', 'wallet', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\StoreCreditOffer::class)],
         ],
         'My Account' => [
             ['My Wallet', 'wallet.index', 'wallet.*', 'wallet', true],
             ['My Store', 'my-store', 'my-store', 'store', (bool) $navUser?->activeStoreAssignment()->exists()],
+            ['Credit', 'my-store.credit', 'my-store.credit', 'wallet', (bool) $navUser?->activeStoreAssignment()->exists()],
         ],
     ];
     // Groups start collapsed. Set to false to keep the current page's group closed too.
