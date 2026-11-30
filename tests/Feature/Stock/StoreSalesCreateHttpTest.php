@@ -103,6 +103,56 @@ class StoreSalesCreateHttpTest extends TestCase
         $this->assertSame($movementCount + 1, StockMovement::query()->count());
     }
 
+    public function test_sale_form_shows_the_remaining_credit_room(): void
+    {
+        config(['stores.credit_cap' => 1000]);
+
+        $store = $this->makeStore();
+        $assistant = User::factory()->create(['is_active' => true]);
+        $this->assign($store, $assistant, StoreStaff::ROLE_ASSISTANT);
+        $this->openBusinessDay($store, $assistant);
+        $this->makeLevel($store, $this->makeItem($store, $assistant, 'Credit hint fabric'), '5.000');
+
+        \App\Models\StockSale::query()->create([
+            'store_id' => $store->id,
+            'sale_number' => 'SALE-HINT-1',
+            'total_amount' => '700.00',
+            'sold_at' => now(),
+            'created_by' => $assistant->id,
+        ]);
+
+        $this->actingAs($assistant)
+            ->get(route('stores.sales.create', $store))
+            ->assertOk()
+            ->assertSee('Credit room left: ₦300.00', false)
+            ->assertDontSee('Credit limit reached');
+    }
+
+    public function test_sale_form_says_to_pay_in_full_when_the_credit_limit_is_reached(): void
+    {
+        config(['stores.credit_cap' => 1000]);
+
+        $store = $this->makeStore();
+        $assistant = User::factory()->create(['is_active' => true]);
+        $this->assign($store, $assistant, StoreStaff::ROLE_ASSISTANT);
+        $this->openBusinessDay($store, $assistant);
+        $this->makeLevel($store, $this->makeItem($store, $assistant, 'Credit hint fabric'), '5.000');
+
+        \App\Models\StockSale::query()->create([
+            'store_id' => $store->id,
+            'sale_number' => 'SALE-HINT-2',
+            'total_amount' => '1000.00',
+            'sold_at' => now(),
+            'created_by' => $assistant->id,
+        ]);
+
+        $this->actingAs($assistant)
+            ->get(route('stores.sales.create', $store))
+            ->assertOk()
+            ->assertSee('Credit limit reached: this sale must be paid in full.')
+            ->assertDontSee('Credit room left');
+    }
+
     public function test_sale_form_is_forbidden_to_user_without_store_assignment(): void
     {
         $store = $this->makeStore();

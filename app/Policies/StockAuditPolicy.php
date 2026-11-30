@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Policies;
+
+use App\Models\Store;
+use App\Models\StoreStaff;
+use App\Models\User;
+
+class StockAuditPolicy
+{
+    public const AUDIT_PERMISSION = 'stock.audit';
+
+    /**
+     * Called as: Gate::authorize('view', [StockAudit::class, $store]).
+     * Auditors see any store's audits; the store's own staff see theirs (read-only).
+     */
+    public function view(User $user, Store $store): bool
+    {
+        return $user->is_active
+            && ($user->hasPermission(self::AUDIT_PERMISSION)
+                || $this->worksIn($user, $store->id));
+    }
+
+    /**
+     * Called as: Gate::authorize('record', [StockAudit::class, $store]).
+     * Nobody audits the stock of a store they work in, whatever their role.
+     */
+    public function record(User $user, Store $store): bool
+    {
+        return $user->is_active
+            && $store->is_active
+            && $user->hasPermission(self::AUDIT_PERMISSION)
+            && ! $this->worksIn($user, $store->id);
+    }
+
+    private function worksIn(User $user, int $storeId): bool
+    {
+        return StoreStaff::query()
+            ->active()
+            ->where('store_id', $storeId)
+            ->where('user_id', $user->id)
+            ->exists();
+    }
+}

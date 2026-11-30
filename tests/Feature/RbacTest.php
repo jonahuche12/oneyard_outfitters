@@ -207,9 +207,12 @@ class RbacTest extends TestCase
             'quality-control',
             'finance',
             'delivery',
+            'store-staff',
+            'store-operations',
+            'stock-auditor',
         ];
 
-        $this->assertDatabaseCount('roles', 8);
+        $this->assertDatabaseCount('roles', 11);
 
         foreach ($expectedRoles as $roleSlug) {
             $this->assertDatabaseHas('roles', [
@@ -223,6 +226,9 @@ class RbacTest extends TestCase
         $this->seed(RbacSeeder::class);
 
         $expectedPermissions = [
+            'assessments.create',
+            'assessments.update',
+            'assessments.view',
             'earnings.weights.manage',
             'earnings.contributions.assign',
             'earnings.pools.finalize',
@@ -315,6 +321,7 @@ class RbacTest extends TestCase
             'stores.remittances.review',
             'stores.pools.finalize',
             'stores.reserve.spend',
+            'stock.audit',
             'stores.funds.view',
             'stores.funds.review',
             'stores.funds.manage',
@@ -341,6 +348,9 @@ class RbacTest extends TestCase
         $role = Role::where('slug', 'sales')->firstOrFail();
 
         $expectedPermissions = [
+            'assessments.create',
+            'assessments.update',
+            'assessments.view',
             'organizations.view',
             'organizations.create',
             'organizations.update',

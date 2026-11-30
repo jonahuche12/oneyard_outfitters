@@ -172,6 +172,11 @@
                             <div class="min-w-0">
                                 <h2 class="text-base font-bold tracking-tight text-slate-900 sm:text-lg">Customer</h2>
                                 <p class="mt-0.5 text-xs text-slate-500 sm:text-sm">A customer is required if any balance will remain unpaid.</p>
+                                @if(bccomp((string) $creditRoom, '0', 2) === 0)
+                                    <p id="sale-credit-room" class="mt-1 text-xs font-semibold text-red-700">Credit limit reached: this sale must be paid in full.</p>
+                                @else
+                                    <p id="sale-credit-room" class="mt-1 text-xs text-slate-600">Credit room left: ₦{{ number_format((float) $creditRoom, 2) }}. An unpaid balance larger than this will be refused.</p>
+                                @endif
                             </div>
                         </div>
                     </div>

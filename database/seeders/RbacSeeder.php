@@ -299,6 +299,26 @@ class RbacSeeder extends Seeder
                 'description' => 'Record spends from a store finance-pool reserve and reverse them.',
             ],
             [
+                'name' => 'View Assessments',
+                'slug' => 'assessments.view',
+                'description' => 'View organization assessments.',
+            ],
+            [
+                'name' => 'Create Assessments',
+                'slug' => 'assessments.create',
+                'description' => 'Record organization assessments.',
+            ],
+            [
+                'name' => 'Update Assessments',
+                'slug' => 'assessments.update',
+                'description' => 'Update organization assessments.',
+            ],
+            [
+                'name' => 'Record stock audits',
+                'slug' => 'stock.audit',
+                'description' => 'Record physical stock counts (audits) for a store the user does not work in.',
+            ],
+            [
                 'name' => 'Manage Store Credit',
                 'slug' => 'stores.credit.manage',
                 'description' => 'Approve, reject, dispatch and cancel store credit offers.',
@@ -536,6 +556,11 @@ class RbacSeeder extends Seeder
                 'slug' => 'admin',
                 'description' => 'General operational administration.',
                 'permissions' => [
+                    'assessments.view',
+                    'assessments.create',
+                    'assessments.update',
+                    'earnings.pools.view',
+                    'earnings.wallets.view',
                     'organizations.view',
                     'organizations.create',
                     'organizations.update',
@@ -588,6 +613,7 @@ class RbacSeeder extends Seeder
                     'stores.remittances.review',
                     'stores.pools.finalize',
                     'stores.reserve.spend',
+                    'stock.audit',
                     'stores.funds.view',
                     'stores.funds.manage',
                     'stores.credit.manage',
@@ -626,6 +652,9 @@ class RbacSeeder extends Seeder
                 'slug' => 'sales',
                 'description' => 'Manages organizations, contacts, requirements and quotations.',
                 'permissions' => [
+                    'assessments.view',
+                    'assessments.create',
+                    'assessments.update',
                     'organizations.view',
                     'organizations.create',
                     'organizations.update',
@@ -676,6 +705,7 @@ class RbacSeeder extends Seeder
                 'slug' => 'procurement',
                 'description' => 'Manages suppliers and procurement activities.',
                 'permissions' => [
+                    'assessments.view',
                     'organizations.view',
                     'contacts.view',
                     'contact-notes.view',
@@ -702,6 +732,7 @@ class RbacSeeder extends Seeder
                 'slug' => 'production',
                 'description' => 'Manages production activities.',
                 'permissions' => [
+                    'assessments.view',
                     'organizations.view',
                     'contacts.view',
                     'contact-notes.view',
@@ -726,6 +757,7 @@ class RbacSeeder extends Seeder
                 'slug' => 'quality-control',
                 'description' => 'Performs and approves quality-control activities.',
                 'permissions' => [
+                    'assessments.view',
                     'organizations.view',
                     'contacts.view',
                     'contact-notes.view',
@@ -750,6 +782,7 @@ class RbacSeeder extends Seeder
                 'slug' => 'finance',
                 'description' => 'Manages financial and payment records.',
                 'permissions' => [
+                    'assessments.view',
                     'organizations.view',
                     'contacts.view',
                     'contact-notes.view',
@@ -770,6 +803,7 @@ class RbacSeeder extends Seeder
                     'stores.remittances.review',
                     'stores.pools.finalize',
                     'stores.reserve.spend',
+                    'stock.audit',
                     'stores.funds.view',
                     'stores.funds.review',
                     'stores.credit.view',
@@ -782,10 +816,39 @@ class RbacSeeder extends Seeder
              * Delivery
              */
             [
+                'name' => 'Store Staff',
+                'slug' => 'store-staff',
+                'description' => 'Store coordinator or assistant. Store authority comes from the store assignment, not this role.',
+                'permissions' => [],
+            ],
+            [
+                'name' => 'Store Operations',
+                'slug' => 'store-operations',
+                'description' => 'Back-office management of stores, credit, funds and remittances.',
+                'permissions' => [
+                    'stores.manage',
+                    'stores.credit.manage',
+                    'stores.credit.view',
+                    'stores.funds.manage',
+                    'stores.funds.view',
+                    'stores.funds.review',
+                    'stores.remittances.review',
+                ],
+            ],
+            [
+                'name' => 'Stock Auditor',
+                'slug' => 'stock-auditor',
+                'description' => 'Independent stock counts for stores.',
+                'permissions' => [
+                    'stock.audit',
+                ],
+            ],
+            [
                 'name' => 'Delivery',
                 'slug' => 'delivery',
                 'description' => 'Manages order delivery activities.',
                 'permissions' => [
+                    'assessments.view',
                     'organizations.view',
                     'contacts.view',
                     'contact-notes.view',

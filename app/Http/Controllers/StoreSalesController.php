@@ -58,6 +58,8 @@ class StoreSalesController extends Controller
             'stockLevels' => $stockLevels,
             'customers' => $customers,
             'selectedCustomerId' => $selectedCustomerId,
+            // Information only: RecordStockSale enforces the credit limit.
+            'creditRoom' => app(\App\Support\Stores\StoreCreditCapCalculator::class)->capRoom($store),
         ]);
     }
 
