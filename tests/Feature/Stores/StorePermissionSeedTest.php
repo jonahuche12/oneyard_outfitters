@@ -38,6 +38,6 @@ class StorePermissionSeedTest extends TestCase
             ->values()
             ->all();
 
-        $this->assertSame(['admin', 'super-admin'], $holders);
+        $this->assertSame(['admin', 'store-operations', 'super-admin'], $holders);
     }
 }

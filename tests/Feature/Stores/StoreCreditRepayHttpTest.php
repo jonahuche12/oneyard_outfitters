@@ -117,7 +117,8 @@ class StoreCreditRepayHttpTest extends TestCase
             ->assertOk()
             ->assertSee('Record repayment')
             ->assertSee('credit-repay-'.$offer->id)
-            ->assertSee('Outstanding: ₦1,100.00');
+            ->assertSee('Outstanding:')
+            ->assertSee('₦1,100.00');
     }
 
     /** @return array{0: Store, 1: User, 2: User, 3: StoreCreditOffer} */

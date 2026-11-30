@@ -19,7 +19,7 @@ class StoreCreditTermsPageTest extends TestCase
 
         $this->get(route('store-credit.terms'))
             ->assertOk()
-            ->assertSee('Credit terms and conditions')
+            ->assertSee('Store credit terms and conditions')
             ->assertSee('Version v1-2026-12')
             ->assertSee('7 days after the due date', false)
             ->assertSee('4.5%')

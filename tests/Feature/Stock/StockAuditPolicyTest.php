@@ -25,7 +25,7 @@ class StockAuditPolicyTest extends TestCase
         $this->store = $this->makeStore('AUD01');
     }
 
-    public function test_permission_is_seeded_for_admin_and_finance_only(): void
+    public function test_permission_is_seeded_for_admin_finance_and_auditor_only(): void
     {
         $this->seed(RbacSeeder::class);
 
@@ -36,7 +36,7 @@ class StockAuditPolicyTest extends TestCase
             ->pluck('roles.slug')
             ->all();
 
-        $this->assertEqualsCanonicalizing(['admin', 'finance', 'super-admin'], $slugs);
+        $this->assertEqualsCanonicalizing(['admin', 'finance', 'stock-auditor', 'super-admin'], $slugs);
     }
 
     public function test_auditor_can_view_and_record(): void

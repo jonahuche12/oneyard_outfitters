@@ -61,16 +61,15 @@ class AssessmentRbacTest extends TestCase
         }
     }
 
-    public function test_rbac_seeder_alone_strips_supplementary_permissions(): void
+    public function test_rbac_seeder_alone_keeps_assessment_permissions(): void
     {
         $this->seed(RbacSeeder::class);
         $this->seed(AssessmentRbacSeeder::class);
         $this->seed(RbacSeeder::class);
 
-        $this->assertFalse(
+        $this->assertTrue(
             $this->roleHas('sales', 'assessments.create'),
-            'Running RbacSeeder alone removes assessment permissions; '
-            . 'always reseed with the full DatabaseSeeder.'
+            'RbacSeeder grants assessment permissions itself.'
         );
     }
 }

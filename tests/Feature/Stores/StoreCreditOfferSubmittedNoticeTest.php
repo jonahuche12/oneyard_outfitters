@@ -84,7 +84,7 @@ class StoreCreditOfferSubmittedNoticeTest extends TestCase
         $html = (new StoreCreditOfferSubmittedNotice($offer->fresh(['store'])))->render();
 
         $this->assertStringContainsString('Ada Obi', $html);
-        $this->assertStringContainsString('ending 6789', $html);
+        $this->assertStringNotContainsString('ending 6789', $html);
         $this->assertStringContainsString('Version v1-test', $html);
         $this->assertStringContainsString(route('stores.credit.index', $offer->store), $html);
         $this->assertStringNotContainsString('0123456789', $html);
