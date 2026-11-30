@@ -129,6 +129,12 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/stores/{store}/credit/{offer}/repay', [\App\Http\Controllers\StoreCreditController::class, 'repay'])
         ->name('stores.credit.repay');
 
+    Route::get('/stores/{store}/debts', [\App\Http\Controllers\StoreDebtController::class, 'index'])->name('stores.debts.index');
+    Route::post('/stores/{store}/debts', [\App\Http\Controllers\StoreDebtController::class, 'store'])->name('stores.debts.store');
+    Route::post('/stores/{store}/debts/{debt}/pay', [\App\Http\Controllers\StoreDebtController::class, 'pay'])->name('stores.debts.pay');
+    Route::post('/stores/{store}/debts/{debt}/cancel', [\App\Http\Controllers\StoreDebtController::class, 'cancel'])->name('stores.debts.cancel');
+    Route::get('/stores/{store}/debts/{debt}/payments/{payment}/receipt', [\App\Http\Controllers\StoreDebtController::class, 'receipt'])->name('stores.debts.receipt');
+
     Route::get('/store-credit', [\App\Http\Controllers\StoreCreditAdminController::class, 'index'])->name('store-credit.manage.index');
     Route::post('/store-credit/{offer}/approve', [\App\Http\Controllers\StoreCreditAdminController::class, 'approve'])->name('store-credit.manage.approve');
     Route::post('/store-credit/{offer}/reject', [\App\Http\Controllers\StoreCreditAdminController::class, 'reject'])->name('store-credit.manage.reject');

@@ -88,6 +88,9 @@
                         @can('viewStore', [\App\Models\StoreCreditOffer::class, $store])
                             <a href="{{ route('stores.credit.index', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-amber-50 px-2.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M12 9v6M9.5 10.5c0-.8 1.1-1.5 2.5-1.5s2.5.7 2.5 1.5-1.1 1.5-2.5 1.5-2.5.7-2.5 1.5 1.1 1.5 2.5 1.5"/></svg>Credit</a>
                         @endcan
+                        @can('viewStore', [\App\Models\StoreDebt::class, $store])
+                            <a href="{{ route('stores.debts.index', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-rose-50 px-2.5 text-xs font-semibold text-rose-800 transition hover:bg-rose-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Debts</a>
+                        @endcan
                     </div>
                 </div>
 

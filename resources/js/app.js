@@ -523,3 +523,4 @@ import './stores/dashboard';
 import './stores/remittances';
 
 import './stores/pool.js';
+import './stores/debts.js';
