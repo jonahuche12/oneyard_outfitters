@@ -54,4 +54,18 @@ return [
     'credit_late_grace_days' => (int) env('STORE_CREDIT_LATE_GRACE_DAYS', 3),
     'credit_late_charge_percent' => (float) env('STORE_CREDIT_LATE_CHARGE_PERCENT', 5),
 
+    /*
+    | Stock audits. An item is due when audit_interval_days have passed since its
+    | last audit, when units sold since then reach audit_half_life_ratio of the
+    | base quantity, or audit_after_failure_days after a failed audit. A count
+    | more than audit_tolerance units short of the ledger balance fails.
+    | audit_clock_start_date (Y-m-d) is the earliest date any item's interval
+    | clock can start from, so existing stock is not overdue on day one.
+    */
+    'audit_interval_days' => (int) env('STORE_AUDIT_INTERVAL_DAYS', 14),
+    'audit_half_life_ratio' => (float) env('STORE_AUDIT_HALF_LIFE_RATIO', 0.5),
+    'audit_tolerance' => (float) env('STORE_AUDIT_TOLERANCE', 3),
+    'audit_after_failure_days' => (int) env('STORE_AUDIT_AFTER_FAILURE_DAYS', 3),
+    'audit_clock_start_date' => env('STORE_AUDIT_CLOCK_START_DATE'),
+
 ];

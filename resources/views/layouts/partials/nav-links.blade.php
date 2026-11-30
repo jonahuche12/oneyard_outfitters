@@ -13,6 +13,7 @@
             ['Orders', 'orders.index', 'orders.*', 'clipboard', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\Order::class)],
             ['Procurement', 'procurements.index', 'procurements.*', 'cube', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\Procurement::class)],
             ['Stock', 'stock.index', 'stock.*', 'cube', $navUser && ($navUser->isAdministrator() || $navUser->activeStoreAssignment()->exists())],
+            ['Stock Audits', 'stock-audits.index', 'stock-audits.*', 'shield', \Illuminate\Support\Facades\Gate::allows('viewOverview', \App\Models\StockAudit::class)],
             ['Quality Control', 'quality-control.index', 'quality-control.*', 'shield', \Illuminate\Support\Facades\Gate::allows('viewQualityControl', \App\Models\Order::class)],
         ],
         'Finance & Earnings' => [
@@ -31,6 +32,7 @@
             ['My Wallet', 'wallet.index', 'wallet.*', 'wallet', true],
             ['My Store', 'my-store', 'my-store', 'store', (bool) $navUser?->activeStoreAssignment()->exists()],
             ['Credit', 'my-store.credit', 'my-store.credit', 'wallet', (bool) $navUser?->activeStoreAssignment()->exists()],
+            ['Audits', 'my-store.audits', 'my-store.audits', 'shield', (bool) $navUser?->activeStoreAssignment()->exists()],
         ],
     ];
     // Groups start collapsed. Set to false to keep the current page's group closed too.

@@ -134,6 +134,9 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/stores/{store}/debts/{debt}/pay', [\App\Http\Controllers\StoreDebtController::class, 'pay'])->name('stores.debts.pay');
     Route::post('/stores/{store}/debts/{debt}/cancel', [\App\Http\Controllers\StoreDebtController::class, 'cancel'])->name('stores.debts.cancel');
     Route::get('/stores/{store}/debts/{debt}/payments/{payment}/receipt', [\App\Http\Controllers\StoreDebtController::class, 'receipt'])->name('stores.debts.receipt');
+    Route::get('/stores/{store}/audits', [\App\Http\Controllers\StockAuditController::class, 'index'])->name('stores.audits.index');
+    Route::post('/stores/{store}/audits/{stockItem}', [\App\Http\Controllers\StockAuditController::class, 'store'])->name('stores.audits.store');
+    Route::get('/stock-audits', [\App\Http\Controllers\StockAuditOverviewController::class, 'index'])->name('stock-audits.index');
 
     Route::get('/store-credit', [\App\Http\Controllers\StoreCreditAdminController::class, 'index'])->name('store-credit.manage.index');
     Route::post('/store-credit/{offer}/approve', [\App\Http\Controllers\StoreCreditAdminController::class, 'approve'])->name('store-credit.manage.approve');
@@ -142,6 +145,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/store-credit/{offer}/receipt', [\App\Http\Controllers\StoreCreditAdminController::class, 'receipt'])->name('store-credit.manage.receipt');
     Route::get('/store-credit/{offer}', [\App\Http\Controllers\StoreCreditAdminController::class, 'show'])->name('store-credit.manage.show');
     Route::get('/my-store/credit', [\App\Http\Controllers\StoreCreditController::class, 'mine'])->name('my-store.credit');
+    Route::get('/my-store/audits', [\App\Http\Controllers\StockAuditController::class, 'mine'])->name('my-store.audits');
 
 Route::get('/my-store', [\App\Http\Controllers\StoreController::class, 'mine'])
         ->name('my-store');
