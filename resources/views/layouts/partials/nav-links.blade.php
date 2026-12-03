@@ -22,6 +22,9 @@
             ['Withdrawal Requests', 'earnings.withdrawals.index', 'earnings.withdrawals.*', 'download', (bool) $navUser?->hasPermission('earnings.withdrawals.manage')],
             ['Store Remittances', 'store-remittances.review', 'store-remittances.*', 'wallet', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\StoreRemittance::class)],
             ['Store Funds', 'store-fund-assignments.index', 'store-fund-assignments.*', 'wallet', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\StoreFundAssignment::class)],
+            ['Arbitrage Deposits', 'arbitrage.deposits.index', 'arbitrage.deposits.*', 'chart', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\ArbitrageDeposit::class)],
+            ['Arbitrage Pools', 'arbitrage.pools.index', 'arbitrage.pools.*', 'chart', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\ArbitragePool::class)],
+            ['Arbitrage Partners', 'arbitrage.partners.index', 'arbitrage.partners.*', 'users', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\ArbitragePartner::class)],
         ],
         'Administration' => [
             ['Staff', 'staff.index', 'staff.*', 'users', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\User::class)],
@@ -30,6 +33,7 @@
         ],
         'My Account' => [
             ['My Wallet', 'wallet.index', 'wallet.*', 'wallet', true],
+            ['Arbitrage', 'arbitrage.partner.show', 'arbitrage.partner.*', 'chart', \Illuminate\Support\Facades\Gate::allows('area', \App\Models\ArbitragePartner::class)],
             ['My Store', 'my-store', 'my-store', 'store', (bool) $navUser?->activeStoreAssignment()->exists()],
             ['Credit', 'my-store.credit', 'my-store.credit', 'wallet', (bool) $navUser?->activeStoreAssignment()->exists()],
             ['Audits', 'my-store.audits', 'my-store.audits', 'shield', (bool) $navUser?->activeStoreAssignment()->exists()],

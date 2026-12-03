@@ -763,3 +763,25 @@ Route::get('/credit-offers/{token}', [\App\Http\Controllers\PublicStoreCreditOff
 Route::post('/credit-offers/{token}', [\App\Http\Controllers\PublicStoreCreditOfferController::class, 'submit'])
     ->middleware('throttle:5,1')
     ->name('store-credit.public.submit');
+
+
+Route::middleware(['auth', 'active'])->prefix('arbitrage')->name('arbitrage.')->group(function () {
+    Route::get('partner', [\App\Http\Controllers\ArbitragePartnerController::class, 'show'])->name('partner.show');
+    Route::post('partner/terms', [\App\Http\Controllers\ArbitragePartnerController::class, 'acceptTerms'])->name('partner.terms');
+    Route::post('partner/deposits', [\App\Http\Controllers\ArbitragePartnerController::class, 'storeDeposit'])->name('partner.deposits.store');
+    Route::post('partner/reinvest', [\App\Http\Controllers\ArbitragePartnerController::class, 'reinvest'])->name('partner.reinvest');
+
+    Route::get('deposits', [\App\Http\Controllers\ArbitrageDepositController::class, 'index'])->name('deposits.index');
+    Route::post('deposits/{deposit}/confirm', [\App\Http\Controllers\ArbitrageDepositController::class, 'confirm'])->name('deposits.confirm');
+    Route::post('deposits/{deposit}/reject', [\App\Http\Controllers\ArbitrageDepositController::class, 'reject'])->name('deposits.reject');
+    Route::get('deposits/{deposit}/proof', [\App\Http\Controllers\ArbitrageDepositController::class, 'proof'])->name('deposits.proof');
+});
+
+
+Route::middleware(['auth', 'active'])->prefix('arbitrage')->name('arbitrage.')->group(function () {
+    Route::get('pools', [\App\Http\Controllers\ArbitragePoolController::class, 'index'])->name('pools.index');
+    Route::post('pools/finalize', [\App\Http\Controllers\ArbitragePoolController::class, 'finalize'])->name('pools.finalize');
+
+    Route::get('partners', [\App\Http\Controllers\ArbitragePartnerAdminController::class, 'index'])->name('partners.index');
+    Route::post('partners/{partner}/deposits', [\App\Http\Controllers\ArbitragePartnerAdminController::class, 'storeDeposit'])->name('partners.deposits.store');
+});
