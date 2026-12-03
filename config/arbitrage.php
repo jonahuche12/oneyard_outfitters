@@ -16,6 +16,13 @@ return [
     /* Smallest amount a partner may reinvest from earnings (NGN). */
     'reinvest_minimum' => (float) env('ARBITRAGE_REINVEST_MINIMUM', 1000),
 
+    /*
+    | Deposits: the smallest amount a partner may declare (NGN) and how many
+    | deposits may wait for confirmation at once.
+    */
+    'deposit_minimum' => (float) env('ARBITRAGE_DEPOSIT_MINIMUM', 10000),
+    'deposit_max_pending' => (int) env('ARBITRAGE_DEPOSIT_MAX_PENDING', 3),
+
     /* Stored with each partner's consent. Change it whenever the terms change. */
     'terms_version' => env('ARBITRAGE_TERMS_VERSION', 'draft-1'),
 
