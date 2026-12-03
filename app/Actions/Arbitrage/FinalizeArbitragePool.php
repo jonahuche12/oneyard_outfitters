@@ -154,6 +154,8 @@ class FinalizeArbitragePool
                 ]);
             }
 
+            DB::afterCommit(fn () => \App\Support\Arbitrage\ArbitrageNotifier::poolFinalized($pool->id));
+
             return [
                 'status' => 'finalized',
                 'pool' => $pool,

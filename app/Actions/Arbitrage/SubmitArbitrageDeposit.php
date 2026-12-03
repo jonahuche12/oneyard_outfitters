@@ -102,7 +102,7 @@ class SubmitArbitrageDeposit
                     }
                 }
 
-                return ArbitrageDeposit::query()->create([
+                $deposit = ArbitrageDeposit::query()->create([
                     'user_id' => $partner->id,
                     'amount' => $amount,
                     'method' => $validated['method'],
@@ -111,6 +111,10 @@ class SubmitArbitrageDeposit
                     'status' => ArbitrageDeposit::STATUS_PENDING,
                     'submitted_by' => $actor->id,
                 ]);
+
+                DB::afterCommit(fn () => \App\Support\Arbitrage\ArbitrageNotifier::depositDeclared($deposit->id));
+
+                return $deposit;
             });
         } catch (Throwable $e) {
             if ($storedPath) {

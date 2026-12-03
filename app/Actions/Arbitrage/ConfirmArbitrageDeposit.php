@@ -56,7 +56,11 @@ class ConfirmArbitrageDeposit
                 'created_by' => $lockedActor->id,
             ]);
 
-            return $locked->fresh();
+            $confirmed = $locked->fresh();
+
+            DB::afterCommit(fn () => \App\Support\Arbitrage\ArbitrageNotifier::depositReviewed($confirmed->id));
+
+            return $confirmed;
         });
     }
 }

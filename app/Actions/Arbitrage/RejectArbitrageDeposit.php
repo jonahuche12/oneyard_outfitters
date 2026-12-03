@@ -34,7 +34,11 @@ class RejectArbitrageDeposit
                 'reject_reason' => $validated['reason'],
             ])->save();
 
-            return $locked->fresh();
+            $rejected = $locked->fresh();
+
+            DB::afterCommit(fn () => \App\Support\Arbitrage\ArbitrageNotifier::depositReviewed($rejected->id));
+
+            return $rejected;
         });
     }
 }
