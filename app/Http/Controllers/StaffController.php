@@ -83,7 +83,7 @@ class StaffController extends Controller
                     auth()->user()->hasPermission('users.assign-roles')
                     && ! empty($validated['roles'])
                 ) {
-                    $user->roles()->sync($validated['roles']);
+                    app(\App\Actions\Arbitrage\SyncArbitragePartnerRole::class)->execute(auth()->user(), $user, $validated['roles']);
                 }
 
                 StaffOnboardingToken::create([
@@ -188,7 +188,7 @@ class StaffController extends Controller
             }
 
             if (auth()->user()->hasPermission('users.assign-roles')) {
-                $user->roles()->sync($validated['roles']);
+                app(\App\Actions\Arbitrage\SyncArbitragePartnerRole::class)->execute(auth()->user(), $user, $validated['roles']);
             }
         });
 
