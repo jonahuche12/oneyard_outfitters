@@ -210,9 +210,10 @@ class RbacTest extends TestCase
             'store-staff',
             'store-operations',
             'stock-auditor',
+            'arbitrage-partner',
         ];
 
-        $this->assertDatabaseCount('roles', 11);
+        $this->assertDatabaseCount('roles', 12);
 
         foreach ($expectedRoles as $roleSlug) {
             $this->assertDatabaseHas('roles', [
@@ -327,6 +328,11 @@ class RbacTest extends TestCase
             'stores.funds.manage',
             'stores.credit.manage',
             'stores.credit.view',
+            'arbitrage.partner',
+            'arbitrage.deposits.confirm',
+            'arbitrage.pools.finalize',
+            'arbitrage.partners.manage',
+            'arbitrage.view',
         ];
 
         $this->assertDatabaseCount(

@@ -299,6 +299,31 @@ class RbacSeeder extends Seeder
                 'description' => 'Record spends from a store finance-pool reserve and reverse them.',
             ],
             [
+                'name' => 'Use arbitrage partner area',
+                'slug' => 'arbitrage.partner',
+                'description' => 'View own principal, deposits and earnings, declare deposits and reinvest earnings.',
+            ],
+            [
+                'name' => 'Confirm arbitrage deposits',
+                'slug' => 'arbitrage.deposits.confirm',
+                'description' => 'Confirm or reject partner deposits.',
+            ],
+            [
+                'name' => 'Finalize arbitrage pools',
+                'slug' => 'arbitrage.pools.finalize',
+                'description' => 'Finalize weekly arbitrage pools.',
+            ],
+            [
+                'name' => 'Manage arbitrage partners',
+                'slug' => 'arbitrage.partners.manage',
+                'description' => 'Enrol partners and record deposits on a partner\'s behalf.',
+            ],
+            [
+                'name' => 'View arbitrage',
+                'slug' => 'arbitrage.view',
+                'description' => 'View all arbitrage partners, deposits and pools.',
+            ],
+            [
                 'name' => 'View Assessments',
                 'slug' => 'assessments.view',
                 'description' => 'View organization assessments.',
@@ -612,6 +637,8 @@ class RbacSeeder extends Seeder
                     'stores.manage',
                     'stores.remittances.review',
                     'stores.pools.finalize',
+                    'arbitrage.partners.manage',
+                    'arbitrage.view',
                     'stores.reserve.spend',
                     'stock.audit',
                     'stores.funds.view',
@@ -802,6 +829,9 @@ class RbacSeeder extends Seeder
                     'earnings.adjustments.create',
                     'stores.remittances.review',
                     'stores.pools.finalize',
+                    'arbitrage.deposits.confirm',
+                    'arbitrage.pools.finalize',
+                    'arbitrage.view',
                     'stores.reserve.spend',
                     'stock.audit',
                     'stores.funds.view',
@@ -841,6 +871,14 @@ class RbacSeeder extends Seeder
                 'description' => 'Independent stock counts for stores.',
                 'permissions' => [
                     'stock.audit',
+                ],
+            ],
+            [
+                'name' => 'Arbitrage Partner',
+                'slug' => 'arbitrage-partner',
+                'description' => 'Invests with the company and earns a weekly profit share. Access is limited to the partner area and the wallet.',
+                'permissions' => [
+                    'arbitrage.partner',
                 ],
             ],
             [
