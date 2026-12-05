@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Stores\CancelStoreDebt;
 use App\Actions\Stores\RecordStoreDebt;
+use App\Actions\Stores\RecordStoreDebtAddition;
 use App\Actions\Stores\RecordStoreDebtPayment;
 use App\Models\Store;
 use App\Models\StoreDebt;
@@ -33,17 +34,19 @@ class StoreDebtController extends Controller
             ->where('store_id', $store->id)
             ->where('status', StoreDebt::STATUS_OPEN)
             ->withSum('payments', 'amount')
+            ->withSum('additions', 'amount')
             ->get();
 
         $totalOutstanding = '0.00';
         foreach ($openDebts as $debt) {
-            $left = bcsub((string) $debt->amount, number_format((float) ($debt->payments_sum_amount ?? 0), 2, '.', ''), 2);
+            $owed = bcadd((string) $debt->amount, number_format((float) ($debt->additions_sum_amount ?? 0), 2, '.', ''), 2);
+            $left = bcsub($owed, number_format((float) ($debt->payments_sum_amount ?? 0), 2, '.', ''), 2);
             $totalOutstanding = bcadd($totalOutstanding, bccomp($left, '0', 2) < 0 ? '0.00' : $left, 2);
         }
 
         $debts = StoreDebt::query()
             ->where('store_id', $store->id)
-            ->with(['creator', 'payments.recorder'])
+            ->with(['creator', 'payments.recorder', 'additions.recorder'])
             ->latest('id')
             ->paginate(20);
 
@@ -103,6 +106,17 @@ class StoreDebtController extends Controller
         $action->execute($request->user(), $debt, $request->only(['reason']));
 
         return redirect()->route('stores.debts.index', $store)->with('status', 'The debt was cancelled.');
+    }
+
+    public function addAmount(Request $request, Store $store, StoreDebt $debt, RecordStoreDebtAddition $action): RedirectResponse
+    {
+        abort_unless($debt->store_id === $store->id, 404);
+
+        $result = $action->execute($request->user(), $debt, $request->only(['amount', 'reason']));
+
+        return redirect()
+            ->route('stores.debts.index', $store)
+            ->with('status', 'Amount added. Outstanding: ₦'.number_format((float) $result['debt']->outstandingAmount(), 2).'.');
     }
 
     public function receipt(Store $store, StoreDebt $debt, StoreDebtPayment $payment): BinaryFileResponse

@@ -39,6 +39,11 @@ class StoreDebtPolicy
         return $debt->status === StoreDebt::STATUS_OPEN && $this->coordinatesActiveStore($user, $debt);
     }
 
+    public function addAmount(User $user, StoreDebt $debt): bool
+    {
+        return $debt->status === StoreDebt::STATUS_OPEN && $this->coordinatesActiveStore($user, $debt);
+    }
+
     private function coordinatesActiveStore(User $user, StoreDebt $debt): bool
     {
         return $user->is_active

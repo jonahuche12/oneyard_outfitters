@@ -29,6 +29,7 @@ class StoreDebt extends Model
 
     public function store(): BelongsTo { return $this->belongsTo(Store::class); }
     public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
+    public function additions(): HasMany { return $this->hasMany(StoreDebtAddition::class); }
     public function payments(): HasMany { return $this->hasMany(StoreDebtPayment::class); }
     public function events(): HasMany { return $this->hasMany(StoreDebtEvent::class); }
 
@@ -42,9 +43,25 @@ class StoreDebt extends Model
         return $total;
     }
 
+    public function addedAmount(): string
+    {
+        $total = '0.00';
+        foreach ($this->additions()->get(['amount']) as $a) {
+            $total = bcadd($total, (string) $a->amount, 2);
+        }
+
+        return $total;
+    }
+
+    /** Original amount plus every addition. */
+    public function totalOwed(): string
+    {
+        return bcadd((string) $this->amount, $this->addedAmount(), 2);
+    }
+
     public function outstandingAmount(): string
     {
-        $left = bcsub((string) $this->amount, $this->paidAmount(), 2);
+        $left = bcsub($this->totalOwed(), $this->paidAmount(), 2);
 
         return bccomp($left, '0', 2) < 0 ? '0.00' : $left;
     }
