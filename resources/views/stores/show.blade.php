@@ -711,12 +711,53 @@
                                 <p class="mt-3 border-t border-emerald-200 pt-3 text-xs text-emerald-800">
                                     Closed by
                                     <span class="font-medium">{{ $dailyCashToday->closedBy?->name ?? 'Unknown' }}</span>
-                                    on {{ $dailyCashToday->updated_at->format('d M Y') }}
-                                    at {{ $dailyCashToday->updated_at->format('h:i A') }}.
+                                    on {{ ($dailyCashToday->closed_at ?? $dailyCashToday->updated_at)->timezone(config('stores.timezone', 'Africa/Lagos'))->format('d M Y') }}
+                                    at {{ ($dailyCashToday->closed_at ?? $dailyCashToday->updated_at)->timezone(config('stores.timezone', 'Africa/Lagos'))->format('h:i A') }}.
                                 </p>
                             </div>
                         @endif
                 </div>
+            </section>
+        @endif
+
+        {{-- Reopen today's closed business day --}}
+        @if (($canReopenDay ?? false) && $dailyCashToday && $dailyCashToday->closed_by !== null)
+            <section id="reopen-business-day" class="rounded-2xl border border-amber-200 bg-amber-50/60 p-5 shadow-sm sm:p-6">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900 sm:text-lg">Reopen business day</h2>
+                        <p class="mt-1 text-xs text-slate-600 sm:text-sm">
+                            Today's balances were counted wrongly or something was missed? You can reopen the day until midnight (Lagos time). The closing balances are cleared and recorded in the audit history, and the day must be closed again.
+                        </p>
+                    </div>
+                </div>
+
+                <details class="mt-4 rounded-xl border border-amber-200 bg-white p-4" @if ($errors->has('reopen') || $errors->has('reason')) open @endif>
+                    <summary class="cursor-pointer text-sm font-bold text-amber-800">Reopen today's day</summary>
+
+                    <form method="POST" action="{{ route('stores.daily-cash.reopen', [$store, $dailyCashToday]) }}"
+                          data-submit-spinner data-loading-text="Reopening…" class="mt-4 space-y-3">
+                        @csrf
+
+                        @error('reopen')
+                            <p class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ $message }}</p>
+                        @enderror
+
+                        <div>
+                            <label for="reopen_reason" class="block text-sm font-semibold text-slate-800">Why are you reopening this day?</label>
+                            <textarea id="reopen_reason" name="reason" rows="2" maxlength="500" required
+                                      class="mt-1 block w-full rounded-lg border {{ $errors->has('reason') ? 'border-red-300' : 'border-slate-300' }} bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500">{{ old('reason') }}</textarea>
+                            @error('reason')
+                                <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+                            @enderror
+                            <p class="mt-1 text-xs text-slate-500">At least 10 characters.</p>
+                        </div>
+
+                        <button type="submit" class="oy-btn oy-btn-primary w-full justify-center sm:w-auto" data-loading-text="Reopening…">
+                            Reopen business day
+                        </button>
+                    </form>
+                </details>
             </section>
         @endif
 

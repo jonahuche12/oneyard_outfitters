@@ -128,11 +128,14 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->name('stores.credit.cancel');
     Route::post('/stores/{store}/credit/{offer}/repay', [\App\Http\Controllers\StoreCreditController::class, 'repay'])
         ->name('stores.credit.repay');
+    Route::post('/stores/{store}/credit/{offer}/top-up', [\App\Http\Controllers\StoreCreditController::class, 'topUp'])
+        ->name('stores.credit.top-up');
 
     Route::get('/stores/{store}/debts', [\App\Http\Controllers\StoreDebtController::class, 'index'])->name('stores.debts.index');
     Route::post('/stores/{store}/debts', [\App\Http\Controllers\StoreDebtController::class, 'store'])->name('stores.debts.store');
     Route::post('/stores/{store}/debts/{debt}/pay', [\App\Http\Controllers\StoreDebtController::class, 'pay'])->name('stores.debts.pay');
     Route::post('/stores/{store}/debts/{debt}/cancel', [\App\Http\Controllers\StoreDebtController::class, 'cancel'])->name('stores.debts.cancel');
+    Route::post('/stores/{store}/debts/{debt}/add', [\App\Http\Controllers\StoreDebtController::class, 'addAmount'])->name('stores.debts.add');
     Route::get('/stores/{store}/debts/{debt}/payments/{payment}/receipt', [\App\Http\Controllers\StoreDebtController::class, 'receipt'])->name('stores.debts.receipt');
     Route::get('/stores/{store}/audits', [\App\Http\Controllers\StockAuditController::class, 'index'])->name('stores.audits.index');
     Route::post('/stores/{store}/audits/{stockItem}', [\App\Http\Controllers\StockAuditController::class, 'store'])->name('stores.audits.store');
@@ -158,6 +161,9 @@ Route::get('/my-store', [\App\Http\Controllers\StoreController::class, 'mine'])
 
     Route::post('/stores/{store}/daily-cash/close', [\App\Http\Controllers\StoreDailyCashController::class, 'close'])
         ->name('stores.daily-cash.close');
+
+    Route::post('/stores/{store}/daily-cash/{record}/reopen', [\App\Http\Controllers\StoreDailyCashController::class, 'reopen'])
+        ->name('stores.daily-cash.reopen');
 
     Route::prefix('stores/{store}/sales')->name('stores.sales.')->group(function () {
         Route::get('/', [\App\Http\Controllers\StoreSalesController::class, 'index'])

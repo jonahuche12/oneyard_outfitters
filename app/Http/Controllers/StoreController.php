@@ -176,6 +176,8 @@ class StoreController extends Controller
             'canOperateStock' => (bool) $canOperateStock,
             'incomingConsignments' => $incomingConsignments,
             'dailyCashToday' => $dailyCashToday,
+            'canReopenDay' => (bool) (auth()->user()
+                && \App\Actions\Stores\ReopenStoreDay::allowed(auth()->user(), $store)),
             'dailyCashHistory' => $dailyCashHistory,
         ]);
     }

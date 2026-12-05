@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Stores\CloseUnclosedStoreDay;
+use App\Actions\Stores\ReopenStoreDay;
 use App\Models\Store;
 use App\Models\StoreDailyCashRecord;
 use App\Models\StoreFundAssignment;
@@ -156,6 +157,24 @@ class StoreDailyCashController extends Controller
         return redirect()
             ->route('stores.show', $store)
             ->with('success', 'The earlier business day was closed and flagged as a late close.');
+    }
+
+    /**
+     * Reopen today's closed business day (same Lagos day only).
+     */
+    public function reopen(
+        Request $request,
+        Store $store,
+        StoreDailyCashRecord $record,
+        ReopenStoreDay $action
+    ): RedirectResponse {
+        abort_unless($record->store_id === $store->id, 404);
+
+        $action->execute($request->user(), $store, $record, $request->only(['reason']));
+
+        return redirect()
+            ->route('stores.show', $store)
+            ->with('success', 'Today’s business day has been reopened.');
     }
 
     /**
