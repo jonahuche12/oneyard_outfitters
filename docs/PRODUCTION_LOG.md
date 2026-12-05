@@ -7060,3 +7060,644 @@ operations unless a specific integration change is approved.
 - Full suite run in two shards (`php -d memory_limit=1G vendor/bin/pest --shard=N/2`): shard 2 of 2 = 715 passed / 2724 assertions (67 of 134 files). Shard 1 reported green by the user; its totals were not supplied. The focused run of the two daily-cash test files was not pasted.
 - Open: the 45,600 and cash-to-bank explanation; rejected 75,800 bank remittance still owed; pool first cycle starts 22 Nov (STORE_POOL_CUTOVER_DATE, local .env only; set it on production); push blocked by the git credential issue.
 - Next: reserve spend design (awaiting decisions), pool browser walkthrough.
+
+### 2026-11-26 — Store Reserve Spend and Reversal — VERIFIED (test level)
+- Added permission stores.reserve.spend (admin, finance; super-admin automatic), SpendStoreReserve, ReverseStoreReserveSpend, StorePoolPolicy spendReserve/reverseReserve, StoreReserveEntry::exactBalanceFor (bcmath), controller methods, routes stores.pool.reserve.spend and stores.pool.reserve.reverse, Reserve section and dialogs on the pool page, pool.js rewrite.
+- Rules: store row locked, balance never below zero, reason 10-500 chars, active store required to spend (reversal allowed on inactive), staff of the store cannot spend or reverse, reversal once only (DB unique key), only spends reversible, entries append-only.
+- `php artisan test` StoreReserveHttpTest + StoreReserveSpendTest + StorePoolHttpTest + StorePoolPolicyTest: 40 passed / 125 assertions. RbacTest 15 passed / 141 assertions.
+- Not verified: browser walkthrough, full suite. Uncommitted.
+- Deployment: run RbacSeeder on every environment.
+### 2026-11-26 — Store Reserve Spend and Reversal — COMMITTED
+- Commit 3b8ef84 (12 files). Permission stores.reserve.spend (admin, finance; super-admin automatic), SpendStoreReserve, ReverseStoreReserveSpend, StorePoolPolicy spendReserve/reverseReserve, StoreReserveEntry::exactBalanceFor (bcmath), controller methods, routes stores.pool.reserve.spend and stores.pool.reserve.reverse, Reserve section and dialogs on the pool page, pool.js rewrite.
+- Rules: store row locked; balance never below zero; reason 10-500 chars; active store required to spend (reversal allowed on inactive); staff of the store cannot spend or reverse; reversal once only (DB unique key); only spends reversible; entries append-only.
+- Tests: StoreReserveSpendTest 15, StoreReserveHttpTest 10, with StorePoolHttpTest and StorePoolPolicyTest 40 passed / 125 assertions. RbacTest 15 passed / 141. Full suite (two Pest shards, memory_limit=1G): 1324 passed / 0 failed / 4982 assertions (shard 2 derived from the combined total).
+- Not verified: browser walkthrough (spend, reverse, overdraft reopen, coordinator read-only view, narrow window); git diff --check.
+- Uncommitted, not part of this unit: store-remittances/review.blade.php, stores/remittances/index.blade.php, scripts/build-release.sh; untracked scripts/diag_store_cash.php, scripts/run_suite_sharded.sh.
+- Deployment: run RbacSeeder on every environment; set STORE_POOL_CUTOVER_DATE on production.
+- Unpushed: credential issue open.
+
+### 2026-11-26 — Store Remittance Screens Restyle — COMMITTED
+- Commit f7fd3f5: store-remittances/review.blade.php and stores/remittances/index.blade.php restyled (hero banner, section cards, icons, cash/bank colour coding). Presentation only: ids, form field names, data-* hooks and routes unchanged (checked by diffing changed id/name/data/route lines).
+- `php artisan test tests/Feature/Stores --filter=Remittance`: 61 passed / 132 assertions. view:cache and npm run build clean.
+- Reverted an accidental blank line before the shebang in scripts/build-release.sh.
+- Not verified: browser walkthrough (submit, queue, confirm, reject, phone width); git diff --check. Both views lost their trailing newline.
+- Unpushed: credential issue open.
+
+### 2026-11-26 — Store Dashboard: Additional Charts — DESIGN PRESENTED
+- Requested: more dashboard charts: per-item available stock, selling-rate comparison, other visualizations.
+- Proposed 12 charts: 6 from existing view data (receivables age, expenses by category, payment methods, margin by unit, stock value by category, expected vs counted cash) and 6 needing a read-only metrics extension (per-item availability, sell rate and sell-through, days of cover, revenue/collections/expenses trend, sales by weekday, revenue by category).
+- Rules: units never mixed (unit selector), Lagos days, top 15 items plus Others.
+- Status: DESIGN ONLY, awaiting CONTINUE/IMPROVE/REDO. No code changed.
+- Also recorded: log CURRENT STATE header is stale; two log files differ only by case.
+
+### 2026-11-27 — Store Dashboard Additional Charts — VERIFIED (test level and browser, user-reported)
+- Added pie, doughnut and bar charts inside their dashboard sections. Phase 1 only: every chart reshapes data the dashboard already computes, and no metric definition changed.
+- Added app/Support/Stores/StoreDashboardCharts (pure reshaping class), stores/partials/chart.blade.php, and a generic chart factory in resources/js/stores/dashboard.js (bar, horizontal, stacked, pie, doughnut). The revenue and collections charts keep their old behaviour. The controller passes `charts`.
+- Charts: remitted vs expected (doughnut), counted close vs remitted by day, expected vs counted by day, expenses by category, expense type split, payment methods, receivables by age, revenue/cost/margin by unit, top items by revenue, stock value by category, and per-unit stock comparison and movement mix. Stock charts are one per unit (units never mixed), top 15 plus "Others". Pie slices are capped at 6 plus "Other".
+- Remittance arithmetic confirmed from StoreCashMetrics: still_to_submit = (closing − confirmed) − pending, floored at 0, so the three slices partition the counted close. The over-remitted case is flagged with a note.
+- Tests (user-run): StoreDashboardChartsTest 8 passed / 27 assertions; StoreDashboardTest 9 passed / 40; StoreDashboardChartsRenderTest 3 passed / 6. npm run build and view:cache clean. Browser check reported passing by the user; per-chart and phone-width details were not itemised.
+- Commit: commands supplied, but the commit has not been reported. Treat as uncommitted until confirmed.
+- Not verified: the full suite since this unit.
+- Phase 2 charts (trends, weekday sales, sell-through, days of cover) need a metrics extension and remain future scope.
+
+### 2026-11-27 — Store Page "View Sales" Button — SCRIPT SUPPLIED (not confirmed applied)
+- A button after "View stock" in the primary action row of stores/show.blade.php; the grid changes to 2 columns on phones and 4 from sm up. Route stores.sales.index. Edit supplied via an anchored Python script.
+- Whether it was applied, and whether the sales page rejects any user who can see the store page, are unconfirmed. Browser check pending.
+
+### 2026-11-27 — SCOPE CHANGE: Store Credit and Debt Management — DESIGN RECORDED (no code)
+Two separate systems, per user clarification.
+- CREDITS = people who owe the store. Sources: (a) outstanding sale balances (derived live from sales minus payments, tips excluded; no second ledger), (b) cash credit offers advanced to a person, with or without commission.
+- DEBTS = people the store owes (suppliers, lenders, others). A register of payables with a payment ledger.
+
+Credit rules (user-confirmed)
+- Store cap: ₦150,000. Cap used = unpaid sale balances + outstanding cash credit + approved-but-undispatched offers (this reading of the cap was proposed by me; the user's later answers are consistent with it but did not restate it).
+- Once the cap is reached, no further credit of any kind: new cash offers are refused, and a new sale must be paid in full at recording. Below the cap, a part-paid sale is allowed only if its unpaid balance fits the remaining room. Payments on existing sales are never blocked.
+- The ₦50,000 limit is total outstanding per person, matched by phone number, and applies to cash offers only, not to sales.
+- Commission is optional and a percentage only. It is added to the repayable amount and shown to the person before consent. Amounts are snapshotted at creation; the cap counts the principal.
+- Approved-but-undispatched offers count against the cap from creation, released on rejection or expiry.
+- Coordinator (or assistant) creates an offer; admin or super admin approves and dispatches. Dispatch requires an uploaded receipt image and the person's receiving account.
+- Offer email goes to the person first. The person supplies full name, phone, current address and account details, and ticks consent. The offer page shows only the checkbox and a link to a separate terms page, which states that legal action may be pursued if the agreed date is missed. Consent stores terms version, time and IP. The user will write the terms; the page will carry a clearly marked placeholder that must be replaced before go-live.
+- Deadline is collected on the offer. The link expires after 3 days and can be resent.
+- All active admins and super admins are notified by email when an offer is created.
+- Nobody approves or dispatches an offer for a store where they are active staff.
+- Credit repayments ADD to the day's expected cash or bank in the reconciliation: opening + collections + credit repayments + funds confirmed after opening − expenses. They are recorded with a method, stamped now(), and need today's open business day. They are not sales revenue and will be shown as their own line.
+- Dispatched money is assumed to come from outside store cash, so it has no daily-cash effect. NOT YET CONFIRMED by the user.
+
+Debt rules (user-confirmed)
+- The store coordinator records debts and records debt payments.
+- Debt fields: full name or nickname, phone, account details (account number encrypted), amount owed, optional due date.
+- Debt payments come from outside the store and are recorded against the debt only. They do NOT touch the daily cash record: any money the store pays out is already recorded as an expense, so linking them would double count. A payment may carry an optional receipt image. The balance is derived from the append-only payment ledger.
+
+Existing code findings
+- StockSale is immutable and has payments(); sale balance = total − sum(payments.amount). RecordStockSale takes an initial payment in the same transaction and requires a customer for any unpaid or part-paid sale. It needs a locked cap check using the shared calculator. That edit touches verified code and is planned as its own unit.
+- StoreFundAssignment is the template for the offer lifecycle (status constants, approve/dispatch actors, events table). config/banks.php and the encrypted account-number cast (StaffPayoutAccount) are reusable. Hashed-token links follow MeasurementLink; the offer mail will be queued and rate-limited per the earlier Mailtrap finding rather than copying the unqueued mailable.
+- StoreCashMetrics::reconciliation will gain a credit-repayment term.
+
+Planned order: (1) credits schema and models, (2) permissions and policies, (3) shared cap calculator, (4) sales cap enforcement, (5) offer create + email + admin notification, (6) public consent page, (7) approve and dispatch with receipt, (8) repayments plus the reconciliation change, (9) debts schema, register and payments, (10) overview page and browser checks. Caps (150000, 50000) and the 3-day expiry go in config/stores.php.
+Open: historical stores already over the cap would be blocked from new credit until they pay down (user has not objected); money source of dispatch; terms text.
+Status: DESIGN ONLY. No code changed.
+
+### 2026-11-27 — Store Credit Step 1: Schema — VERIFIED (test level)
+Added store_credit_offers, store_credit_events and store_credit_repayments (migration 2026_11_27_100000) and the credit config keys. StoreCreditSchemaTest: 5 passed / 11 assertions. Migration status on MySQL: pending. Decision: dispatched money is paid from outside store cash, so it has no daily-cash effect. Debt tables are Step 9. Models were pasted before the schema was approved; model behaviour is untested.
+### 2026-11-27 — Store Credit Step 1: Schema — VERIFIED (MySQL)
+The migration 2026_11_27_100000 ran (37s). db:table confirmed columns, the composite foreign key, the unique token_hash and the lookup indexes. StoreCreditSchemaTest: 5 passed / 11 assertions. Models are still untested.
+
+### 2026-11-27 — Store Credit Step 3: Cap Calculator — VERIFIED (test level)
+StoreCreditCapCalculator is read-only and uses bcmath. StoreCreditCapCalculatorTest: 11 passed / 24 assertions. Defaults still unconfirmed by the user: proportional release on repayment, and the per-person limit matched across all stores on principal. Nothing touches RecordStockSale yet.
+
+### 2026-11-27 — Store Credit Step 4: Cap Enforced in Sales — IMPLEMENTED; existing sales suite VERIFIED
+RecordStockSale now checks the unpaid balance against the remaining credit room inside the locked transaction, just before the sale is created. The existing sales tests passed unchanged: 56 passed / 188 assertions. SaleCreditCapTest (5 tests): results pending. Out of scope: the sale form's "remaining credit room" hint, and RecordStockSalePayment, which is unchanged because payments never add credit.
+
+### 2026-11-27 — Store Credit Step 4: Cap Enforced in Sales — VERIFIED (test level)
+RecordStockSale checks the unpaid balance against the remaining credit room inside the locked transaction, before the sale is created. SaleCreditCapTest: 5 passed / 7 assertions. The existing sales suite (6 files) passed unchanged: 56 passed / 188 assertions. Not done: the sale form's "remaining credit room" hint.
+
+###  2026-11-28 — Store Credit Step 5b: Offer Notifications — VERIFIED (test level)
+StoreCreditOfferNotificationTest: 7 passed / 21 assertions (a fixture that enrolled two coordinators in one store was fixed in the test). StoreCreditOfferCreateTest: 9 passed / 49 assertions.
+Step 5c (implemented, not verified): ResendStoreCreditOffer (new token, clears last_sent_at, event), CancelStoreCreditOffer (reason, link killed, event), StoreCreditController, four routes inside the authenticated group, and a credit page with the cap summary, a create form, an offers list, resend, and per-offer cancel dialogs (reusing the existing data-open-dialog handlers). Not done: the "Credit" link on the store page, and reopening the cancel dialog on a validation error.
+
+###  2026-11-28 — Store Credit Step 5c: Verified; Wider Regression Run
+StoreCreditHttpTest: 9 passed / 56 assertions, and the Credit link was added to the store page. The wider run (tests/Feature/Stores, tests/Feature/Stock, RbacTest): 565 passed / 1 failed / 2,322 assertions. The one failure was the new link test, which assumed a credit-only manager can open the store page; they cannot (StorePolicy::view). Fixed in the test only; re-run pending.
+Known gap: finance (stores.credit.view without stores.manage) has no click-through to the credit page. Step 10's cross-store overview will cover it.
+
+### 2026-11-28 — Store Credit Step 6 (partial): Terms Page — IMPLEMENTED (not verified)
+Added the public terms page at /credit-offers/terms with config-driven late charge (default 5% per 30 days after 3 grace days) and a draft notice while the version starts with draft or placeholder. The terms are a draft pending lawyer review. Not built: late-charge calculation, the offer page, the resolver and the submit action.
+
+###  2026-11-28 — Store Credit Step 6: Terms Page — VERIFIED (test level)
+StoreCreditTermsPageTest: 3 passed / 13 assertions. The terms are a draft pending lawyer review.
+Step 6a — implemented, not verified: added ResolveStoreCreditOffer, SubmitStoreCreditOffer (store then offer lock, re-checks status, expiry and both limits excluding the offer, encrypted account number, consent version, time and IP, a submitted event), PublicStoreCreditOfferController, three public views, and the live offer routes (30 a minute to view, 5 a minute to submit). Added a production guard that refuses offers while the terms version starts with draft or placeholder.
+Known gaps: no notice to admins on submission (6b), no approve or dispatch (Step 7), no late-charge calculation, and bank_code has no bank name column (derived from config/banks.php).
+
+### 2026-11-28 — Store Credit Step 6a: Public Offer Page — VERIFIED (test level)
+Added the resolver, the submit action, the public controller, three views, the live routes (30 a minute to view, 5 a minute to submit) and the production guard on draft terms. The whole credit suite: 75 passed / 338 assertions. Two test defects were fixed (the submit throttle tripped by six posts in one test, and the terms test lacking RefreshDatabase).
+Known gaps: no throttle test, the terms are a draft pending lawyer review, and no browser walkthrough yet.
+
+### 2026-11-28 — Store Credit Step 6b: Submission Notice — VERIFIED (test level)
+A successful submission queues a "ready for approval" notice to the eligible admins. The email shows the bank name with the last four digits and never the full account number, address or link. A queue failure does not undo the submission. The whole credit suite: 80 passed / 359 assertions.
+
+### 2026-11-28 — Store Credit Step 7a/7b: Approve, Reject and Dispatch — IMPLEMENTED (not verified)
+Added ApproveStoreCreditOffer (store then offer lock, re-checks both limits), RejectStoreCreditOffer (reason, link killed, cap freed) and DispatchStoreCreditOffer (receipt image stored privately under a UUID name with the extension from the detected type, deleted again on failure, account snapshot without the full number, no daily-cash effect). All three use the existing policy, so the own-store block and the status gates apply. Not built: the screen (7c), the receipt download route, repayments (Step 8) and the reconciliation change.
+
+### 2026-11-28 — Store Credit Step 7a/7b: Approve, Reject and Dispatch — VERIFIED (test level)
+ApproveStoreCreditOffer, RejectStoreCreditOffer and DispatchStoreCreditOffer (receipt stored privately under a UUID name, account snapshot without the full number). A model defect was fixed: dispatch_account_snapshot lacked an array cast. The whole credit suite: 91 passed / 411 assertions.
+
+### 2026-11-28 — Store Credit Step 8a: Repayment Action — IMPLEMENTED (not verified)
+Added RecordStoreCreditRepayment: it validates the amount and method, locks the store, then the offer, then today's open day, authorizes through recordRepayment, refuses more than the outstanding balance, writes the repayment and a repayment event, and settles the offer when the balance reaches zero. The cap releases in proportion through the existing calculator. Not done: the reconciliation change, the page button and dialog, and the route (8b).
+
+### 
+### 2026-11-28 — Store Credit Steps 2, 7c and 8a: Reconciled and Verified
+- Step 2 confirmed built from git status and the earlier logs: StoreCreditOfferPolicy (not StoreCreditPolicy), permissions stores.credit.manage and stores.credit.view, StoreCreditOfferPolicyTest and the RbacTest list. Defaults accepted by the user: proportional cap release, per-person limit across all stores, coordinator and assistant may record repayments, coordinator-only debts, finance read-only.
+- Step 7c present but not previously logged: StoreCreditAdminController, routes store-credit.manage.* (index, approve, reject, dispatch, receipt), StoreCreditAdminHttpTest. Not verified in this entry.
+- Step 8a VERIFIED: `php artisan test tests/Feature/Stores/StoreCreditRepaymentTest.php` 10 passed / 58 assertions. First run failed on a test helper named setup() clashing with TestCase::setUp(); renamed to scenario() (test only, no application change).
+- Step 8b started: StoreCashMetrics::reconciliation now adds credit repayments (cash/bank) to expected balances and exposes credit_repayments_cash and credit_repayments_bank row keys. Existing dashboard tests green (12 passed / 46 assertions). Not yet covered: a reconciliation test with a repayment, the dashboard line, and the repayment route, dialog and HTTP tests.
+- Nothing in the credit module is committed; HEAD is 141029f. Push still blocked by the credential issue.
+
+### 2026-11-28 — Store Credit Step 8b: Repayments in Reconciliation and UI — VERIFIED (test level)
+- StoreCashMetrics::reconciliation adds credit repayments (cash/bank) to expected balances; row keys credit_repayments_cash/bank. Dashboard shows "+ Credit repaid" (mobile and desktop). No colspan dependency found.
+- Added route stores.credit.repay, StoreCreditController::repay, repayment dialog and outstanding balance on the credit page.
+- `php artisan test tests/Feature/Stores --filter="Credit|Dashboard"`: 137 passed / 628 assertions (user-run), including StoreCreditReconciliationTest (3 / 13), StoreCreditRepayHttpTest (8 / 29) and StoreCreditRepaymentTest (10 / 58).
+- Dialog reopen after a validation error (repay and cancel) added via data-reopen; its tests were run next (result below).
+- Not verified: browser walkthrough (record repayment, close day, variance 0.00, dashboard column); full suite since the credit module; the public offer page in a browser.
+- Open: Step 9 debts (schema, register, payments), Step 10 overview, late-charge calculation, terms text still a draft, sale form "credit room left" hint, finance click-through.
+- Commit: staged explicitly (no scripts/); hash to be recorded.
+
+### 2026-11-28 — Store Credit Module Committed
+- Commit c7d3b92 (60 files, 6442 insertions): credit offers, consent, approval, dispatch, repayments, reconciliation, store page Credit link and View sales button. Staged explicitly; scripts/ and unrelated views (layouts/app, stores/index, stores/pool/show, deploy-server.sh) left out. Staged routes and config diff checked: credit-only.
+- Full suite since the module: not yet run. Push blocked by the credential issue.
+- Next: Step 9 debts (design presented).
+
+### 2026-11-28 — Full Suite After Store Credit Commit: VERIFIED
+- `php -d memory_limit=1G vendor/bin/pest --shard=1/2` (user-run): 775 passed / 2989 assertions (78 of 155 files, 53.27s). Shard 2: 690 passed / 2607 assertions. Combined 1465 passed / 5596 assertions / 0 failed, at commit c7d3b92.
+- Push still blocked by the credential issue.
+
+### 2026-11-28 — Store Debts (Step 9): DESIGN APPROVED (all seven defaults)
+- Payables register: store_debts, store_debt_payments (append-only), store_debt_events (append-only). Active coordinator only records debts, records payments and cancels. Amount fixed at creation; correction is cancel-and-rerecord (reason 10-500 chars, only while open with no payments); no top-ups.
+- Payments stamped now(), no backdating, no open business day needed, no daily-cash link (no store_daily_cash_record_id by design). Optional receipt image (JPG/PNG/WebP, 5 MB, private disk, UUID name). Final payment settles the debt in the same transaction; payment cannot exceed the outstanding balance.
+- Creditor account details optional (account number encrypted). Viewing reuses stores.credit.view and stores.credit.manage (no new permission). Deactivating a store with open debts is not blocked. Debts never count against the credit cap.
+- Build order: schema and test, models, policy, actions, controller/routes/page, HTTP tests, browser walkthrough. Nothing built yet.
+
+### 2026-11-28 — TROUBLESHOOT: Credit Screens Unreachable — Sidebar Link Added (pending test)
+- SYMPTOM: approve, dispatch and repayment controls not visible. ROOT CAUSE: no navigation link to /store-credit (grep of nav-links and app layout found none); the page was reachable only by URL. Dialog script is loaded (stores/pool.js imported in app.js, line 525), so that cause is ruled out.
+- Offer 1 (store 1) is already dispatched, so approve and dispatch worked. Repayment button shows only to an active coordinator or assistant of that store (store 1: Jonah Uche coordinator, John Best assistant; Uk Ben and Hannah Jasper have ended assignments) on /stores/1/credit, by design.
+- Fix: "Store Credit" entry after Stores in layouts/partials/nav-links.blade.php, gated by StoreCreditOfferPolicy viewAny. StoreCreditNavLinkTest added; results to be recorded.
+- Not verified: browser walkthrough (admin sidebar link, repayment as store staff, day close with variance 0.00).
+
+### 2026-11-28 — Store Credit Sidebar Link — VERIFIED (test level)
+- "Store Credit" entry added after Stores in layouts/partials/nav-links.blade.php (line 28), gated by StoreCreditOfferPolicy viewAny. StoreCreditNavLinkTest: 1 passed / 6 assertions. Browser check not reported.
+- Still missing: a register of everyone who owes the store, an offer detail page with the repayment history, and an obvious repayment path for store staff. Design presented; Step 9 (debts) paused.
+
+### 2026-11-28 — Store Credit Tracking Interface: DESIGN APPROVED; Register Class Written (not verified)
+- Scope: manager/finance register of cash credit owed (people, totals, overdue, search, store filter), offer detail page with repayment ledger and running balance, store-staff "Owed to us" section and sidebar link, part-paid sale balances as a separate section. Defaults accepted: repayments stay with store staff (managers and finance view-only); addresses hidden from finance viewers; overdue shown as "N days overdue" with no automatic late charge. No schema change.
+- Found: the admin page /store-credit currently shows the address to anyone who can open it; it needs a viewPersonalDetails gate (planned with the view work). "My Store" sidebar row already exists and is the pattern for the staff link.
+- Step 1 written: App\Support\Stores\StoreCreditRegister (read-only, bcmath, Lagos-day overdue) and StoreCreditRegisterTest (10 tests). Results pending.
+- Next: register tab and routes, offer detail page, staff section and sidebar link, browser walkthrough. Step 9 debts remains paused (migration and schema test drafted, not applied).
+
+### 2026-11-28 — Store Credit Register Class VERIFIED; Tracking Interface Built (tests pending)
+- StoreCreditRegisterTest: 10 passed / 27 assertions (user-run). The first run's 10 failures were only because the test ran before StoreCreditRegister.php existed.
+- Built (script scripts/credit_tracking_ui.py, plus detail view and tests): "Owed to us" tab on /store-credit (totals, overdue, search, store filter, links to a ledger page), offer detail page store-credit/{offer} with repayment ledger and running balance, StoreCreditOfferPolicy::viewPersonalDetails (address hidden from finance viewers, also applied on the approvals tabs), my-store/credit redirect and a "Credit" sidebar link for store staff. StoreCreditTrackingTest (7 tests): results pending.
+- Decision pending from the user: admins recording repayments. As built (option A), repayments stay with store staff because a repayment posts to the store's open business day and changes expected cash or bank; option B would record admin repayments outside store cash with a new column and migration.
+- Not paginated: the register shows every outstanding offer.
+- Not verified: browser walkthrough; part-paid sale balances section (not built).
+- Step 9 debts remains paused (migration and schema test drafted, not applied).
+
+
+### 2026-11-28 — Store Credit Step 8b (part 1): Reconciliation — ALREADY PRESENT (committed in c7d3b92)
+StoreCashMetrics::reconciliation already adds credit repayments by cash or bank to the expected closing balance and exposes credit_repayments_cash and credit_repayments_bank. The dashboard view already shows the "+ Credit repaid" column. The existing dashboard tests pass (9 tests / 40 assertions). StoreCreditReconciliationTest (5 tests) is added to prove the new term; results pending. An earlier note in this log that the reconciliation was not yet changed was wrong
+
+### 2026-11-28 — Store Credit Step 8b: Reconciliation — VERIFIED (test level)
+StoreCashMetrics::reconciliation already adds credit repayments, by cash or bank, to the expected closing balance (committed in c7d3b92). StoreCreditReconciliationTest: 5 passed / 15 assertions. The repay route, the StoreCreditController::repay method, an outstanding-balance display on the credit page and a per-offer repayment ledger in the manager controller were also found already present from c7d3b92. Their test coverage has not been confirmed yet. My earlier notes that these were still to be built were wrong.
+
+### 2026-11-29 — Store Credit: Tracking Tab, Detail Page and Register — VERIFIED (test level) after a test fix
+Found uncommitted and previously unlogged: StoreCreditRegister, the owed tab with search and store filters, a per-offer detail page with a running-balance ledger (store-credit.manage.show), a my-store/credit redirect, a staff sidebar link, and their tests. The one failure in StoreCreditTrackingTest was a test defect (a daily record looked up by date string; fixed with whereDate). Wider run before the fix: 651 passed / 1 failed. The store-debt migration is applied (batch 65); no debt models, actions or screens exist yet.
+### 2026-11-29 — Store Debts Step 9a: Models, Actions and Policy — VERIFIED (test level)
+StoreDebt, StoreDebtPayment and StoreDebtEvent, StoreDebtPolicy, and the actions RecordStoreDebt, RecordStoreDebtPayment and CancelStoreDebt. StoreDebtTest: 14 passed / 92 assertions. Not built: the screen (9b).
+
+### 2026-11-29 — Store Debts Step 9b: Screen — IMPLEMENTED (not verified)
+Added StoreDebtController, five routes under stores.debts.*, the /stores/{store}/debts page (summary, record-a-debt form, debts table with payment history and receipt links, payment and cancel dialogs with reopen-on-error through debts.js), an authorized private receipt download, and a "Debts" link on the store page. The coordinator alone sees the form and buttons; assistants, managers and viewers see the list. The full account number never appears; validation errors never flash it. Tests: StoreDebtHttpTest (13) written; results pending.
+
+### 2026-11-29 — Store Debts Step 9b: Screen — IMPLEMENTED (not verified)
+Added StoreDebtController, five routes under stores.debts.*, the /stores/{store}/debts page (summary, record-a-debt form, debts table with payment history and receipt links, payment and cancel dialogs with reopen-on-error through debts.js), an authorized private receipt download, and a "Debts" link on the store page. The coordinator alone sees the form and buttons; assistants, managers and viewers see the list. The full account number never appears; validation errors never flash it. Tests: StoreDebtHttpTest (13) written; results pending.
+### 2026-11-29 — Store Credit Tracking Test: Intermittent Failure — Cause Found, Fixed in the Test
+StoreCreditTrackingTest "the detail page shows the ledger with the running balance" failed about half the time. The cause was the test helper giving each repayment a random paid_at offset (1 to 5 hours ago), so which repayment was earlier varied, and the detail page correctly ordered them by time. An earlier note here that blamed same-second ties, and another that named the wrong test, were wrong. Fixed by passing fixed hours. No application code changed. Re-run pending.
+### 2026-11-29 — Store Credit and Debts: Committed
+Two commits made, staged by name: credit tracking, then debts. Unrelated working-tree changes were left out. Not done: push (credential issue), the sale form's "remaining credit room" hint, the browser walkthrough and a lawyer's review of the terms.
+
+### 2026-11-29 — Store Credit and Debts: Committed
+2a6673f: owed tab, per-offer detail ledger, register and the staff sidebar link. d3299e6: store debts (models, policy, actions, controller, page, receipts, debts.js, migration, tests). Unrelated working-tree changes (layouts/app, stores/index, stores/pool/show, deploy-server.sh, scripts, this log) were left out. Not pushed.
+
+### 2026-11-29 — Sale Form: Remaining Credit Room Hint — IMPLEMENTED (tests pending)
+StoreSalesController::create now passes the remaining credit room, and the sale form shows "Credit room left: ₦X. An unpaid balance larger than this will be refused." or "Credit limit reached: this sale must be paid in full." It is information only: RecordStockSale still enforces the limit. Two render tests were added to StoreSalesCreateHttpTest; results pending. Committed work: 2a6673f (credit tracking) and d3299e6 (debts), both unpushed.
+
+### 
+### 2026-11-30 — Stock Audit and Stock Dashboard: DESIGN APPROVED (all defaults)
+- Requested: per-store stock auditing plus a small stock dashboard with charts. Credit/debts verification (hint tests, full suite) remains pending.
+- Due when: 14 days since the last audit (never audited: from the clock start date); half-life, meaning units sold since the last audit are at least 50% of the base quantity (quantity at last audit, or at registration plus additions); or the last audit failed (re-audit due within 3 days).
+- Result: expected = ledger balance under lock; shortage = expected - counted; pass if shortage <= 3 (all units); fail otherwise with a required note. A surplus passes and is flagged for review. Quarantine excluded (available stock only).
+- Auditors: admin, super-admin and finance via new permission stock.audit; store staff cannot audit their own store. Existing stock's 14-day clock starts at the deployment date.
+- Audits are append-only and never adjust the ledger. Planned: stock_audits, StockAuditDue (read-only), RecordStockAudit, audit queue and history page, stock dashboard charts (audit status, shortage by item, pass rate over time, value by category, per-unit availability).
+- Out of scope: automatic stock correction, in-transit consignment audit, audit notifications.
+- Status: DESIGN ONLY. No code changed.
+
+### 2026-11-30 — Stock Audit Step 1: Schema, Model, Config — IMPLEMENTED (not yet verified)
+- Added migration 2026_11_30_100000 (stock_audits: expected, counted, signed variance = counted - expected, tolerance snapshot, result pass/fail, due_reason interval/half_life/after_failure, note, auditor, audited_at, Lagos business_date; composite FK (stock_item_id, store_id) -> stock_levels; append-only), StockAudit model (append-only hooks, passed/isSurplus/shortage helpers), StockItem::audits(), config keys audit_interval_days 14, audit_half_life_ratio 0.5, audit_tolerance 3, audit_after_failure_days 3, audit_clock_start_date, StockAuditSchemaTest (6).
+- Finding: StockMovement::TYPE_MANUAL_ADDITION exists but is missing from StockMovement::TYPES; not changed here. Step 2 counts it as an addition.
+- Pending: test and MySQL migration output. Deploy: run migrate and set STORE_AUDIT_CLOCK_START_DATE.
+- Sale-form hint files are staged but uncommitted and their tests unreported.
+
+### 2026-11-30 — Stock Audit Step 2a: StockAuditDue — IMPLEMENTED (not yet verified)
+- Added app/Support/Stores/StockAuditDue.php (read-only; forStore and forItem). Due by interval (14 days from last audit, or from max(stock-level registration, audit_clock_start_date)), half-life (sale_out since the last audit >= ratio x base, base = expected quantity at last audit plus additions since; never audited: all additions ever) and after failure (3 days). Additions = opening_stock, manual_addition, intake, processing_in, consignment_release, consignment_return_in; sold = sale_out only; no available stock and nothing added since the last audit means not due; Lagos days.
+- Pending: php -l result, tests (2b; need existing stock test fixtures), MySQL migrate and db:table for stock_audits.
+
+### 2026-11-30 — Stock Audit Step 2b: StockAuditDueTest — WRITTEN (results pending)
+- `php -l app/Support/Stores/StockAuditDue.php` clean; git diff --check clean for that file (user-run).
+- Added tests/Feature/Stock/StockAuditDueTest.php (14 tests): interval day 13 vs 14, clock start date, pass restarts interval, half-life 49% vs 50%, additions raise the base, never-audited base, sales before the audit ignored, consignment_out not a sale, fail due after 3 days, empty item not due and restocked item due, Lagos day boundary, other-store isolation, forItem null. No store or stock factories exist; fixtures follow SaleBusinessDayTest.
+- Still open: migrate and db:table stock_audits on MySQL.
+
+### 2026-11-30 — Stock Audit Step 2b: StockAuditDue — focused tests (13 of 14 passed; fixture fix applied)
+- `php artisan test tests/Feature/Stock/StockAuditDueTest.php` (user-run): 13 passed / 1 failed / 41 assertions. Verified: interval day 13 vs 14, clock start date, pass restarts the interval, half-life 49% vs 50%, additions raise the base, never-audited base, sales before the audit ignored, consignment_out not a sale, fail due after 3 days, empty item not due, restocked item due, Lagos day boundary, for-item null.
+- Failure: other-store isolation test. Its fixture sold 100 units with no addition movement, so the half-life base was 0. Test defect, not application: fixed by adding an opening_stock movement. StockAuditDue unchanged. Re-run result pending.
+- Known limitation: stock with no ledger additions cannot trigger half-life (interval still applies); accepted, not changed.
+- Still open: migrate and db:table stock_audits on MySQL.
+
+### 2026-11-30 — Stock Audit Step 2: StockAuditDue — VERIFIED (test level)
+- `php artisan test tests/Feature/Stock/StockAuditDueTest.php` (user-run): 14 passed / 41 assertions after the fixture fixes (helper renamed dueStatus(); other-store test given an opening_stock addition). StockAuditDue was not changed during the fixes.
+- Not covered: stock with no ledger additions cannot trigger half-life (interval still applies); accepted limitation.
+- Step 3 (stock.audit permission and StockAuditPolicy) starting; design: admin and finance hold it, store staff cannot audit their own store, no exemption for super-admin.
+- Still open: migrate and db:table stock_audits on MySQL; sale-form hint files staged but uncommitted.
+
+### 2026-11-30 — Stock Audit Step 3: Permission and Policy — VERIFIED (test level)
+- `php artisan test tests/Feature/Stock/StockAuditPolicyTest.php tests/Feature/RbacTest.php` (user-run): 23 passed / 162 assertions. git diff confirmed: stock.audit definition, admin and finance grants, RbacTest entry.
+- Verified: auditors view and record; store staff view only; an auditor who works in the store cannot audit it; ended assignment does not block; inactive user and inactive store denied; seeded roles admin, finance, super-admin.
+- Not done: RbacSeeder on dev, migrate and db:table stock_audits on MySQL (pending output). The first `git diff --check` output was lost to a pager.
+- Step 4 (RecordStockAudit) design: transactional; expected = locked stock_levels.quantity; pass if shortage <= 3, fail above; surplus passes and is flagged; fail needs a 10-1000 character note; refused when not due; due_reason priority after_failure, half_life, interval; never changes stock or the ledger.
+
+### 2026-11-30 — Stock Audit Step 4: RecordStockAudit — VERIFIED (test level)
+- `php artisan test tests/Feature/Stock/RecordStockAuditTest.php` (user-run): 19 passed / 47 assertions. git diff --check clean.
+- Verified: exactly 3 short passes, 3.001 short fails; surplus passes and is flagged; failed audit needs a note of at least 10 characters; not-due and no-level items refused; after-failure re-audit after 3 days; half-life reason recorded; store staff, users without the permission, inactive users and inactive stores refused; invalid counts refused; stock and ledger unchanged; Lagos business date.
+- Not covered: real concurrent audits (level lock and not-due check are the safeguard).
+- Step 5 design: /stores/{store}/audits (queue, history, summary), blind-count record dialog with spinner, POST stores.audits.store, store-page link. Decision pending: blind count (expected figure hidden from the auditor), recommended.
+- Commit of Steps 1-4 supplied (staged by name); hash to be recorded.
+
+### 2026-11-30 — Stock Audit Step 5: Blind Count APPROVED
+- Decision (user): audits are blind. The record dialog shows the item and unit only; the expected quantity is never rendered in the queue, the dialog or any data attribute. It is visible only in the history after an audit is recorded.
+- Step 5 awaits inspection output (routes, StoreDebtController, debts view and JS, store show page links).
+
+### 2026-11-30 — Stock Audit Step 5: Audit Page and Blind Count — IMPLEMENTED (not yet verified)
+- Added StockAuditController (index, store), routes stores.audits.index (GET /stores/{store}/audits) and stores.audits.store (POST /stores/{store}/audits/{stockItem}), stores/audits/index.blade.php (summary cards, due-first queue, history with expected/counted/difference, one shared record dialog with spinner and reopen-on-error), resources/js/stores/audits.js (imported in app.js), an Audits link on the store page, StockAuditPageTest (13).
+- Blind count (user decision): StockAuditDue balance and base quantity are dropped in the controller; the queue and dialog never receive an expected figure; it appears only in history after an audit. A test asserts a distinctive balance (73.25) is absent from the page HTML.
+- Edits to routes/web.php, app.js and stores/show.blade.php via anchor-checked scripts; backups in /tmp/*.audit5.bak. Whether the Audits link sits inside another feature's @can on the store page is unchecked.
+- Not built: sidebar link, queue pagination, Step 6 stock dashboard and charts.
+- Results pending (tests, view:cache, build).
+
+### ### 2026-11-30 — Stock Audit Step 5: Audit Page and Blind Count — VERIFIED (test level)
+- `php artisan test tests/Feature/Stock/StockAuditPageTest.php` (user-run): 13 passed / 38 assertions. view:cache and npm run build clean.
+- Migration 2026_11_30_100000 Ran (batch 66) on dev MySQL; db:table output not seen.
+- Verified: blind count (expected quantity absent before an audit, present in history after); staff view-only; outsider 403 and guest redirect; due items first; other store's items hidden; pass and fail recording; fail without note refused; not-due item refused; staff cannot audit own store.
+- git diff --check: trailing whitespace at StoreCreditAdminController.php:72 and log lines 7186/7270 (empty "### " headings).
+- Audit files uncommitted (git status ??). Sale-form hint files staged, tests unreported. Mixed working tree (~25 unrelated modified files).
+- Not verified: browser check of blind count/dialog/spinner/Audits link; RbacSeeder run for stock.audit on dev; full suite; push (credential).
+- Next: Stock/RbacTest run, audit commit, browser check, Step 6 design.
+
+### ### 2026-11-30 — Stock Audit: Remaining Scope Split (DESIGN PRESENTED)
+- Step 5 results recorded as verified (13 passed / 38 assertions; migration batch 66).
+- Remaining: 6A queue/history pagination; 6B sidebar link + cross-store overview (stock.audit holders) + staff redirect; 6C stock dashboard (5 charts, per-unit).
+- Risk flagged: availability/value charts could undermine the blind count for auditors; recommendation is to hide them from auditors, and hide cost from assistants. Awaiting approval. No code changed.
+
+### 2026-11-30 — Stock Audit 6A: Queue/History Pagination — SCRIPT SUPPLIED (not yet run or verified)
+- scripts/stock_audit_6a.py: anchor-checked edits to StockAuditController::index (queue 15/page via queue_page, history 10/page, both clamped, query string kept; summary and dialog reopen use the full queue) and stores/audits/index.blade.php (queue loop over $queuePage, queue links). Backups /tmp/*.6a.bak.
+- Pending: run output, StockAuditPageTest rerun, StockAuditPaginationTest (needs StockAuditPageTest fixtures), browser check.
+- Dashboard Stock Audits link planned after the 6B overview exists.
+
+### 2026-11-30 — Stock Audit 6A: StockAuditPaginationTest — WRITTEN (results pending)
+- Added tests/Feature/Stock/StockAuditPaginationTest.php (6 tests): queue page 2, whole-queue summary, clamping (queue_page and history), history 10/page, query string kept, blind count on every queue page. Fixtures duplicated from StockAuditPageTest.
+- Dashboard card and sidebar link deferred to 6B (needs the /stock-audits overview route, which does not exist yet).
+
+### 2026-11-30 — Stock Audit 6B part 2: Links — IMPLEMENTED (not yet verified)
+- scripts/stock_audit_6b2.py: sidebar "Stock Audits" (Operations, viewOverview), "Audits" under My Account for store staff, dashboard card before My store, route my-store.audits + StockAuditController::mine. Backups /tmp/*.6b2.bak.
+- StockAuditLinksTest (4): admin, super-admin and finance see the link; sales does not; staff redirect; no-store 404.
+- Pending: test/route output; RbacSeeder on dev for stock.audit unconfirmed; browser check.
+
+### 2026-11-30 — Stock Audit 6A/6B/6C1: Wider Run VERIFIED; Staff Permissions Scope Investigated
+- `php artisan test tests/Feature/Stock tests/Feature/RbacTest.php` (user-run): 250 passed / 1117 assertions / 0 failed.
+- Audit work still uncommitted (mixed staged/unstaged). STORE_AUDIT_INTERVAL_DAYS=3 still in .env.
+- Staff create form lists all 8 roles, roles only; hasPermission() is role-derived only; 87 permissions exist. No per-user permission layer. StoreStaffRequest is in app/Http/Requests/Staff/.
+- Options: A new roles; B per-user permission checkboxes (architecture change). Awaiting decision plus permission/role listings. No code changed.
+
+### 2026-11-30 — Staff Permissions Design A: Seeder Inspected
+- RbacSeeder re-run on dev (user-run): 8 roles, 87 permissions, super-admin 84 (3 unexplained; probably stale permission rows not in the seeder; to be confirmed by listing).
+- Earlier "86 permissions" note was a miscount. Role definition format confirmed (name, slug, description, permissions[]).
+- Pending: seeder tail/anchors, RbacTest role-list lines, the 3-permission diff, confirmation of the five roles and a store-staff role. No code changed. STORE_AUDIT_INTERVAL_DAYS=3 still in .env; audit work uncommitted.
+
+### 2026-11-30 — Stock Audit Item Panel Wiring — COMMITTED
+- Commit 3212e49: StockItem::audits(), StockItemController::show audit panel data, stock/show.blade.php include. Panel (audit-panel.blade.php) was committed earlier in e695bbd.
+- Branch 25 commits ahead of origin; not pushed (credential issue).
+- Uncommitted: restyle files, deploy-server.sh, StoreCreditAdminController.php (trailing whitespace line 72). .env STORE_AUDIT_INTERVAL_DAYS=3 to reset to 14.
+- Open: push, browser checks, loans-discontinued design.
+
+### 2026-11-30 — Admin Read Access to Store Sales — VERIFIED (test level)
+- Duplicate @endif removed from stores/sales/partials/results.blade.php; manager test rewritten. StoreSalesHttpTest + SalesDashboardLagosDayTest: 11 passed / 32 assertions (user-run).
+- Stock page: user reports figures do not match what the store holds, including consigned stock. Suspects: owner store shown instead of holding store; unfiltered levels->first() without store_id. Diagnosis pending. No code changed.
+
+### 2026-11-30 — Admin Stock List: Wrong Store Figures — FIX PROPOSED (not verified)
+- StockItemController::index for admins without store_id used levels->first() (arbitrary store). Fix: redirect to a default store (warehouse first). Store 1 data checked: consigned item #2 qty 40 present as expected.
+- Tests pending.
+
+### 2026-11-30 — Admin Stock List Default Store — APPLIED (test level: no regression)
+- StockItemController::index redirects admins without store_id to a default store (warehouse first). php -l clean; StockItemHttpTest 14 passed / 89 assertions (user-run).
+- Not verified: admin two-store scenario (no test yet); browser check pending.
+
+### 2026-11-30 — Stock/Sales Charts — STEP 1 STARTED (not verified)
+- Stock page admin filter: removed dead "All stores" option, relabelled "Store".
+- Added StockDashboardData (available per unit, 30-day movement mix). php -l pending. No tests yet.
+- Pending: panel markup, doughnut/stacked charts, sales chart data, AJAX redraw.
+
+### 2026-11-30 — Item Page Stock Charts — WIRED (not verified)
+- Added StockItemChartData (movement mix by quantity, sold per Lagos day, available vs quarantined) and a collapsible panel on stock/show for all viewers; item page already exposes the ledger, so no new disclosure. Balance-over-time chart held pending direction mapping. No tests yet.
+
+### 2026-11-30 — Sales Charts — WIRED (not verified)
+- Added SalesChartData (revenue vs collections per Lagos day, payment methods, weekday, top items, outstanding age) with 7/28/90-day selector; panel on stores/sales/index. php -l and tests pending; no chart tests yet.
+
+### 2026-11-30 — Sales Charts — Page Renders; Admin Stock/Sales Read Access
+- SalesChartData aging query changed from HAVING to whereRaw. StoreSalesHttpTest (user-run): 10 passed / 30 assertions.
+- Admin/super-admin read access to store sales verified at test level (earlier: 11 passed / 32). Stock list defaults admins to a store; stock list panel and item-page charts reported visible by user.
+- Not verified: sales chart values in browser, chart-data tests (none written), full suite. Uncommitted.
+
+### 2026-12-01 — TROUBLESHOOT: Edit stock / Add quantity buttons missing for store staff
+- Symptom: stock item page hides "Edit stock details" and "Add quantity" for store coordinator and assistant.
+- Cause: not yet confirmed; view gate is $canManageItems && item.store_id === level.store_id.
+- Decision requested: both buttons for coordinator AND assistant at their assigned store (origin-store only). Conflicts with the 2026-11-18 rule that assistants cannot edit master records; awaiting confirmation.
+- Status: DIAGNOSIS. No code changed.
+
+### 2026-12-02 — Stock Item Page: Add Quantity for Assistants; Admin-Coordinator Flags — VERIFIED (test level)
+- Decision (user, option 3): coordinator and assistant may add quantity to origin-store stock; "Edit stock details" stays coordinator-only. Supersedes the 2026-11-18 assistant rule for quantity additions only. Consigned stock stays excluded (origin store must equal the holding store).
+- Changed: StockItemController::show() now returns canEditItem and canAddQuantity (assignment-based, so an admin who is also an assigned coordinator gets the buttons for their own store; pure admins stay read-only); storeQuantityAddition and AddStockQuantity accept coordinator or assistant; stock/show.blade.php gates the Edit link, the Add quantity button and the dialog separately. edit/update unchanged (coordinator-only).
+- Cause of the missing buttons: show() excluded anyone holding stores.manage (inferred; not confirmed against the affected users' permissions).
+- Tests: StockItemHttpTest 14 passed / 90 assertions; three assistant tests added (shown/hidden controls, assistant adds quantity, other-store staff refused). Full suite (two shards): 1596 passed / 0 failed / 6106 assertions.
+- Test fix: phpunit.xml now pins SUPER_ADMIN_NAME/EMAIL/PASSWORD; SuperAdminSeederTest had been reading the changed .env (email oneyard_admin@oneyardoutfitters.com).
+- Not verified: browser check as coordinator, assistant and admin-coordinator; no dedicated admin-coordinator test; consigned stock and ended assignment not tested. SUPER_ADMIN_PASSWORD in .env is still the placeholder; change it before go-live.
+- Deploy: StockItemController.php, AddStockQuantity.php, stock/show.blade.php; run optimize:clear and reload PHP-FPM.
+
+### 2026-12-03 — Arbitrage Partnership System: DESIGN PRESENTED (awaiting approval)
+- Requested: partners invest principal; weekly pool of 5% of total store net profit (losses subtract; loss week pays nothing) shared pro rata by principal at cycle start; earnings go to the wallet (withdraw or reinvest). Company keeps about 90% (store pool is capped and factor-scaled, so it is 90% or more). Only principal is guaranteed. No cap or performance factor.
+- Rules from user: cycle is 6 working days like the store pool; a deposit counts from the first cycle after confirmation; reinvestment becomes principal at the next week boundary; finance confirms deposits and finalizes the pool; admin and super-admin cannot do both on the same record; a partner never approves anything on their own account; unallocated remainder goes to a company reserve entry.
+- Proposed: arbitrage_partners, arbitrage_deposits, arbitrage_principal_entries, arbitrage_cycles, arbitrage_cycle_store_profits, arbitrage_pools, arbitrage_pool_shares, arbitrage_company_entries; staff_wallet_entries.arbitrage_pool_share_id; wallet types partner_profit and principal_reinvest; role arbitrage-partner; permissions arbitrage.partner, deposits.confirm, pools.finalize, partners.manage, view_all.
+- Open: cycle-day definition, partner-only account confinement, separation-of-duties wording, reinvestment cancel/minimum, principal withdrawal, staff-who-are-partners. Legal review flagged (investment-scheme and principal-guarantee risk).
+- Status: DESIGN ONLY. No code changed.
+
+### 2026-12-03 — Arbitrage Partnership: DESIGN APPROVED (user, with defaults)
+- Cycle: 6 business days; a business day is a Lagos date on which at least one store opened and closed its daily cash record. Unclosed days hold the cycle. Profit is summed across all stores' closed days in the window.
+- Accepted: partner-only accounts confined to partner area and wallet (staff may also hold the permission); nobody confirms a deposit they recorded or finalizes a pool they hold a share in; partner approves nothing on own account; reinvestment debits the wallet at once, minimum NGN 1,000, capped at partner-earned earnings, no cancel, becomes principal at next cycle start; principal withdrawal deferred; staff-who-are-partners allowed.
+- Frozen from earlier: pool = 5% of total net profit if the total is above 0 (stores with a loss reduce the total); no cap, no performance factor; pro rata by principal at cycle start; deposit counts from the first cycle after confirmation; floor to the cent per partner, remainder to the company reserve entry; finance confirms deposits and finalizes pools.
+- Legal review of the investment-scheme and principal-guarantee risk remains open and is not a build blocker.
+- Status: IMPLEMENTATION NOT STARTED. Next: Step 1 inspection (files requested).
+
+### 2026-12-03 — Arbitrage Partnership Step 1: Inspection — DONE; Step 2 (schema, models, config) — SCRIPT SUPPLIED (not yet run or verified)
+- Inspected FinalizeStorePool, StorePoolCalculator, StorePoolCycleBuilder, StorePoolPolicy, RequestStaffWithdrawal, StaffWalletEntry, StorePool, config/stores.php, StoreDashboardMetrics methods, RbacSeeder slugs. bcmath present. Last migration batch 66 (stock_audits).
+- Findings: StoreDashboardMetrics::performance() takes store and date range; the net-profit formula is private in StorePoolCalculator (left untouched; Step 5 adds a StoreNetProfit helper with a parity test). Store cycles are the next N closed days, written only at finalization; arbitrage follows this. Because cycle starts are not calendar-fixed, principal entries carry effective_after (Lagos date); a cycle counts an entry only if effective_after is before the cycle's first business date.
+- Step 2 adds: migration 2026_12_03_100000 (arbitrage_partners, deposits, principal_entries, cycles, cycle_days [unique business_date], cycle_store_profits, pools, pool_shares, company_entries, staff_wallet_entries.arbitrage_pool_share_id unique), 8 models (ledgers append-only), config/arbitrage.php, wallet types partner_profit and principal_reinvest, ArbitrageSchemaTest (13).
+- Pending: script run, migrate, test results. Seeder, role, policy and RbacTest are Step 3. Nothing committed; the working tree is mixed with unrelated changes.
+
+### 2026-12-03 — Arbitrage Partnership Step 2: Schema, Models, Config — VERIFIED (test level)
+- Migration 2026_12_03_100000 ran on MySQL (1m 21s); db:table confirmed arbitrage_principal_entries (unique deposit and wallet keys, restrict FKs, user/effective_after index). Lint clean; git diff --check clean on StaffWalletEntry.
+- `php artisan test tests/Feature/Arbitrage tests/Feature/Earnings` (user-run): 223 passed / 899 assertions. ArbitrageSchemaTest 13 passed.
+- Not covered: the cycle_store_profits unique key (needs store fixtures); concurrency.
+- Uncommitted at the time of this entry; commit staged by name.
+
+### 2026-12-03 — Arbitrage Step 3: Permissions, Role, Policies — SCRIPT SUPPLIED (not yet run or verified)
+- User request: an arbitrage role must be selectable when creating a staff account. Permissions reach people only through roles (no per-user permission layer), so a seeded role is the mechanism; staff-form role list still to be confirmed from StoreStaffRequest and the staff views.
+- Adds permissions arbitrage.partner, arbitrage.deposits.confirm, arbitrage.pools.finalize, arbitrage.partners.manage, arbitrage.view (renamed from view_all); role arbitrage-partner (arbitrage.partner only); finance gets confirm, finalize, view; admin gets manage, view; super-admin automatic. RbacTest list updated.
+- Policies: ArbitragePartnerPolicy, ArbitrageDepositPolicy, ArbitragePoolPolicy. Rules: no self-management of partner profile; nobody reviews a deposit they submitted or own; review only while pending; finalizer-holds-a-share check deferred to the finalize action (Step 6).
+- Step 4 plan: auto-create the partner profile when the role is assigned in the staff form; block removing the role while principal is above zero.
+- Pending: script run, RbacTest and ArbitragePolicyTest results, staff-form inspection. Deployment: run RbacSeeder on every environment.
+
+### 2026-12-03 — Arbitrage Step 3: Permissions, Role, Policies — VERIFIED except RbacTest expectation (fixed, pending run)
+- `php artisan db:seed --class=RbacSeeder` ran; tinker (user-run): arbitrage-partner holds arbitrage.partner only; finance holds arbitrage.deposits.confirm, arbitrage.pools.finalize, arbitrage.view. Lint clean; git diff --check clean.
+- `php artisan test tests/Feature/RbacTest.php tests/Feature/Arbitrage` (user-run): 36 passed / 1 failed / 231 assertions. ArbitragePolicyTest 9 passed, ArbitrageSchemaTest 13 passed. The failure was the stale role expectation (11 vs 12 roles); fixed in the test only by adding arbitrage-partner and updating the count. Re-run result pending.
+- Staff form: StoreStaffRequest validates roles only by existence; create and edit views list every role from StaffController. The new role should appear with no code change, unless the controller filters (not yet read).
+- Step 4 proposal (awaiting agreement): assigning the role creates or reactivates the partner profile; removal is blocked while principal, a pending deposit or reinvestable earnings exist, otherwise the profile is closed; nobody changes this role on their own account.
+- Deployment: run RbacSeeder on every environment.
+
+### 2026-12-03 — Arbitrage Step 3: Permissions, Role, Policies — VERIFIED and COMMITTED
+- `php artisan test tests/Feature/RbacTest.php tests/Feature/Arbitrage` (user-run): 37 passed / 243 assertions (RbacTest role expectation corrected to 12 roles). Commit 05f4e69.
+- Staff forms: StaffController lists every role from the roles table on create and edit, so Arbitrage Partner is selectable with no view change.
+
+### 2026-12-03 — Arbitrage Step 4a: Role-to-Profile Sync — SCRIPT SUPPLIED (not yet run or verified)
+- Adds SyncArbitragePartnerRole, called from StaffController store() and update(). Gaining the role creates or reopens the partner profile (created_by = actor); losing it closes the profile (row kept) only when no principal (any effective date) and no pending deposit remain. Nobody changes the role on their own account. Changing it needs arbitrage.partners.manage; other role changes are a plain sync.
+- Simplifications versus the earlier proposal: no earnings blocker (the wallet stays open to any active account); principal payout is deferred, so removal stays blocked for anyone with principal.
+- Tests: ArbitragePartnerRoleSyncTest (11), including one through route staff.store. Results pending.
+- Open: suspension is not set anywhere yet; removal closes a suspended profile and re-assignment reopens it.
+- Next: Step 4b, partner deposits (declare, confirm, reject, effective_after).
+
+### 2026-12-03 — Arbitrage Step 4a: Role-to-Profile Sync — VERIFIED (test level)
+- `php artisan test tests/Feature/Arbitrage tests/Feature/Staff tests/Feature/RbacTest.php` (user-run): 90 passed / 394 assertions. ArbitragePartnerRoleSyncTest 11 passed, including creation of a staff account with the role through route staff.store.
+- Step 2 committed as ed1df3e; Step 3 as 05f4e69 (committed before Step 2, so that commit alone is not self-contained). Step 4a uncommitted at the time of this entry.
+- Not covered: editing roles through the browser (update() uses the same action); suspension is not set anywhere yet.
+
+### 2026-12-03 — Arbitrage Step 4b: Deposits — DESIGN PRESENTED (awaiting three answers and file output)
+- Planned: AcceptArbitrageTerms, SubmitArbitrageDeposit (partner or manager mode; manager stays submitted_by so cannot confirm), ConfirmArbitrageDeposit (locked; effective_after = Lagos confirmation date; one principal entry per deposit), RejectArbitrageDeposit (reason 10-500). Terms must be accepted at the current version before declaring. Proof on the private disk under a UUID name.
+- Defaults pending: minimum deposit 10,000, bank-transfer proof required, 3 pending per partner.
+- Needed first: RecordStoreDebtPayment, StoreDebtController receipt code, StoreBusinessDay, filesystem disks (not yet read). No code changed.
+
+### 2026-12-03 — Arbitrage Step 4a: Role-to-Profile Sync — COMMITTED
+- Commit 2fb9cb4 (SyncArbitragePartnerRole, StaffController two-line change, ArbitragePartnerRoleSyncTest). Verified earlier: 90 passed / 394 assertions across Arbitrage, Staff and RbacTest.
+
+### 2026-12-03 — Arbitrage Step 4b: Deposits — SCRIPT SUPPLIED (not yet run or verified)
+- Defaults applied (user gave no answers): minimum deposit NGN 10,000; bank-transfer proof and reference required, cash needs neither; at most 3 pending deposits per partner. Config: deposit_minimum, deposit_max_pending.
+- Adds AcceptArbitrageTerms, SubmitArbitrageDeposit (partner or manager mode; terms at current version and active profile required; proof on private local disk under a UUID name, deleted on failure), ConfirmArbitrageDeposit (locked; policy re-checked on the locked row; partner profile must be active; effective_after = Lagos date of confirmation via StoreBusinessDay; one principal entry per deposit), RejectArbitrageDeposit (reason 10-500; proof kept). ArbitrageDepositTest (about 26 tests).
+- Not built: routes, controllers, screens, proof download route, notification emails (Step 8).
+- Pending: script run, lint, test results. Next: Step 5, cycle builder and profit aggregator (files requested).
+
+### 2026-12-03 — Arbitrage Step 4b: Deposits — VERIFIED (test level) and COMMITTED
+- `php artisan test tests/Feature/Arbitrage` (user-run): 55 passed / 172 assertions (ArbitrageDepositTest 22). Commit b714d56. Not covered: routes, screens, proof download, notifications (Step 8).
+
+### 2026-12-03 — Arbitrage Step 5: Cycle Builder, Store Net Profit, Profit Aggregator — SCRIPT SUPPLIED (not yet run or verified)
+- Schema read (user-run): store_daily_cash_records unique on (store_id, business_date); closed means closed_by, closing_cash and closing_bank set. Sales, payments and expenses need an open daily record, so a store's activity in a window lies within its from-to date range.
+- Adds app/Support/Arbitrage/ArbitrageCycleBuilder (next N distinct business dates on or after ARBITRAGE_CUTOVER_DATE not already in a saved cycle; dates need not be consecutive; an open store record on or before the last date holds the cycle), StoreNetProfit (store-pool formula: gross margin x min(1, collections / revenue) minus operating expenses; pure fromPerformance plus forRange via StoreDashboardMetrics), ArbitrageProfitAggregator (per store with closed days; total sums all stores, losses subtract; pool = rate x total when above zero else 0.00; half-up cents; optional resolver closure for tests). All read-only.
+- Tests: ArbitrageCycleBuilderTest (11), ArbitrageProfitAggregatorTest (11), StoreNetProfitTest (5). Results pending.
+- Not covered: forRange against real sales fixtures; parity with StorePoolCalculator (fixtures requested).
+- Inherited limitation: credit sales collected after the window never add profit to a later window. Open default: only unclosed days hold a cycle (no per-store stock-variance or remittance holds).
+
+### 2026-12-03 — Arbitrage Step 6: Allocation and Finalization — 104 of 106 passed; 2 test-helper defects fixed (pending re-run)
+- `php artisan test tests/Feature/Arbitrage` (user-run): 104 passed / 2 failed / 340 assertions. All 13 FinalizeArbitragePoolTest tests passed (shares, remainder to company, loss week, hold, no self-finalize, inactive credited, authorization). The 2 failures were in ArbitrageAllocatorTest: share() was declared to return an array but returns null for an absent partner; return type changed to ?array in the test only.
+- Uncommitted at this entry.
+
+### 2026-12-03 — Arbitrage Step 7: Reinvestment — SCRIPT SUPPLIED (not yet run or verified)
+- Adds ReinvestArbitrageEarnings: partner area policy, current terms, active profile, minimum NGN 1,000 (config reinvest_minimum), cap = min(partner-earned earnings [partner_profit minus earlier reinvests], available balance [existing StaffWithdrawal::availableCents, open withdrawals subtracted]); one transaction under the same user lock the withdrawal request takes; debits the wallet with a principal_reinvest entry and writes a principal entry with effective_after = Lagos today linked by wallet_entry_id. Not cancellable.
+- Tests: ReinvestArbitrageEarningsTest (11). Also adds StoreNetProfitParityTest (3): the store-pool calculator and the arbitrage net-profit formula must agree on revenue, collections, ratio, margin, expenses and net profit. Expenses are zero in all three cases (StoreExpense fixture columns unknown).
+- Next: Step 8, HTTP and screens (partner area, finance deposit queue, cycle preview and finalize, history, notifications). Layout files requested.
+
+### 2026-12-03 — Arbitrage Steps 6 and 7: Allocation, Finalization, Reinvestment — VERIFIED (test level)
+- `php artisan test tests/Feature/Arbitrage` (user-run): 119 passed / 402 assertions. ArbitrageAllocatorTest 11, FinalizeArbitragePoolTest 13, ReinvestArbitrageEarningsTest 10, StoreNetProfitParityTest 3 (store pool and arbitrage net profit agree on revenue, collections, ratio, margin, expenses and net profit; expenses are zero in the fixtures). Committed in two commits after this entry (commands supplied).
+- Not covered: real concurrency (locks and unique keys only); expense fixtures in the parity test.
+
+### 2026-12-03 — Arbitrage Step 8a: Partner Area and Deposit Queue — SCRIPT SUPPLIED (not yet run or verified)
+- Adds ArbitragePartnerController (page, accept terms, declare deposit, reinvest), ArbitrageDepositController (queue with status tabs, confirm, reject with reason, private proof download via Gate view), views arbitrage.partner.show and arbitrage.deposits.index, route group arbitrage.* appended to routes/web.php, sidebar entries (Arbitrage under My Account for partners via the area policy; Arbitrage Deposits under Finance & Earnings via viewAny). No new JavaScript: the existing data-submit-spinner hook and details elements are used. ArbitrageHttpTest (14 tests). Results pending.
+- Not built: cycle preview, finalize screen, history, partner list, manager record-on-behalf form (8b); notification emails (8c). Browser verification pending.
+
+### 2026-12-03 — Arbitrage Step 8a: Partner Area and Deposit Queue — VERIFIED (test level, one test fixed)
+- `php artisan test tests/Feature/Arbitrage` (user-run): 132 passed / 1 failed / 459 assertions. Routes registered (8), view cache clean, nav diff as intended. The one failure was a test defect: the page text "required for bank transfers" also contains "bank transfer", so substr_count was 2. Fixed in the test (distinct amount for the other partner's deposit; assert it is not shown).
+- Uncommitted at this entry. Browser verification pending. The 8a forms put data-loading-text on the form; the store pool pattern puts it on the submit button, so the spinner label may not show (check in browser).
+
+### 2026-12-03 — Arbitrage Steps 6 and 7: Allocation, Finalization, Reinvestment — VERIFIED (test level)
+- `php artisan test tests/Feature/Arbitrage` (user-run): 119 passed / 402 assertions. ArbitrageAllocatorTest 11, FinalizeArbitragePoolTest 13, ReinvestArbitrageEarningsTest 10, StoreNetProfitParityTest 3 (store pool and arbitrage net profit agree on revenue, collections, ratio, margin, expenses and net profit; expenses are zero in the fixtures). Committed in two commits after this entry (commands supplied).
+- Not covered: real concurrency (locks and unique keys only); expense fixtures in the parity test.
+
+### 2026-12-03 — Arbitrage Step 8a: Partner Area and Deposit Queue — SCRIPT SUPPLIED (not yet run or verified)
+- Adds ArbitragePartnerController (page, accept terms, declare deposit, reinvest), ArbitrageDepositController (queue with status tabs, confirm, reject with reason, private proof download via Gate view), views arbitrage.partner.show and arbitrage.deposits.index, route group arbitrage.* appended to routes/web.php, sidebar entries (Arbitrage under My Account for partners via the area policy; Arbitrage Deposits under Finance & Earnings via viewAny). No new JavaScript: the existing data-submit-spinner hook and details elements are used. ArbitrageHttpTest (14 tests). Results pending.
+- Not built: cycle preview, finalize screen, history, partner list, manager record-on-behalf form (8b); notification emails (8c). Browser verification pending.
+
+### 2026-12-03 — Arbitrage Step 8b: Finance Screens — SCRIPT SUPPLIED (not yet run or verified)
+- Adds ArbitragePoolController (cycle preview from ArbitrageCycleBuilder, ArbitrageProfitAggregator and ArbitrageAllocator; principal owed; company reserve balance; unclosed store days; holds; last 10 finalized cycles; finalize via FinalizeArbitragePool, a hold or incomplete cycle surfaces as a validation error and writes nothing) and ArbitragePartnerAdminController (partner list with status, terms, principal, deposits waiting; admin-only record-a-deposit-on-behalf form using SubmitArbitrageDeposit with the admin as submitted_by). Finalize button only for users with arbitrage.pools.finalize, only when ready and not on hold; a finance user holding principal in the cycle sees an explanation. Routes arbitrage.pools.* and arbitrage.partners.*; sidebar entries Arbitrage Pools and Arbitrage Partners. No new JavaScript (existing data-open-dialog / data-close-dialog handlers).
+- Tests: ArbitragePoolHttpTest (about 15). Results pending.
+- Not built: partner suspend or reopen action; notifications (8c). Browser verification pending. Steps 6 and 7 still uncommitted.
+
+### 2026-12-03 — Arbitrage Step 8b: Finance Screens — VERIFIED (test level)
+- `php artisan test tests/Feature/Arbitrage` (user-run): 147 passed / 520 assertions. Two failures fixed: storeDeposit() now calls Gate::authorize('submitFor', ...) so own-account and finance attempts return 403; the partner list column header renamed "Actions" so finance no longer sees "Record a deposit".
+- Not verified: browser walkthrough; uncommitted.
+
+### 2026-12-03 — Arbitrage Step 8c: Notification Emails — VERIFIED (test level)
+- Queued SendArbitrageMail (RateLimited('mail'), backoff, no encryption); mailables ArbitrageDepositDeclared, ArbitrageDepositReviewed, ArbitragePoolShareCredited with branded views on the withdrawal request-received layout; ArbitrageNotifier; DB::afterCommit hooks in Submit, Confirm, Reject and Finalize actions.
+- Recipients: declared -> partner (only when someone else recorded it) plus active holders of arbitrage.partners.manage or arbitrage.deposits.confirm, never the recorder; reviewed -> partner; pool -> active partners with a share above zero.
+- Defects fixed during testing: notifier and mailables used ->user but ArbitrageDeposit's relation is partner() (the catch swallowed the error; it now logs at error level with the message); deposit-reviewed.blade.php had a Blade syntax error caught only at render (directives now on their own lines).
+- `php artisan test tests/Feature/Arbitrage/ArbitrageNotificationTest.php` (user-run): 8 passed / 21 assertions. Full Arbitrage folder: pending run (expect 155).
+- Not verified: Mailtrap or queue-worker delivery (mind the 550 rate limit), queue-failure isolation, email appearance in a client. Steps 6, 7, 8a, 8b and 8c uncommitted.
+
+### 2026-12-04 — Arbitrage Paystack Deposits — IMPLEMENTED; backend VERIFIED (test level)
+- Decision (user): Paystack deposits auto-confirm with no finance step. Principal equals the verified amount paid; effective_after is the Lagos date of verification.
+- Added migration 2026_12_04_100000 (access_code, authorization_url, gateway_transaction_id, paid_at, gateway_message on arbitrage_deposits), statuses awaiting_payment and failed, method paystack, InitializeArbitragePaystackDeposit, ConfirmPaystackArbitrageDeposit (verifies with Paystack: status, reference, NGN, amount in kobo; system confirmation with reviewed_by and created_by null; idempotent; inactive partner goes to pending for finance; mismatch marked failed), ArbitragePaystackController (start, public callback, signature-checked webhook), routes arbitrage.partner.paystack, arbitrage.paystack.callback and paystack.webhook, and a CSRF exemption for webhooks/paystack.
+- `php artisan test tests/Feature/Arbitrage` (user-run): 170 passed / 1 failed before a test fix; ArbitragePaystackDepositTest 16 passed / 48 assertions afterwards.
+- Not built: partner-page Paystack form and status labels; finance-queue filtering of awaiting_payment; resume/cancel for abandoned payments.
+- Not verified: browser flow with Paystack test keys; webhook registration in the Paystack dashboard.
+- Blockers before live keys: legal review of the investment scheme; terms still draft-1.
+- Earlier finding: the missing deposit button was terms=NULL for partner 10; the partner must accept the terms once.
+
+### 2026-12-04 — Arbitrage Paystack Deposits: Partner Card and Finance Queue — VERIFIED (test level)
+- Partner page: "Pay with Paystack (instant)" card (hidden until terms accepted), readable labels (Awaiting payment, Payment failed), gateway message shown on failed rows. Finance queue: "all" excludes awaiting_payment; failed and system-confirmed (reviewed_by null) rows remain visible; ?status=failed accepted.
+- `php artisan test tests/Feature/Arbitrage` (user-run): 175 passed / 605 assertions (ArbitragePaystackUiTest 4).
+- Not built: failed tab button, badge colours for new statuses, resume/cancel/expiry of abandoned payments.
+- Not verified: browser flow with Paystack test keys; webhook registered in Paystack dashboard.
+- Blockers before live keys: legal review; terms still draft-1.
+
+### 2026-12-04 — Arbitrage Rules Change (15% of actual profit, debts, stock cover, return cap, wallet and transparency) — DESIGN PRESENTED (awaiting approval)
+- Requested: pool rate 5% to 15% of actual profit after debts; unsold stock is not profit but counts as cover; target partner return up to 12-15% a year without harming company growth; partner wallet page shows principal separately from balance; partners see what and how the funds are invested.
+- Proposed: pool = 15% x max(0, net profit - overdue unpaid debts), capped at total principal x 15% x elapsed calendar days / 365, excess to a cap_excess company reserve entry; cover check (stock at cost + receivables + counted cash over debts + principal) as a finance-acknowledged warning; frozen position snapshot at finalization; effective-date rules versioning (old cycles untouched); partner wallet shows counted principal, principal starting next cycle and withdrawable balance separately; "Where the funds are" shows aggregates and the partner's proportional share.
+- Note: a 12-15% yearly return at a 15% profit share needs yearly net profit of about 80-100% of total partner principal; a read-only arbitrage:simulate command is proposed first.
+- Open: seven questions with defaults; legal review of return wording remains open; cover check is a warning because cash after remittance is not tracked.
+- Status: DESIGN ONLY. No code changed.
+
+### 2026-12-04 — Arbitrage Rules Change: DESIGN APPROVED (user, all defaults)
+- Approved: pool = 15% x max(0, net profit - overdue unpaid debts), capped at total principal x 15% x elapsed calendar days / 365 (excess to a cap_excess company reserve entry); stock value is never profit and only feeds a cover check (stock at cost + receivables + counted cash over debts + principal, threshold 1.25) that is a finance-acknowledged warning; company keeps at least 80% of profit; partners see aggregates only; effective date and rules versioning so old cycles are untouched; partner wallet shows principal separately from withdrawable balance; "Where the funds are" panel from a frozen position snapshot. A 12-15% yearly return at a 15% share needs yearly net profit of about 80-100% of total partner principal.
+- Step 7 answer (expected total principal) still outstanding.
+
+### 2026-12-04 — Arbitrage Rules Step 1: Simulation and Rules Calculator — SCRIPT SUPPLIED (not yet run or verified)
+- Adds ArbitragePoolRules (pure pool arithmetic, elapsed days, profit needed for a target), ArbitrageDebts::asAt (outstanding and overdue debts at the end of a Lagos day from creation, due and payment dates; cancelled ignored), ArbitrageCycleHistory (every complete block of 6 closed business days), command arbitrage:simulate (--principal required; --from, --rate, --cap, --cycles), and a rules block in config/arbitrage.php (rate 0.15, annual_cap 0.15, cover_threshold 1.25, effective_date). Nothing in the live pool, finalization or wallet reads the new block yet.
+- Tests: ArbitragePoolRulesTest (11), ArbitrageDebtsTest (5), ArbitrageSimulateCommandTest (6). Results pending. store_debts column names assumed from the model and actions (created_at, due_date, status, amount; payments paid_at).
+- Still uncommitted: Steps 6, 7, 8a, 8b, 8c and the Paystack deposits.
+- Next: run the simulation on dev data; Step 2 schema (arbitrage_pools columns, cap_excess entry type).
+
+### 2026-12-04 — Arbitrage Rules Step 1: Simulation and Rules Calculator — VERIFIED (test level)
+- `php artisan test tests/Feature/Arbitrage` (user-run): 199 passed / 686 assertions (ArbitragePoolRulesTest 11, ArbitrageDebtsTest 5, ArbitrageSimulateCommandTest 6). store_debts columns confirmed by db:table. Command arbitrage:simulate is registered.
+- `php artisan arbitrage:simulate --principal=5000000` (user-run): "No complete cycle of 6 business days yet" because dev data has fewer than 6 closed business days. A preview with ARBITRAGE_CYCLE_DAYS=3 was suggested; result pending. The 12-15% question stays open until real weeks of trading exist.
+- Still uncommitted: Steps 6, 7, 8a, 8b, 8c, Paystack deposits, terms page, rules Step 1.
+
+### 2026-12-04 — Arbitrage Rules Step 2: Schema and Model Fields — SCRIPT SUPPLIED (not yet run or verified)
+- Migration 2026_12_04_120000 adds nullable columns to arbitrage_pools: rules_version, elapsed_days, overdue_debts, pool_before_cap, return_cap, excess_amount, cover_ratio, cover_ack_by (FK users, restrict), cover_ack_reason. ArbitragePool fillable and casts updated; ArbitrageCompanyEntry gains TYPE_CAP_EXCESS ('cap_excess'). ArbitrageRulesSchemaTest (5). Nothing reads the columns yet; the live pool still uses the 5% rule.
+- Pending: script run, migrate, test results. Next: Step 3, the company position snapshot (stock at cost, receivables, counted cash, debts, principal, cover ratio).
+
+### 2026-12-04 — Arbitrage Simulation on Dev Data (1-day cycles)
+- arbitrage:simulate --principal=5000000 (user-run) with ARBITRAGE_CYCLE_DAYS=1: 3 cycles replayed. Net profit -1,000.00 / 6,219.12 / 7,140.00; pool payable 0.00 / 932.87 / 1,071.00; total pool 2,003.87 on net 12,359.12; cap never bound; overdue debts 0.00 throughout.
+- Reading: 3.66% annualised is a 4-day extrapolation, not a forecast. 12-15% yearly needs NGN 4-5M yearly net profit at 5M principal; dev data (~4,100/day) is far below that. Insufficient data to decide.
+- ARBITRAGE_CYCLE_DAYS=1 must be reverted to 6 before any real finalize.
+
+### 2026-12-04 — Arbitrage Rules Step 3: Company Position — DESIGN APPROVED
+- User approved defaults: confirmed remittances reduce store cash; pending remittances still count as in store; no age haircut on receivables; cover threshold 1.25 from config.
+- Cover ratio = (stock at cost + receivables + counted cash) / (debts + principal). Read-only; no schema change; labelled "as computed at", not historical.
+- Awaiting schema output (stock_levels, credit tables, store_remittances, daily cash records, ArbitrageDebts). No code changed.
+
+### 2026-12-04 — Arbitrage Rules Step 3: Inspection
+- Schemas read (user-run): stock_levels (inventory_value, quarantine separate), store_credit_offers (repayable_amount), store_credit_repayments, store_remittances (amount_cash, amount_bank, status), store_daily_cash_records (closing_cash, closing_bank, closed_by), ArbitrageDebts::asAt, config rules.cover_threshold 1.25.
+- Defaults applied: credit counted at remaining repayable amount (commission shown separately); per-store cash floored at zero; confirmed remittances only.
+- Pending: arbitrage_principal_entries, stock_sales and stock_sale_payments schemas, allocator principal query. No code changed.
+
+### 2026-12-04 — Arbitrage Rules Step 3: Inspection Complete
+- Schemas read (user-run): arbitrage_principal_entries (signed amount, effective_after), stock_sales (total_amount), stock_sale_payments (amount; tip_amount separate).
+- Decision: principal counted as the allocator does (per-user sum, positive nets only, effective_after before the as-at date); sale receivable uses amount not tips; aggregate SQL, no per-sale loop.
+- Pending: allocator where-clause and StoreNetProfitParityTest fixtures. No code changed.
+
+### 2026-12-04 — Arbitrage Rules Step 3: Allocator Principal Rule Confirmed
+- Allocator (user-run output): ArbitragePrincipalEntry whereDate('effective_after','<',$from); per-user bcadd of amount; non-positive nets dropped. Position will replicate this exactly.
+- Pending: parity-test fixture body, stock_items and stock_sale_items schemas. No code changed.
+
+### 2026-12-04 — Arbitrage Rules Step 3: ArbitrageCompanyPosition — IMPLEMENTED (not yet verified)
+- Added app/Support/Arbitrage/ArbitrageCompanyPosition.php (read-only): stock = SUM(stock_levels.inventory_value), quarantine excluded; sale receivables = unpaid balances (tips excluded); credit = remaining repayable on dispatched offers with commission shown separately; cash = per store, latest closed day less confirmed remittances dated on/after it, floored at 0; debts via ArbitrageDebts::asAt; principal counted as ArbitrageAllocator does (effective_after before the as-at date, per-user net, positives only). Ratio null when liabilities are zero; threshold from arbitrage.rules.cover_threshold.
+- Added ArbitrageCompanyPositionTest (11 tests). Results pending.
+- Not done: Step 4 (persist in snapshot, finance-acknowledged cover warning, live rules in finalization), partner "where the funds are" panel (Step 6).
+- Reminder: ARBITRAGE_CYCLE_DAYS=1 still active in .env; revert to 6 before any real finalize.
+
+### 2026-12-04 — Arbitrage Rules Step 3: ArbitrageCompanyPosition — VERIFIED (test level)
+- `php artisan test tests/Feature/Arbitrage/ArbitrageCompanyPositionTest.php` (user-run): 11 passed / 19 assertions. Full Arbitrage folder: 215 passed / 739 assertions / 0 failed.
+- git diff --check: no issues in the new files; pre-existing whitespace at StoreCreditAdminController.php:72 and log lines 7186/7270/7609.
+- Not verified: run on real dev data; debt payments inside the position; nothing consumes the position yet (live pool still 5%).
+- Reminder: ARBITRAGE_CYCLE_DAYS=1 in .env; revert to 6 before any real finalize.
+
+### 2026-12-04 — Arbitrage Rules Step 4: Finalization on the New Rules — DESIGN PRESENTED (awaiting approval)
+- Proposed: rules v2 by effective date on the cycle's last business date (old path untouched); pool = min(15% x max(0, net profit - overdue debts), principal x 15% x elapsed days / 365); persist rules fields on arbitrage_pools; cap_excess company entry; cover shortfall needs a finance acknowledgement reason (stored in cover_ack_by/reason); preview shows the same calculation.
+- Risks recorded: cap principal at cycle start; cover is current-state; terms still draft-1 with 5%; effective date must be set deliberately after legal review.
+- Awaiting approval and the five file outputs. No code changed.
+
+### 2026-12-04 — Session recovery: log re-read, state reconciled
+- Recovered from the pasted log: Rules Step 3 (ArbitrageCompanyPosition) verified at test level (215 passed in the Arbitrage folder); Step 4 (finalization on the new rules) design presented and awaiting approval; live pool still on the old 5% rule; ARBITRAGE_CYCLE_DAYS=1 still in .env; Steps 6, 7, 8a, 8b, 8c, Paystack deposits, terms page and rules Steps 1-3 uncommitted.
+- User said "continue from here" and added the wallet requirement below. Step 4 needs ArbitrageCompanyPosition's API (not pasted), so the wallet unit is built first.
+
+### 2026-12-04 — Partner Wallet: Principal Shown Separately; Reinvest From the Wallet — SCRIPT SUPPLIED (not yet run or verified)
+- User requirement: the wallet shows the arbitrage principal, distinct from the current balance (earnings); funds move from the wallet into principal when the partner reinvests.
+- Adds ArbitragePartnerPosition (read-only: total principal, earning in the current cycle, starting next cycle measured against the in-progress cycle's first business date or today, deposits waiting, earned, reinvested, reinvestable, minimum, profile status, terms, can_reinvest), wallet partial arbitrage-principal shown only to partners (Gate area), included between Balances and Wallet entries; WalletController passes partnerPosition; reinvest form on the wallet posts to arbitrage.partner.reinvest with return_to=wallet, and ArbitragePartnerController::reinvest redirects to the wallet only for that value (otherwise unchanged). Refused reinvestments return to the wallet with the error. No "guaranteed" wording added.
+- Tests: WalletPartnerPrincipalTest (11). Results pending. Backups in /tmp/*.wallet1.bak.
+- Not done: friendly labels for partner_profit and principal_reinvest in the wallet entries list (view tail not seen); browser check.
+- Next: Rules Step 4, finalization on the new rules (needs ArbitrageCompanyPosition API; effective date left unset until the legal review).
+
+### 2026-12-04 — Partner Wallet: Principal Shown Separately; Reinvest From the Wallet — VERIFIED (test level)
+- `php artisan test tests/Feature/Arbitrage tests/Feature/Earnings/MyWalletTest.php` (user-run): 235 passed / 813 assertions. WalletPartnerPrincipalTest 13 passed (principal split by when it starts earning, kept apart from the balance, reinvest from the wallet returns to the wallet, refused reinvestment returns with the error, one partner never sees another's principal). Diffs confirmed: WalletController passes partnerPosition; the wallet view includes the principal section; ArbitragePartnerController::reinvest redirects to the wallet only for return_to=wallet.
+- Not verified: browser. Uncommitted.
+
+### 2026-12-04 — Wallet Entry Labels — SCRIPT SUPPLIED (not yet run or verified)
+- The wallet entries list printed ucfirst(type), so partner_profit would read "Partner_profit". Adds labels (Arbitrage earnings, Reinvested into principal, Store bonus; underscores replaced for others) and colours (partner_profit, store_bonus, commission green; principal_reinvest red). WalletEntryLabelsTest (2). Results pending.
+
+### 2026-12-04 — Arbitrage Rules Step 4: Finalization and Preview on the New Rules — SCRIPT SUPPLIED (not yet run or verified)
+- Position API read (ArbitrageCompanyPosition::calculate: stock, sale_receivables, credit_receivables, credit_commission, cash, debts, overdue_debts, principal, assets, liabilities, cover_ratio, threshold, meets_threshold).
+- Adds ArbitrageRulesVersion (rules apply to a cycle whose last business date is on or after arbitrage.rules.effective_date; unset means the original 5% rule everywhere) and ArbitrageCyclePlan (shared by preview and finalize: aggregator, then under the new rules the pool from ArbitragePoolRules with overdue debts at the cycle end, elapsed days from the previous finalized cycle's end, principal at cycle start, plus the company position). FinalizeArbitragePool now takes an optional cover acknowledgement reason: a cover shortfall needs 10-500 characters or nothing is written; the pool row stores rules_version, elapsed_days, overdue_debts, pool_before_cap, return_cap, excess_amount, cover_ratio, cover_ack_by and cover_ack_reason (acknowledgement only when cover was short); a cap_excess company entry is written for the excess. Preview gets a "How the pool is worked out" card and the cover warning with a reason box inside the finalize dialog.
+- Tests: ArbitrageRulesFinalizeTest (11), ArbitrageRulesPoolPageTest (6). Results pending. Backups /tmp/*.rules4.bak.
+- Decisions: effective date left unset (live behaviour unchanged) until the legal review and final terms; cover is today's state.
+- Reminders: ARBITRAGE_CYCLE_DAYS=1 in .env must be 6 before any real finalize; terms still draft-1 and describe the old rule.
+- Next: Step 5, partner "Where the funds are" panel (aggregates and proportional share, from the frozen snapshot).
+
+
+### 2026-12-04 — Arbitrage Rules Step 4: 241 of 245 passed; two defects found (pending fix run)
+- `php artisan test tests/Feature/Arbitrage` (user-run): 241 passed / 4 failed / 855 assertions. Diffs for FinalizeArbitragePool and ArbitragePoolController confirmed as intended; view:cache clean.
+- Cause 1 (application): the finalize closure captured only $actor, so $coverAckReason was undefined when the new rules applied (3 failures: cover shortfall, and two pool-page finalize tests). Fixed by capturing it in the closure. Old-rule finalization was unaffected.
+- Cause 2 (test): the preview card says "Overdue unpaid debts", not "Overdue debts"; the assertion string changed.
+- Not yet run: the cover-shortfall assertions after the crash point (expected cover 0.2000); WalletEntryLabelsTest (script not run).
+- Uncommitted groups: Paystack deposits and terms page; revised rules (Steps 1-4); partner principal on the wallet. Effective date unset (live pool stays on the 5% rule). ARBITRAGE_CYCLE_DAYS=1 still in .env.
+
+
+
+### 2026-12-05 — Arbitrage: Diagnose Tests Fixed; Partner Dashboard and Principal Withdrawal (Slices 1-3) — VERIFIED (test level)
+- Diagnose: the one-day-cycle "no pool" report was test data, not a defect. Old test days (20, 22, 23 Nov) predate every deposit and 20 Nov was a loss day. Fix is configuration: ARBITRAGE_CUTOVER_DATE=2026-12-04 (run with ARBITRAGE_CYCLE_DAYS=1 to test, then revert to 6). Remittances do not create business days.
+- ArbitrageDiagnoseCommandTest: 2 failures fixed in the test only. `expectsOutputToContain` matched one phrase per output line, so two expectations on one line failed. Now 9 passed / 24 assertions.
+- Slice 1 (no schema): dashboard section for partners (dashboard/partials/arbitrage-partner), "How it works" explainer, partner-page progress card ("N of 6 business days complete", earned as a share of principal). ArbitragePartnerController::show passes `position` and `cycle`; existing inline calculations left alone.
+- Slice 2a: migration 2026_12_05_100000 (arbitrage_principal_withdrawals: one open request per partner via is_open_slot, requested_on, matures_on, release and cancel audit, unique links to the principal and wallet entries), ArbitragePrincipalWithdrawal model (daysRemaining on the Lagos date), types release and principal_release, config principal_notice_days 30 and principal_withdraw_minimum 1000. Migration ran on dev MySQL. Schema test 7 passed / 16 assertions.
+- Slice 2b: permission arbitrage.principal.release (finance; super-admin automatic; admin view-only), ArbitragePrincipalWithdrawalPolicy, actions RequestPrincipalWithdrawal, CancelPrincipalWithdrawal, ReleasePrincipalWithdrawal. Rules: counted principal only, minimum NGN 1,000, one open request, release only on or after maturity, nobody releases their own request, release writes a negative principal entry and a wallet credit in one transaction, released money is not reinvestable. Principal keeps earning until release; payout then uses the existing wallet withdrawal. Actions test 13 passed. RbacTest and ArbitragePolicyTest green.
+- Slice 3: ArbitragePrincipalWithdrawalController, routes arbitrage.principal.index/release and arbitrage.partner.principal.request/cancel, countdown queue (soonest first; amber at 7 days or fewer; "Ready to release" at maturity; admin view-only; finance release form), partner request/cancel card with countdown, sidebar "Principal Withdrawals". PrincipalWithdrawalHttpTest 11 passed.
+- Full Arbitrage folder plus MyWalletTest (user-run): 303 passed / 1067 assertions / 0 failed. view:cache clean; git diff --check shows only older whitespace (StoreCreditAdminController.php:72 and log lines).
+- Not verified: browser (partner-only dashboard, partner page and queue at phone width, a real release); Slice 1 has no dedicated render tests (PartnerDashboardTest not written).
+- Not built: "principal due soon" figure on the Arbitrage Partners screen; notification emails for request and release.
+- Open decisions: trim the "Where the funds are" panel (it still shows company profit, pool, stock, debts and total principal to partners); terms (draft-1) do not mention the notice window or principal withdrawal and the page text still says "only your principal is guaranteed" — needs a new terms version and legal review before go-live.
+- Reminders: run migrate and RbacSeeder on every environment; ARBITRAGE_CYCLE_DAYS=1 in .env must be 6 before any real finalize; arbitrage.rules.effective_date still unset (live pool on the 5% rule); all arbitrage work remains uncommitted; push blocked by the git credential issue.
+
+### 2026-12-05 — Arbitrage Partners Screen: Principal Due Soon — VERIFIED (test level)
+- ArbitragePartnerAdminController passes the open principal withdrawals, their count and total. The partners view gains a summary banner (total waiting, request count, link to the countdown for viewers) and a "Principal withdrawal" column (amount, days remaining, amber at 7 days or fewer, "Ready to release" at maturity).
+- PartnersDueSoonTest 2 passed; with ArbitragePoolHttpTest: 16 passed / 71 assertions. Backups in /tmp/*.duesoon.bak.
+- Not verified: browser at phone width.
+- Still open: Slice 1 render tests; trim the "Where the funds are" panel (still shows partners company profit, pool, stock, debts, total principal); terms version and legal review for the notice window; notification emails for request and release; browser checks; ARBITRAGE_CYCLE_DAYS back to 6 before any real finalize; all arbitrage work uncommitted; push blocked by the credential issue.
+
+### 2026-12-05 — Partner Expected Return and Capital Deployed — VERIFIED (test level, arithmetic only)
+- Added ArbitrageExpectedReturn (read-only, one partner's own data): counted capital in the current cycle, and an estimate from the partner's own credits over 365 days, weighted by principal and cycle days. Shows expected return this cycle (percent and naira), and the yearly rate at that pace. Yearly figure is capped at arbitrage.rules.annual_cap once the revised rules are in force. "Not enough history yet" when there is no credited cycle. Labelled an estimate, not a promise. No company-wide figures are used.
+- Card (arbitrage/partner/expected) included on the partner page and the partner dashboard section.
+- ArbitrageExpectedReturnTest 5 passed; with ArbitrageHttpTest, ArbitrageFundsViewTest and PrincipalWithdrawalHttpTest: 41 passed / 157 assertions.
+- The build script aborted a second time on "already exists" (an earlier run had created the files); view includes to be confirmed by grep.
+- Not verified: browser; end-to-end forUser() with real pools and shares (no test yet); legal review of the estimate wording.
+- Open: trim the "Where the funds are" panel (still shows partners company profit, pool, stock, debts, total principal); new terms version for the notice window; notification emails; Slice 1 render tests; ARBITRAGE_CYCLE_DAYS back to 6; all arbitrage work uncommitted; push blocked by credentials.
+
+### 2026-12-05 — Partner Page: Funds Panel Trimmed; Expected Return Card Wired — VERIFIED (test level)
+- Expected-return card confirmed included once each in arbitrage/partner/show and dashboard/partials/arbitrage-partner (grep). ArbitrageExpectedReturnTest 5 passed (arithmetic only).
+- "Where the funds are" (arbitrage/partner/funds.blade.php) trimmed to the partner's own data: principal counted, credited and annualised per cycle, plus the trailing-year line. Removed from the page: company total vs proportional share table, cover ratio, company profit and pool columns. Backup /tmp/funds.blade.php.trim.bak.
+- ArbitrageFundsView and its data are unchanged; the controller still passes the company position to the view but nothing renders it. Class-level tests unaffected.
+- ArbitrageFundsViewTest: 2 tests rewritten (they asserted removed text); they now assert the partner's own figures and that stock, unpaid sales, cash, debts, total partner principal, company profit and cover are not shown. 11 passed / 53 assertions. ArbitrageHttpTest still green.
+- Not verified: browser (dashboard, partner page, phone width).
+- Open: the footer still says "Only your principal is guaranteed" (legal risk; recommend removing until terms and legal review are done); optional removal of company data at the source (ArbitrageFundsView position); new terms version for the notice window; notification emails for principal request/release; Slice 1 render tests; end-to-end ArbitrageExpectedReturn::forUser test with real pools; ARBITRAGE_CYCLE_DAYS back to 6 before any real finalize; arbitrage work uncommitted; push blocked by credentials.
+
+### 2026-12-05 — Partner Earnings Not Showing: Diagnosis (no code change)
+- Partner wallet/withdrawal routes are under auth+active only; nothing blocks partner-only accounts. Wallet pages read the real ledger, so a partner_profit entry shows in Current balance and Available to withdraw.
+- Cause: no pool finalized (pools 0, Jerry's wallet entries empty). Principal withdrawal is the separate 30-day path.
+- Config slip found: ARBITRAGE_CUTOVER_DATE had been set to "1", which re-queued the old test days. Corrected to 2026-12-04.
+- With ARBITRAGE_CYCLE_DAYS=1 the diagnose preview shows cycle 4 Dec ready: net profit NGN 14,721.99, pool NGN 736.10 (5% rule), principal counted NGN 122,000 (Jerry only; Jonah's deposit confirmed 4 Dec does not count), share NGN 736.10. Nothing written yet.
+- Pending: finance finalizes on the Arbitrage Pools screen; then check Jerry's wallet shows NGN 736.10 and the wallet withdrawal minimum. Revert ARBITRAGE_CYCLE_DAYS to 6 afterwards.
