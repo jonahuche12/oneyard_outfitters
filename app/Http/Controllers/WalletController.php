@@ -26,6 +26,10 @@ class WalletController extends Controller
 
         $available = \App\Models\StaffWithdrawal::available($user->id);
 
-        return view('wallet.index', compact('entries', 'balance', 'available'));
+        $partnerPosition = \Illuminate\Support\Facades\Gate::allows('area', \App\Models\ArbitragePartner::class)
+            ? \App\Support\Arbitrage\ArbitragePartnerPosition::forUser($user)
+            : null;
+
+        return view('wallet.index', compact('entries', 'balance', 'available', 'partnerPosition'));
     }
 }

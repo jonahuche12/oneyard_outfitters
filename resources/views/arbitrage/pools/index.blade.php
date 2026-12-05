@@ -127,6 +127,62 @@
         </div>
     @endif
 
+    @if (! empty($calculation['rules_version']))
+        @php
+            $limitLabels = [
+                'rate' => 'the profit share',
+                'cap' => 'the yearly return cap',
+                'debts' => 'overdue debts (nothing left to share)',
+                'no_profit' => 'no profit in this cycle',
+            ];
+            $cover = $calculation['cover'];
+            $ratePct = rtrim(rtrim(number_format((float) $calculation['rate'] * 100, 2), '0'), '.');
+            $capPct = rtrim(rtrim(number_format((float) $calculation['annual_cap'] * 100, 2), '0'), '.');
+        @endphp
+        <div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="border-b border-slate-100 px-5 py-4">
+                <h2 class="text-lg font-semibold text-slate-900">How the pool is worked out</h2>
+                <p class="text-sm text-slate-500">Unsold stock is not profit. It only counts as cover for debts and partner principal.</p>
+            </div>
+            <dl class="divide-y divide-slate-100 text-sm">
+                <div class="flex justify-between gap-4 px-5 py-3"><dt>Net profit of all stores</dt><dd class="font-medium">{{ $naira($calculation['total_net_profit']) }}</dd></div>
+                <div class="flex justify-between gap-4 px-5 py-3"><dt>Overdue unpaid debts at the end of the cycle</dt><dd class="font-medium">− {{ $naira($calculation['overdue_debts']) }}</dd></div>
+                <div class="flex justify-between gap-4 px-5 py-3"><dt>Profit after debts</dt><dd class="font-medium">{{ $naira($calculation['profit_after_debts']) }}</dd></div>
+                <div class="flex justify-between gap-4 px-5 py-3"><dt>Partner share ({{ $ratePct }}% of that)</dt><dd class="font-medium">{{ $naira($calculation['pool_before_cap']) }}</dd></div>
+                <div class="flex justify-between gap-4 px-5 py-3">
+                    <dt>Return cap ({{ $naira($calculation['principal_at_start']) }} principal × {{ $capPct }}% a year × {{ $calculation['elapsed_days'] }} days ÷ 365)</dt>
+                    <dd class="font-medium">{{ $naira($calculation['return_cap']) }}</dd>
+                </div>
+                <div class="flex justify-between gap-4 px-5 py-3">
+                    <dt>Pool payable (limited by {{ $limitLabels[$calculation['limited_by']] ?? $calculation['limited_by'] }})</dt>
+                    <dd class="font-semibold">{{ $naira($calculation['pool_amount']) }}</dd>
+                </div>
+                @if (bccomp($calculation['excess_amount'], '0', 2) > 0)
+                    <div class="flex justify-between gap-4 px-5 py-3"><dt>Kept by the company because of the cap</dt><dd class="font-medium">{{ $naira($calculation['excess_amount']) }}</dd></div>
+                @endif
+                <div class="flex justify-between gap-4 px-5 py-3">
+                    <dt>Annualised return on principal for this cycle</dt>
+                    <dd class="font-medium">{{ $calculation['annualised_return_percent'] === null ? '—' : $calculation['annualised_return_percent'].'%' }}</dd>
+                </div>
+                <div class="px-5 py-3">
+                    <div class="flex justify-between gap-4">
+                        <dt>Cover (assets ÷ debts plus partner principal)</dt>
+                        <dd class="font-medium {{ $cover['meets_threshold'] ? '' : 'text-amber-700' }}">
+                            {{ $cover['cover_ratio'] === null ? '—' : number_format((float) $cover['cover_ratio'], 2).'×' }}
+                            (minimum {{ number_format((float) $cover['threshold'], 2) }}×)
+                        </dd>
+                    </div>
+                    <p class="mt-1 text-xs text-slate-500">
+                        Assets {{ $naira($cover['assets']) }} = stock at cost {{ $naira($cover['stock']) }} + unpaid sales {{ $naira($cover['sale_receivables']) }}
+                        + credit owed {{ $naira($cover['credit_receivables']) }} + counted cash {{ $naira($cover['cash']) }}.
+                        Liabilities {{ $naira($cover['liabilities']) }} = debts {{ $naira($cover['debts']) }} + principal {{ $naira($cover['principal']) }}.
+                        Stock, receivables and cash are today's figures, not the cycle's.
+                    </p>
+                </div>
+            </dl>
+        </div>
+    @endif
+
     @if ($cycle['unclosed_in_span'] !== [])
         <div class="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
             <p class="font-medium">Store days still open</p>
@@ -163,6 +219,7 @@
             </div>
 
             <dialog id="arbitrage-finalize-dialog"
+                    @if ($errors->has('cover_ack_reason')) data-reopen @endif
                     class="m-auto w-[calc(100vw-1.5rem)] max-w-md rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/50">
                 <form method="POST" action="{{ route('arbitrage.pools.finalize') }}" data-submit-spinner>
                     @csrf
@@ -170,6 +227,21 @@
                         <h2 class="text-base font-bold">Finalize cycle #{{ $cycle['cycle_number'] }}?</h2>
                     </div>
                     <div class="space-y-3 p-5 text-sm text-slate-600">
+                        @if (! empty($calculation['cover']) && ! $calculation['cover']['meets_threshold'])
+                            <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                                <p class="font-medium">Cover is below the minimum</p>
+                                <p class="mt-1">
+                                    Assets of {{ $naira($calculation['cover']['assets']) }} against {{ $naira($calculation['cover']['liabilities']) }} owed
+                                    (debts plus partner principal) give a cover of
+                                    {{ $calculation['cover']['cover_ratio'] === null ? '—' : number_format((float) $calculation['cover']['cover_ratio'], 2).'×' }};
+                                    the minimum is {{ number_format((float) $calculation['cover']['threshold'], 2) }}×. To finalize anyway, say why.
+                                </p>
+                                <textarea name="cover_ack_reason" rows="3" maxlength="500" required
+                                          placeholder="Reason (at least 10 characters)"
+                                          class="mt-2 w-full rounded-lg border border-slate-300 px-2 py-1 text-xs text-slate-900">{{ old('cover_ack_reason') }}</textarea>
+                            </div>
+                        @endif
+
                         <p>
                             This credits {{ $naira($allocation['distributed']) }} to partner wallets and moves
                             {{ $naira($allocation['remainder']) }} to the company reserve. It uses up these 6 business days.

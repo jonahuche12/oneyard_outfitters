@@ -785,3 +785,24 @@ Route::middleware(['auth', 'active'])->prefix('arbitrage')->name('arbitrage.')->
     Route::get('partners', [\App\Http\Controllers\ArbitragePartnerAdminController::class, 'index'])->name('partners.index');
     Route::post('partners/{partner}/deposits', [\App\Http\Controllers\ArbitragePartnerAdminController::class, 'storeDeposit'])->name('partners.deposits.store');
 });
+
+Route::middleware(['auth', 'active'])->post('/arbitrage/partner/paystack', [\App\Http\Controllers\ArbitragePaystackController::class, 'start'])
+    ->name('arbitrage.partner.paystack');
+
+Route::get('/arbitrage/paystack/callback', [\App\Http\Controllers\ArbitragePaystackController::class, 'callback'])
+    ->middleware('throttle:30,1')
+    ->name('arbitrage.paystack.callback');
+
+Route::post('/webhooks/paystack', [\App\Http\Controllers\ArbitragePaystackController::class, 'webhook'])
+    ->middleware('throttle:120,1')
+    ->name('paystack.webhook');
+
+Route::view('/arbitrage/terms', 'arbitrage.terms')->name('arbitrage.terms');
+
+
+Route::middleware(['auth', 'active'])->prefix('arbitrage')->name('arbitrage.')->group(function () {
+    Route::get('principal', [\App\Http\Controllers\ArbitragePrincipalWithdrawalController::class, 'index'])->name('principal.index');
+    Route::post('principal/{withdrawal}/release', [\App\Http\Controllers\ArbitragePrincipalWithdrawalController::class, 'release'])->name('principal.release');
+    Route::post('partner/principal', [\App\Http\Controllers\ArbitragePrincipalWithdrawalController::class, 'store'])->name('partner.principal.request');
+    Route::post('partner/principal/{withdrawal}/cancel', [\App\Http\Controllers\ArbitragePrincipalWithdrawalController::class, 'cancel'])->name('partner.principal.cancel');
+});

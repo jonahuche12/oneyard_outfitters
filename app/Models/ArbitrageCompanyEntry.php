@@ -12,6 +12,7 @@ class ArbitrageCompanyEntry extends Model
     public const UPDATED_AT = null;
 
     public const TYPE_POOL_REMAINDER = 'pool_remainder';
+    public const TYPE_CAP_EXCESS = 'cap_excess';
 
     protected $fillable = [
         'type',

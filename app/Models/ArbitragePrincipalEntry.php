@@ -16,6 +16,7 @@ class ArbitragePrincipalEntry extends Model
 
     public const TYPE_DEPOSIT = 'deposit';
     public const TYPE_REINVEST = 'reinvest';
+    public const TYPE_RELEASE = 'release';
 
     protected $fillable = [
         'user_id',

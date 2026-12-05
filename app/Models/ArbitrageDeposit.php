@@ -11,9 +11,12 @@ class ArbitrageDeposit extends Model
     public const STATUS_PENDING = 'pending';
     public const STATUS_CONFIRMED = 'confirmed';
     public const STATUS_REJECTED = 'rejected';
+    public const STATUS_AWAITING_PAYMENT = 'awaiting_payment';
+    public const STATUS_FAILED = 'failed';
 
     public const METHOD_BANK_TRANSFER = 'bank_transfer';
     public const METHOD_CASH = 'cash';
+    public const METHOD_PAYSTACK = 'paystack';
 
     protected $fillable = [
         'user_id',
@@ -27,6 +30,11 @@ class ArbitrageDeposit extends Model
         'reviewed_at',
         'reject_reason',
         'effective_after',
+        'access_code',
+        'authorization_url',
+        'gateway_transaction_id',
+        'paid_at',
+        'gateway_message',
     ];
 
     protected static function booted(): void
@@ -42,6 +50,7 @@ class ArbitrageDeposit extends Model
             'amount' => 'decimal:2',
             'reviewed_at' => 'datetime',
             'effective_after' => 'date',
+            'paid_at' => 'datetime',
         ];
     }
 

@@ -12,6 +12,7 @@ use App\Models\StaffWalletEntry;
 use App\Models\User;
 use App\Support\Arbitrage\ArbitrageAllocator;
 use App\Support\Arbitrage\ArbitrageCycleBuilder;
+use App\Support\Arbitrage\ArbitrageCyclePlan;
 use App\Support\Arbitrage\ArbitrageProfitAggregator;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -37,9 +38,9 @@ class FinalizeArbitragePool
     }
 
     /** @return array{status: string, pool: ?ArbitragePool, hold_reasons: array, calculation: array, allocation: array} */
-    public function execute(User $actor): array
+    public function execute(User $actor, ?string $coverAckReason = null): array
     {
-        return DB::transaction(function () use ($actor) {
+        return DB::transaction(function () use ($actor, $coverAckReason) {
             $lockedActor = User::query()->lockForUpdate()->findOrFail($actor->id);
 
             Gate::forUser($lockedActor)->authorize('finalize', ArbitragePool::class);
@@ -55,8 +56,9 @@ class FinalizeArbitragePool
                 ]);
             }
 
-            $calculation = (new ArbitrageProfitAggregator($cycle, $this->profitResolver))->calculate();
-            $allocation = (new ArbitrageAllocator($calculation))->allocate();
+            $plan = ArbitrageCyclePlan::build($cycle, $this->profitResolver);
+            $calculation = $plan['calculation'];
+            $allocation = $plan['allocation'];
 
             $holdsPrincipal = collect($allocation['shares'])->contains(fn ($s) => $s['user_id'] === $lockedActor->id);
 
@@ -73,6 +75,38 @@ class FinalizeArbitragePool
                     'hold_reasons' => $calculation['hold_reasons'],
                     'calculation' => $calculation,
                     'allocation' => $allocation,
+                ];
+            }
+
+            // Revised rules: record the rule fields, and ask for a reason when cover is short.
+            $ruleColumns = [];
+
+            if (($calculation['rules_version'] ?? null) !== null) {
+                $cover = $calculation['cover'];
+                $ackReason = null;
+
+                if (! $cover['meets_threshold']) {
+                    $reasonText = trim((string) $coverAckReason);
+
+                    if (mb_strlen($reasonText) < 10 || mb_strlen($reasonText) > 500) {
+                        throw ValidationException::withMessages([
+                            'cover_ack_reason' => 'Cover is below the minimum. Give a reason of 10 to 500 characters to finalize anyway.',
+                        ]);
+                    }
+
+                    $ackReason = $reasonText;
+                }
+
+                $ruleColumns = [
+                    'rules_version' => $calculation['rules_version'],
+                    'elapsed_days' => $calculation['elapsed_days'],
+                    'overdue_debts' => $calculation['overdue_debts'],
+                    'pool_before_cap' => $calculation['pool_before_cap'],
+                    'return_cap' => $calculation['return_cap'],
+                    'excess_amount' => $calculation['excess_amount'],
+                    'cover_ratio' => $cover['cover_ratio'],
+                    'cover_ack_by' => $ackReason !== null ? $lockedActor->id : null,
+                    'cover_ack_reason' => $ackReason,
                 ];
             }
 
@@ -114,6 +148,7 @@ class FinalizeArbitragePool
                 'total_principal' => $allocation['total_principal'],
                 'distributed_amount' => $allocation['distributed'],
                 'remainder_amount' => $allocation['remainder'],
+                ...$ruleColumns,
                 'snapshot' => [
                     'calculation' => $calculation,
                     'allocation' => $allocation,
@@ -150,6 +185,16 @@ class FinalizeArbitragePool
                     'amount' => $allocation['remainder'],
                     'arbitrage_pool_id' => $pool->id,
                     'reason' => $reason.' remainder',
+                    'created_by' => $lockedActor->id,
+                ]);
+            }
+
+            if (bccomp($ruleColumns['excess_amount'] ?? '0', '0', 2) > 0) {
+                ArbitrageCompanyEntry::query()->create([
+                    'type' => ArbitrageCompanyEntry::TYPE_CAP_EXCESS,
+                    'amount' => $ruleColumns['excess_amount'],
+                    'arbitrage_pool_id' => $pool->id,
+                    'reason' => $reason.' return cap excess',
                     'created_by' => $lockedActor->id,
                 ]);
             }

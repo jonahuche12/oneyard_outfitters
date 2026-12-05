@@ -22,6 +22,7 @@ class StaffWalletEntry extends Model
     public const TYPE_STORE_BONUS = 'store_bonus';
     public const TYPE_PARTNER_PROFIT = 'partner_profit';
     public const TYPE_PRINCIPAL_REINVEST = 'principal_reinvest';
+    public const TYPE_PRINCIPAL_RELEASE = 'principal_release';
 
     protected $fillable = [
         'user_id',

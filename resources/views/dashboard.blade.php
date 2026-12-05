@@ -184,6 +184,8 @@
 
     </section>
 
+    @include('dashboard.partials.arbitrage-partner')
+
     {{-- About --}}
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="flex items-start gap-3 bg-gradient-to-r from-slate-50 via-white to-indigo-50 px-4 py-4 sm:px-6 sm:py-5">

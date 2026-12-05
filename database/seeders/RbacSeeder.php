@@ -324,6 +324,11 @@ class RbacSeeder extends Seeder
                 'description' => 'View all arbitrage partners, deposits and pools.',
             ],
             [
+                'name' => 'Release arbitrage principal',
+                'slug' => 'arbitrage.principal.release',
+                'description' => 'Release partner principal to the wallet after the notice window.',
+            ],
+            [
                 'name' => 'View Assessments',
                 'slug' => 'assessments.view',
                 'description' => 'View organization assessments.',
@@ -832,6 +837,7 @@ class RbacSeeder extends Seeder
                     'arbitrage.deposits.confirm',
                     'arbitrage.pools.finalize',
                     'arbitrage.view',
+                    'arbitrage.principal.release',
                     'stores.reserve.spend',
                     'stock.audit',
                     'stores.funds.view',

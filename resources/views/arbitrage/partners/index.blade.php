@@ -19,6 +19,14 @@
         </p>
     </div>
 
+    <div class="rounded-2xl border border-amber-100 bg-amber-50 px-5 py-4 text-sm text-amber-900">
+        Principal waiting to be released: <span class="font-semibold">{{ $naira($dueTotal) }}</span>
+        ({{ $dueCount }} {{ $dueCount === 1 ? 'request' : 'requests' }}).
+        @can('viewAny', \App\Models\ArbitragePrincipalWithdrawal::class)
+            <a class="ml-1 font-medium text-indigo-700 underline" href="{{ route('arbitrage.principal.index') }}">See the countdown</a>
+        @endcan
+    </div>
+
     <div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
         @if ($partners->isEmpty())
             <p class="px-5 py-8 text-sm text-slate-500">No partners yet.</p>
@@ -32,6 +40,7 @@
                             <th class="px-5 py-3">Terms</th>
                             <th class="px-5 py-3">Principal</th>
                             <th class="px-5 py-3">Deposits waiting</th>
+                            <th class="px-5 py-3">Principal withdrawal</th>
                             <th class="px-5 py-3">Actions</th>
                         </tr>
                     </thead>
@@ -56,6 +65,20 @@
                                 </td>
                                 <td class="px-5 py-3 font-medium">{{ $naira($principal[$partner->user_id] ?? '0.00') }}</td>
                                 <td class="px-5 py-3">{{ $pending[$partner->user_id] ?? 0 }}</td>
+                                <td class="px-5 py-3">
+                                    @php $pw = $withdrawals[$partner->user_id] ?? null; @endphp
+                                    @if ($pw)
+                                        @php $d = $pw->daysRemaining(); @endphp
+                                        <p class="font-medium">{{ $naira($pw->amount) }}</p>
+                                        @if ($d === 0)
+                                            <span class="rounded-full bg-emerald-100 px-2 py-1 text-xs font-medium text-emerald-800">Ready to release</span>
+                                        @else
+                                            <span class="rounded-full px-2 py-1 text-xs font-medium {{ $d <= 7 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700' }}">{{ $d }} days remaining</span>
+                                        @endif
+                                    @else
+                                        —
+                                    @endif
+                                </td>
                                 <td class="px-5 py-3">
                                     @can('submitFor', [\App\Models\ArbitrageDeposit::class, $partner->user])
                                         <details>

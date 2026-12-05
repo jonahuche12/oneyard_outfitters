@@ -32,6 +32,7 @@ class ArbitrageDepositController extends Controller
             ArbitrageDeposit::STATUS_PENDING,
             ArbitrageDeposit::STATUS_CONFIRMED,
             ArbitrageDeposit::STATUS_REJECTED,
+            ArbitrageDeposit::STATUS_FAILED,
             'all',
         ], true)) {
             $status = ArbitrageDeposit::STATUS_PENDING;
@@ -40,6 +41,7 @@ class ArbitrageDepositController extends Controller
         $deposits = ArbitrageDeposit::query()
             ->with(['partner', 'submitter', 'reviewer'])
             ->when($status !== 'all', fn ($q) => $q->where('status', $status))
+            ->when($status === 'all', fn ($q) => $q->where('status', '!=', ArbitrageDeposit::STATUS_AWAITING_PAYMENT))
             ->latest('id')
             ->paginate(15)
             ->withQueryString();

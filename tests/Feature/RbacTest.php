@@ -333,6 +333,7 @@ class RbacTest extends TestCase
             'arbitrage.pools.finalize',
             'arbitrage.partners.manage',
             'arbitrage.view',
+            'arbitrage.principal.release',
         ];
 
         $this->assertDatabaseCount(

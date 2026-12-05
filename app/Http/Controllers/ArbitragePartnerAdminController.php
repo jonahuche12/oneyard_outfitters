@@ -6,6 +6,7 @@ use App\Actions\Arbitrage\SubmitArbitrageDeposit;
 use App\Models\ArbitrageDeposit;
 use App\Models\ArbitragePartner;
 use App\Models\ArbitragePrincipalEntry;
+use App\Models\ArbitragePrincipalWithdrawal;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,10 +34,22 @@ class ArbitragePartnerAdminController extends Controller
             ->groupBy('user_id')
             ->pluck('total', 'user_id');
 
+        $openWithdrawals = ArbitragePrincipalWithdrawal::query()
+            ->where('status', ArbitragePrincipalWithdrawal::STATUS_REQUESTED)
+            ->orderBy('matures_on')
+            ->get();
+        $dueTotal = '0.00';
+        foreach ($openWithdrawals as $w) {
+            $dueTotal = bcadd($dueTotal, (string) $w->amount, 2);
+        }
+
         return view('arbitrage.partners.index', [
             'partners' => $partners,
             'principal' => $principal,
             'pending' => $pending,
+            'withdrawals' => $openWithdrawals->keyBy('user_id'),
+            'dueCount' => $openWithdrawals->count(),
+            'dueTotal' => $dueTotal,
             'termsVersion' => (string) config('arbitrage.terms_version'),
             'depositMinimum' => (float) config('arbitrage.deposit_minimum', 10000),
         ]);

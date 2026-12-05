@@ -33,8 +33,9 @@ class ArbitragePoolController extends Controller
         $holds = [];
 
         if ($cycle['ready']) {
-            $calculation = (new ArbitrageProfitAggregator($cycle))->calculate();
-            $allocation = (new ArbitrageAllocator($calculation))->allocate();
+            $plan = \App\Support\Arbitrage\ArbitrageCyclePlan::build($cycle);
+            $calculation = $plan['calculation'];
+            $allocation = $plan['allocation'];
             $holds = $calculation['hold_reasons'];
         }
 
@@ -73,7 +74,7 @@ class ArbitragePoolController extends Controller
 
     public function finalize(Request $request): RedirectResponse
     {
-        $result = (new FinalizeArbitragePool())->execute($request->user());
+        $result = (new FinalizeArbitragePool())->execute($request->user(), $request->input('cover_ack_reason'));
 
         if ($result['status'] === 'held') {
             $reasons = collect($result['hold_reasons'])

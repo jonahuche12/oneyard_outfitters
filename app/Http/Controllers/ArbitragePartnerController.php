@@ -52,6 +52,13 @@ class ArbitragePartnerController extends Controller
             && $partner->terms_version === $termsVersion;
 
         return view('arbitrage.partner.show', [
+            'funds' => \App\Support\Arbitrage\ArbitrageFundsView::forUser($user),
+            'position' => \App\Support\Arbitrage\ArbitragePartnerPosition::forUser($user),
+            'cycle' => (new \App\Support\Arbitrage\ArbitrageCycleBuilder())->next(),
+            'principalOpen' => \App\Models\ArbitragePrincipalWithdrawal::query()->where('user_id', $user->id)->where('status', 'requested')->first(),
+            'principalWithdrawable' => bcdiv((string) \App\Actions\Arbitrage\RequestPrincipalWithdrawal::withdrawableCents($user->id), '100', 2),
+            'principalMinimum' => (float) config('arbitrage.principal_withdraw_minimum', 1000),
+            'principalNoticeDays' => (int) config('arbitrage.principal_notice_days', 30),
             'partner' => $partner,
             'termsOk' => (bool) $termsOk,
             'termsVersion' => $termsVersion,
@@ -96,7 +103,7 @@ class ArbitragePartnerController extends Controller
     {
         $action->execute($request->user(), (string) $request->input('amount'));
 
-        return redirect()->route('arbitrage.partner.show')
+        return redirect()->route($request->input('return_to') === 'wallet' ? 'wallet.index' : 'arbitrage.partner.show')
             ->with('status', 'Reinvested. The amount was taken from your wallet and becomes principal from the next weekly cycle.');
     }
 }

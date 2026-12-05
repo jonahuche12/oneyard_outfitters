@@ -53,11 +53,15 @@
             New principal counts from the first weekly cycle that starts after it is confirmed (or, for reinvestments, after the day you reinvest).
         </p>
 
+        @include('arbitrage.partner.progress')
+        @include('arbitrage.partner.expected', ['counted' => $position['counted']])
+        @include('arbitrage.partner.principal-withdrawal')
+
         @if (! $termsOk)
             <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <h2 class="text-lg font-semibold text-slate-900">Accept the terms to continue</h2>
                 <p class="mt-1 text-sm text-slate-600">
-                    You must accept the current partnership terms (version {{ $termsVersion }}) before you can declare a deposit or reinvest.
+                    You must accept the current partnership terms (version {{ $termsVersion }}) before you can declare a deposit or reinvest. <a href="{{ route('arbitrage.terms') }}" target="_blank" rel="noopener" class="font-medium text-indigo-700 underline">Read the terms</a>.
                 </p>
                 @if ($isDraft)
                     <p class="mt-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
@@ -72,6 +76,27 @@
                 </form>
             </div>
         @else
+            <div class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
+                <h2 class="text-lg font-semibold text-slate-900">Pay with Paystack (instant)</h2>
+                <p class="mt-1 text-sm text-slate-600">
+                    Pay by card or bank through Paystack. Your deposit is confirmed automatically once the payment is verified, with no waiting for finance.
+                    Minimum {{ $naira($depositMinimum) }}.
+                </p>
+                <form method="POST" action="{{ route('arbitrage.partner.paystack') }}" class="mt-4 flex flex-wrap items-end gap-3"
+                      data-submit-spinner data-loading-text="Opening Paystack...">
+                    @csrf
+                    <div class="grow">
+                        <label for="ps-amount" class="block text-sm font-medium text-slate-700">Amount (₦)</label>
+                        <input id="ps-amount" name="amount" type="text" inputmode="decimal" value="{{ old('amount') }}"
+                               class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        @error('amount')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
+                    </div>
+                    <button type="submit" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">
+                        Pay with Paystack
+                    </button>
+                </form>
+            </div>
+
             <div class="grid gap-6 lg:grid-cols-2">
                 <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                     <h2 class="text-lg font-semibold text-slate-900">Declare a deposit</h2>
@@ -159,13 +184,19 @@
                                 <tr>
                                     <td class="px-5 py-3">{{ $deposit->created_at->format('d M Y') }}</td>
                                     <td class="px-5 py-3">{{ $naira($deposit->amount) }}</td>
-                                    <td class="px-5 py-3">{{ str_replace('_', ' ', $deposit->method) }}</td>
+                                    <td class="px-5 py-3">{{ ucfirst(str_replace('_', ' ', $deposit->method)) }}</td>
                                     <td class="px-5 py-3">
                                         <span class="rounded-full px-2 py-1 text-xs font-medium {{ $statusClass[$deposit->status] ?? 'bg-slate-100 text-slate-700' }}">
-                                            {{ ucfirst($deposit->status) }}
+                                            {{ ['awaiting_payment' => 'Awaiting payment', 'failed' => 'Payment failed'][$deposit->status] ?? ucfirst($deposit->status) }}
                                         </span>
                                         @if ($deposit->status === 'rejected' && $deposit->reject_reason)
                                             <p class="mt-1 text-xs text-slate-500">{{ $deposit->reject_reason }}</p>
+                                        @endif
+                                        @if ($deposit->status === 'failed' && $deposit->gateway_message)
+                                            <p class="mt-1 text-xs text-slate-500">{{ $deposit->gateway_message }}</p>
+                                        @endif
+                                        @if ($deposit->status === 'awaiting_payment')
+                                            <p class="mt-1 text-xs text-slate-500">Complete the payment on Paystack. This updates automatically.</p>
                                         @endif
                                     </td>
                                     <td class="px-5 py-3">
@@ -212,6 +243,7 @@
                 </div>
             @endif
         </div>
+        @include('arbitrage.partner.funds', ['funds' => $funds])
     @endif
 </div>
 @endsection

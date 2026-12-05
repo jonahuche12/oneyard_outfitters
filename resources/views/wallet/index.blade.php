@@ -71,6 +71,10 @@
         </div>
     </section>
 
+    @if ($partnerPosition)
+        @include('wallet.partials.arbitrage-principal', ['position' => $partnerPosition])
+    @endif
+
     {{-- Wallet entries --}}
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-amber-50 via-white to-indigo-50 px-4 py-4 sm:px-6">
