@@ -207,7 +207,7 @@ class StockItemController extends Controller
 
         abort_unless(
             $assignment
-                && $assignment->role === StoreStaff::ROLE_COORDINATOR
+                && in_array($assignment->role, [StoreStaff::ROLE_COORDINATOR, StoreStaff::ROLE_ASSISTANT], true)
                 && $assignment->store?->is_active
                 && (int) $stockItem->store_id === (int) $assignment->store_id,
             403
@@ -338,9 +338,14 @@ class StockItemController extends Controller
             'movements' => $movements,
             'audit' => $audit,
             'itemCharts' => \App\Support\Stores\StockItemChartData::for($stockItem, $level),
-            'canManageItems' => !$isAdministrator
-                && $assignment
+            'canEditItem' => $assignment
+                && (int) $assignment->store_id === (int) $contextStore->id
                 && $assignment->role === StoreStaff::ROLE_COORDINATOR
+                && $contextStore->is_active
+                && (int) $stockItem->store_id === (int) $contextStore->id,
+            'canAddQuantity' => $assignment
+                && (int) $assignment->store_id === (int) $contextStore->id
+                && in_array($assignment->role, [StoreStaff::ROLE_COORDINATOR, StoreStaff::ROLE_ASSISTANT], true)
                 && $contextStore->is_active
                 && (int) $stockItem->store_id === (int) $contextStore->id,
         ]);

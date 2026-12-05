@@ -328,7 +328,8 @@ class StockItemHttpTest extends TestCase
             ->assertSee('Assistant stock details')
             ->assertDontSee('open-stock-update-modal')
             ->assertDontSee('stock-update-modal')
-            ->assertDontSee(route('stock.items.update', $item));
+            ->assertDontSee('Edit stock details')
+            ->assertDontSee(route('stock.items.edit', $item));
     }
 
     public function test_assistant_cannot_open_or_submit_stock_item_edits(): void
@@ -509,5 +510,68 @@ class StockItemHttpTest extends TestCase
         ]);
 
         return $item;
+    }
+
+    public function test_assistant_sees_add_quantity_but_not_edit_details(): void
+    {
+        $assistant = User::factory()->create(['is_active' => true]);
+        $store = $this->makeStore();
+        $this->assign($assistant, $store, StoreStaff::ROLE_ASSISTANT);
+        $item = $this->makeItem($store, $assistant, 'Assistant add item');
+
+        $this->actingAs($assistant)
+            ->get(route('stock.items.show', $item))
+            ->assertOk()
+            ->assertSee('Add quantity')
+            ->assertSee(route('stock.items.quantity-additions.store', $item))
+            ->assertDontSee('Edit stock details')
+            ->assertDontSee(route('stock.items.edit', $item));
+    }
+
+    public function test_assistant_can_add_quantity_to_origin_store_stock(): void
+    {
+        $assistant = User::factory()->create(['is_active' => true]);
+        $store = $this->makeStore();
+        $this->assign($assistant, $store, StoreStaff::ROLE_ASSISTANT);
+        $item = $this->makeItem($store, $assistant, 'Assistant add item');
+
+        $this->actingAs($assistant)
+            ->post(route('stock.items.quantity-additions.store', $item), [
+                'quantity' => '5',
+                'unit_cost' => '100',
+                'reason' => 'Counted extra stock',
+            ])
+            ->assertRedirect(route('stock.items.show', $item));
+
+        $this->assertDatabaseHas('stock_movements', [
+            'stock_item_id' => $item->id,
+            'store_id' => $store->id,
+            'type' => \App\Models\StockMovement::TYPE_MANUAL_ADDITION,
+            'created_by' => $assistant->id,
+        ]);
+    }
+
+    public function test_staff_of_another_store_cannot_add_quantity(): void
+    {
+        $owner = User::factory()->create(['is_active' => true]);
+        $other = User::factory()->create(['is_active' => true]);
+        $store = $this->makeStore();
+        $otherStore = $this->makeStore();
+        $this->assign($owner, $store, StoreStaff::ROLE_COORDINATOR);
+        $this->assign($other, $otherStore, StoreStaff::ROLE_ASSISTANT);
+        $item = $this->makeItem($store, $owner, 'Owned elsewhere');
+
+        $this->actingAs($other)
+            ->post(route('stock.items.quantity-additions.store', $item), [
+                'quantity' => '5',
+                'unit_cost' => '100',
+                'reason' => 'Should be refused',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('stock_movements', [
+            'stock_item_id' => $item->id,
+            'type' => \App\Models\StockMovement::TYPE_MANUAL_ADDITION,
+        ]);
     }
 }

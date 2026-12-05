@@ -26,7 +26,7 @@ class AddStockQuantity
 
             if (
                 ! $assignment
-                || $assignment->role !== StoreStaff::ROLE_COORDINATOR
+                || ! in_array($assignment->role, [StoreStaff::ROLE_COORDINATOR, StoreStaff::ROLE_ASSISTANT], true)
                 || ! $assignment->store?->is_active
             ) {
                 abort(403);

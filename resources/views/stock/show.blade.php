@@ -45,8 +45,9 @@
                     @endif
                 </div>
 
-                @if($canManageItems && (int) $item->store_id === (int) $level->store_id)
+                @if(($canEditItem || $canAddQuantity) && (int) $item->store_id === (int) $level->store_id)
                     <div class="grid w-full gap-3 sm:w-auto sm:grid-cols-2">
+                        @if($canEditItem)
                         <a href="{{ route('stock.items.edit', $item) }}"
                            class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/70">
                             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -55,7 +56,9 @@
                             </svg>
                             Edit stock details
                         </a>
+                        @endif
 
+                        @if($canAddQuantity)
                         <button
                             type="button"
                             id="open-stock-quantity-modal"
@@ -66,6 +69,7 @@
                             </svg>
                             Add quantity
                         </button>
+                        @endif
                     </div>
                 @endif
             </div>
@@ -74,7 +78,7 @@
 
 
 {{-- Manual stock quantity addition --}}
-@if($canManageItems && (int) $item->store_id === (int) $level->store_id)
+@if($canAddQuantity && (int) $item->store_id === (int) $level->store_id)
     <dialog
         id="stock-quantity-modal"
         aria-labelledby="stock-quantity-modal-title"

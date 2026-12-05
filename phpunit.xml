@@ -32,5 +32,8 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
-    </php>
+        <env name="SUPER_ADMIN_NAME" value="Super Administrator"/>
+    <env name="SUPER_ADMIN_EMAIL" value="admin@oneyard.test"/>
+    <env name="SUPER_ADMIN_PASSWORD" value="ChangeThisDevelopmentPassword123!"/>
+</php>
 </phpunit>
