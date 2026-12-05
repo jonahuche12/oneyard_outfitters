@@ -91,6 +91,13 @@ class StoreCreditOfferPolicy
         return $this->canManage($user) || $this->canView($user);
     }
 
+    /** Another advance to the same person: only while a dispatched offer is still outstanding. */
+    public function topUp(User $user, StoreCreditOffer $offer): bool
+    {
+        return $offer->status === StoreCreditOffer::STATUS_DISPATCHED
+            && $this->isActiveStoreMember($user, $offer);
+    }
+
     public function recordRepayment(User $user, StoreCreditOffer $offer): bool
     {
         return $offer->status === StoreCreditOffer::STATUS_DISPATCHED

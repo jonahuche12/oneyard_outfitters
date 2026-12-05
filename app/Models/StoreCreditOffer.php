@@ -58,6 +58,8 @@ class StoreCreditOffer extends Model
     public function approver(): BelongsTo { return $this->belongsTo(User::class, 'approved_by'); }
     public function dispatcher(): BelongsTo { return $this->belongsTo(User::class, 'dispatched_by'); }
     public function events(): HasMany { return $this->hasMany(StoreCreditEvent::class); }
+    public function parent(): BelongsTo { return $this->belongsTo(self::class, 'parent_offer_id'); }
+    public function topUps(): HasMany { return $this->hasMany(self::class, 'parent_offer_id'); }
     public function repayments(): HasMany { return $this->hasMany(StoreCreditRepayment::class); }
 
     public function repaidAmount(): string

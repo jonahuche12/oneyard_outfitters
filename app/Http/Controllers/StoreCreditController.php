@@ -6,6 +6,7 @@ use App\Actions\Stores\CancelStoreCreditOffer;
 use App\Actions\Stores\CreateStoreCreditOffer;
 use App\Actions\Stores\NotifyStoreCreditOfferCreated;
 use App\Actions\Stores\RecordStoreCreditRepayment;
+use App\Actions\Stores\CreateStoreCreditTopUp;
 use App\Actions\Stores\ResendStoreCreditOffer;
 use App\Jobs\SendStoreCreditOfferEmail;
 use App\Models\Store;
@@ -88,6 +89,19 @@ class StoreCreditController extends Controller
         abort_unless($assignment, 404);
 
         return redirect()->route('stores.credit.index', $assignment->store_id);
+    }
+
+    public function topUp(Request $request, Store $store, StoreCreditOffer $offer, CreateStoreCreditTopUp $action, NotifyStoreCreditOfferCreated $notify): RedirectResponse
+    {
+        abort_unless($offer->store_id === $store->id, 404);
+
+        $result = $action->execute($request->user(), $offer, $request->only(['amount', 'commission_percent', 'due_date']));
+
+        $notify->execute($result['offer'], $result['token']);
+
+        return redirect()
+            ->route('stores.credit.index', $store)
+            ->with('status', 'Top-up offer created. The link has been queued to '.$result['offer']->person_email.'.');
     }
 
     public function repay(Request $request, Store $store, StoreCreditOffer $offer, RecordStoreCreditRepayment $action): RedirectResponse
