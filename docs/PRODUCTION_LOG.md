@@ -7701,3 +7701,55 @@ StoreSalesController::create now passes the remaining credit room, and the sale 
 - Config slip found: ARBITRAGE_CUTOVER_DATE had been set to "1", which re-queued the old test days. Corrected to 2026-12-04.
 - With ARBITRAGE_CYCLE_DAYS=1 the diagnose preview shows cycle 4 Dec ready: net profit NGN 14,721.99, pool NGN 736.10 (5% rule), principal counted NGN 122,000 (Jerry only; Jonah's deposit confirmed 4 Dec does not count), share NGN 736.10. Nothing written yet.
 - Pending: finance finalizes on the Arbitrage Pools screen; then check Jerry's wallet shows NGN 736.10 and the wallet withdrawal minimum. Revert ARBITRAGE_CYCLE_DAYS to 6 afterwards.
+
+### 2026-12-06 — Store Debts: Additions to an Existing Debt — backend VERIFIED (focused), page IMPLEMENTED
+- Migration 2026_12_06_100000 (store_debt_additions, append-only), StoreDebtAddition, StoreDebt::totalOwed/outstandingAmount include additions, StoreDebtPolicy::addAmount (active coordinator, open debt), RecordStoreDebtAddition (reason >= 10 chars), route stores.debts.add, StoreDebtController::addAmount and index totals. Settled and cancelled debts cannot be topped up. Original amount is immutable.
+- User-run: `php artisan test tests/Feature/Stores --filter=Debt`: 32 passed / 190 assertions.
+- Debts page: Add amount button and dialog, addition history, amount and still-owed include additions (script debt_add_ui.py; results pending).
+- Not done: action and HTTP tests for additions; credit top-ups (linked offers); oldest-first repayment allocation; charts.
+
+### 2026-12-06 — Store Debts: Additions to an Existing Debt — VERIFIED (test level)
+- Backend (migration store_debt_additions, StoreDebtAddition append-only, StoreDebt::totalOwed/outstandingAmount, StoreDebtPolicy::addAmount, RecordStoreDebtAddition, route stores.debts.add) plus debts page: Add amount button and dialog, addition history, Amount and Still owed include additions. The first UI script aborted on an indentation anchor (no files written); corrected and applied.
+- Tests (user-run): StoreDebtAdditionModelTest 3, RecordStoreDebtAdditionTest 7 passed / 31 assertions; existing debt tests 32 passed / 184 assertions after the view edit.
+- Rules: active coordinator only; open debts only (settled and cancelled refused); reason >= 10 chars; original amount immutable; overpayment check and settling use the new total.
+- Not verified: browser (dialog, reopen after error, mobile card). Not built: credit top-ups (linked offers), oldest-first repayment allocation, charts.
+- Uncommitted. Branch wip/coordinator-check-offers is unpushed.
+
+grep -n "canOperateStock\|canCloseEarlierDays\|dailyCashToday" app/Http/Controllers/StoreController.php
+sed -n 626,640p resources/views/stores/show.blade.php
+sed -n 690,725p resources/views/stores/show.blade.php
+grep -rn "data-open-dialog" resources/views/stores/pool/show.blade.php | head -3
+
+### 2026-12-06 — Store Day Reopen: Backend VERIFIED; Button IMPLEMENTED (tests pending)
+- php artisan test StoreReopenDayTest: 11 passed / 46 assertions; StoreLateCloseTest + StoreDailyCashTest: 19 passed / 106 assertions (user-run). Migration 2026_12_06_120000 ran on dev. Route stores.daily-cash.reopen registered.
+- Added canReopenDay flag in StoreController (ReopenStoreDay::allowed) and a separate "Reopen business day" card on stores/show (details form, reason, spinner), shown to the coordinator, admin and super-admin on a closed day only.
+- Tests written: StoreReopenDayGuardsTest (pending/confirmed remittance block, rejected does not), StoreReopenDayUiTest (4). Results pending.
+- Not covered: finalized store-pool and arbitrage cycle blocks (fixtures need the cycle schemas); browser check; reopen history on the store page; the "Closed by" time uses updated_at.
+- Uncommitted. Push blocked by the credential issue.
+
+### 2026-12-06 — Store Day Reopen: Backend and Button VERIFIED (test level)
+- `php artisan test tests/Feature/Stores` (user-run): 545 passed / 2162 assertions / 0 failed. Includes StoreReopenDayTest (11), StoreReopenDayGuardsTest (3: pending and confirmed remittances block, rejected does not), StoreReopenDayUiTest (4: coordinator and admin see the card on a closed day; hidden while open and for assistants).
+- Admin who is not store staff reaches the card (dailyCashToday loads for admins; admin role holds the access needed). StoreLateCloseTest and StoreDailyCashTest unchanged and green.
+- Arbitrage-cycle guard test written (StoreReopenDayArbitrageGuardTest, 2); result pending. Arbitrage days are stored by date only, so a finalized date blocks reopening for every store.
+- Not covered: finalized store-pool cycle guard (schema of store_pool_cycles needed); browser check; reopen history display on the store page; the "Closed by" time on the card uses updated_at.
+- Uncommitted. Push blocked by the credential issue. docs/PRODUCTION_LOG.md has a blank line at EOF (git diff --check).
+
+### 2026-12-06 — Store Day Reopen: Guards VERIFIED (test level)
+- StoreReopenDayArbitrageGuardTest: 2 passed / 6 assertions (user-run): a day inside a finalized arbitrage cycle cannot be reopened; a cycle on another date does not block.
+- StoreReopenDayPoolGuardTest written (store-pool cycle block; another store's cycle does not block); result pending.
+- All rules in the approved design now have tests. Remaining: browser verification; switch the closed-day "Closed by" time from updated_at to closed_at; optional reopen history line on the store page; commit (stage by name) and push (credential issue).
+
+### 2026-12-06 — Store Day Reopen: All Guards VERIFIED; Closed-At Display Fix
+- `php artisan test tests/Feature/Stores --filter=Reopen` (user-run): 25 passed / 86 assertions: StoreReopenDayTest 11, GuardsTest 3 (remittances), PoolGuardTest 2, ArbitrageGuardTest 2, UiTest 4, plus the two other "Reopen" matches already in the suite (StoreCreditDialogReopenTest, StoreStaffHttpTest).
+- Fix: the closed-day card on stores/show now shows closed_at in the store timezone (fallback updated_at for legacy rows) instead of updated_at in UTC. StoreClosedAtDisplayTest added; result pending.
+- Remaining: browser verification (coordinator and admin reopen, short reason error, remittance block message, assistant sees no card, phone width); optional reopen history line; commit (stage by name; check shared files for unrelated hunks) and push (credential issue).
+
+### 2026-12-06 — Reopen Guards, Commit Split and Stash Incident: Catch-Up Entry
+- Store day reopen guards VERIFIED (user-run): StoreReopenDayArbitrageGuardTest 2 passed / 6 assertions, StoreReopenDayPoolGuardTest 2 passed / 6 assertions; `--filter=Reopen` 25 passed / 86 assertions. Closed-at display fix: StoreClosedAtDisplayTest 1 passed; `--filter="Reopen|DailyCash|LateClose|ClosedAt"` 45 passed / 194 assertions.
+- Commits (unpushed): 2713cc7 store day reopen; 8e7dfd5 debt additions + debts page redesign (stash proof 37 passed / 202 assertions); a6348e6 credit top-ups + parent_offer_id migration + credit page redesign (stash proof 150 passed / 2 unrelated failures); b5b3635 terms page heading + submitted-notice email no longer shows account digits (stash proof 21 passed / 123 assertions).
+- 2713cc7 staged routes/web.php whole, so it registered stores.credit.top-up and stores.debts.add before their handlers existed; fixed by 8e7dfd5 and a6348e6.
+- Pristine-HEAD run (user-run): `php artisan test tests/Feature/Stores` 550 passed / 2176 assertions / 0 failed at b5b3635. Before b5b3635, two tests failed only because restyled views were uncommitted; the committed notice email showed "ending <last four>" of the account to admins, now removed.
+- Incident: `git stash pop` aborted because docs/PRODUCTION_LOG.md changed in the working tree during the test run; a later `git stash apply` was refused because the 35 restyle files were already modified (cause unknown). `git diff --stat stash@{0} -- . ':!docs/PRODUCTION_LOG.md'` printed nothing, so the working tree matched the stash. The log was restored from the stash copy. A 6-line entry written during the test run was lost (its /tmp copy vanished) and is superseded by this entry.
+- Process: exclude the log from proof stashes (`git stash push --include-untracked -- . ':!docs/PRODUCTION_LOG.md'`).
+- Not verified: browser (reopen card for coordinator and admin, short-reason error, remittance block message, assistant sees no card, phone width; debt Add amount dialog; credit top-up button); the reopen history line is undecided; push (credential issue; 4 commits ahead of origin).
+- Still uncommitted: about 33 restyle-only views, StoreCreditAdminController whitespace, scripts/deploy-server.sh, three untracked files (stray StockItemController.php.partial_20261130_143008, scripts/diag_store_cash.php, scripts/run_suite_sharded.sh), and this log.
