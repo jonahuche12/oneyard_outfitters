@@ -7753,3 +7753,9 @@ grep -rn "data-open-dialog" resources/views/stores/pool/show.blade.php | head -3
 - Process: exclude the log from proof stashes (`git stash push --include-untracked -- . ':!docs/PRODUCTION_LOG.md'`).
 - Not verified: browser (reopen card for coordinator and admin, short-reason error, remittance block message, assistant sees no card, phone width; debt Add amount dialog; credit top-up button); the reopen history line is undecided; push (credential issue; 4 commits ahead of origin).
 - Still uncommitted: about 33 restyle-only views, StoreCreditAdminController whitespace, scripts/deploy-server.sh, three untracked files (stray StockItemController.php.partial_20261130_143008, scripts/diag_store_cash.php, scripts/run_suite_sharded.sh), and this log.
+
+### 2026-12-06 — Store Day Reopen: BROWSER VERIFIED (user-reported)
+- Browser walkthrough passed (user-reported; per-step details not itemised): coordinator and admin reopen with a reason, short-reason error, day usable again and closable, remittance block, assistant sees no card, phone width.
+- Store day reopen is COMPLETE: backend, guards (remittance, store pool cycle, arbitrage cycle), Reopen card, Lagos closed-at display; tests 45 passed / 194 assertions; Stores folder 550 passed / 2176 assertions at b5b3635.
+- Open, not blocking: optional reopen history line on the store page (undecided, not built); push (credential issue; 5 commits ahead of origin).
+- Next: group and commit the ~33 uncommitted restyle views; fix StoreCreditAdminController trailing whitespace.
