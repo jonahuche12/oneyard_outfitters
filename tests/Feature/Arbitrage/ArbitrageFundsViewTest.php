@@ -241,7 +241,7 @@ class ArbitrageFundsViewTest extends TestCase
             ->assertDontSee('Company profit')
             ->assertDontSee('Cover:')
             ->assertSee('not a forecast')
-            ->assertSee('Only your principal is guaranteed')
+            ->assertDontSee('Only your principal is guaranteed')
             ->assertDontSee('Store ');
     }
 

@@ -51,7 +51,7 @@ class ArbitrageKycDepositNoticeTest extends TestCase
     public function test_with_the_gate_off_both_deposit_cards_show_and_no_notice(): void
     {
         $r = $this->actingAs($this->partner())->get(route('arbitrage.partner.show'));
-        $r->assertOk()->assertSee('Pay with Paystack')->assertDontSee('Declare a deposit')->assertDontSee('Verify your identity before depositing');
+        $r->assertOk()->assertSee('Make payment')->assertDontSee('Declare a deposit')->assertDontSee('Verify your identity before depositing');
     }
 
     public function test_with_the_gate_on_and_no_kyc_the_notice_replaces_the_deposit_cards(): void
@@ -60,7 +60,7 @@ class ArbitrageKycDepositNoticeTest extends TestCase
         $r = $this->actingAs($this->partner())->get(route('arbitrage.partner.show'));
 
         $r->assertOk()->assertSee('Verify your identity before depositing')->assertSee('Start verification')
-            ->assertDontSee('Pay with Paystack')->assertDontSee('Declare a deposit')
+            ->assertDontSee('Make payment')->assertDontSee('Declare a deposit')
             ->assertDontSee('Reinvest earnings');
     }
 
@@ -84,6 +84,6 @@ class ArbitrageKycDepositNoticeTest extends TestCase
         $this->kyc($u, 'approved');
 
         $this->actingAs($u)->get(route('arbitrage.partner.show'))
-            ->assertSee('Pay with Paystack')->assertDontSee('Declare a deposit')->assertDontSee('Verify your identity before depositing');
+            ->assertSee('Make payment')->assertDontSee('Declare a deposit')->assertDontSee('Verify your identity before depositing');
     }
 }

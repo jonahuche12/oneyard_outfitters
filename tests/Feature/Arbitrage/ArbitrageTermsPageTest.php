@@ -17,7 +17,7 @@ class ArbitrageTermsPageTest extends TestCase
             ->assertOk()
             ->assertSee('Version draft-1')
             ->assertSee('not been reviewed by a lawyer')
-            ->assertSee('No guaranteed returns');
+            ->assertSee('no guaranteed returns');
     }
 
     public function test_the_draft_notice_disappears_for_a_final_version(): void

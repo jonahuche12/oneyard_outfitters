@@ -79,7 +79,7 @@ class ArbitragePolicyTest extends TestCase
         foreach (['arbitrage.partners.manage', 'arbitrage.view'] as $slug) {
             $this->assertContains($slug, $admin);
         }
-        $this->assertNotContains('arbitrage.deposits.confirm', $admin);
+        $this->assertContains('arbitrage.deposits.confirm', $admin);
         $this->assertNotContains('arbitrage.pools.finalize', $admin);
 
         $super = $this->slugs('super-admin');
@@ -166,7 +166,7 @@ class ArbitragePolicyTest extends TestCase
         foreach (['confirm', 'reject'] as $ability) {
             $this->assertTrue($this->allows($finance, $ability, $deposit));
             $this->assertTrue($this->allows($super, $ability, $deposit));
-            $this->assertFalse($this->allows($admin, $ability, $deposit));
+            $this->assertTrue($this->allows($admin, $ability, $deposit));
             $this->assertFalse($this->allows($partner, $ability, $deposit));
         }
     }

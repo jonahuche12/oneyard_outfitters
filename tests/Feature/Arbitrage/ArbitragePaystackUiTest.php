@@ -60,7 +60,7 @@ class ArbitragePaystackUiTest extends TestCase
         $this->actingAs($this->partner())
             ->get(route('arbitrage.partner.show'))
             ->assertOk()
-            ->assertSee('Pay with Paystack')
+            ->assertSee('Make payment')
             ->assertSee(route('arbitrage.partner.paystack'), false);
     }
 
@@ -69,7 +69,7 @@ class ArbitragePaystackUiTest extends TestCase
         $this->actingAs($this->partner(['terms_version' => null, 'terms_accepted_at' => null]))
             ->get(route('arbitrage.partner.show'))
             ->assertOk()
-            ->assertDontSee('Pay with Paystack (instant)');
+            ->assertDontSee('Make payment');
     }
 
     public function test_the_partner_sees_readable_labels_and_the_failure_message(): void

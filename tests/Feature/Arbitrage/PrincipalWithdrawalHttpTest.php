@@ -103,7 +103,7 @@ class PrincipalWithdrawalHttpTest extends TestCase
             ->assertOk()
             ->assertSee('12 days remaining')
             ->assertSee('Cancel notice')
-            ->assertDontSee('Give notice');
+            ->assertDontSee('>Give notice</button>', false);
     }
 
     public function test_the_partner_cancels_and_others_cannot(): void

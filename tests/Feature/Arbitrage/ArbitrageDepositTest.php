@@ -116,13 +116,13 @@ class ArbitrageDepositTest extends TestCase
     public function test_a_new_terms_version_must_be_accepted_again(): void
     {
         $partner = $this->partner();
-        config(['arbitrage.terms_version' => 'draft-2']);
+        config(['arbitrage.terms_version' => 'draft-3']);
 
         $this->assertInvalid('terms', fn () => $this->declare($partner));
 
         $updated = (new AcceptArbitrageTerms())->execute($partner);
 
-        $this->assertSame('draft-2', $updated->terms_version);
+        $this->assertSame('draft-3', $updated->terms_version);
         $this->assertSame('pending', $this->declare($partner)->status);
     }
 
@@ -355,13 +355,13 @@ class ArbitrageDepositTest extends TestCase
     public function test_users_without_the_permission_and_inactive_finance_cannot_confirm(): void
     {
         $partner = $this->partner();
-        $admin = $this->userWithRoles('admin');
+        $admin = $this->userWithRoles('sales');
         $finance = $this->userWithRoles('finance');
         $deposit = $this->declare($partner);
 
         try {
             $this->confirm($admin, $deposit);
-            $this->fail('Admin has no confirm permission.');
+            $this->fail('Sales has no confirm permission.');
         } catch (AuthorizationException) {
             $this->assertTrue(true);
         }

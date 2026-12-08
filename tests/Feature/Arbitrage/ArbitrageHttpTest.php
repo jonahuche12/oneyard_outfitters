@@ -78,7 +78,7 @@ class ArbitrageHttpTest extends TestCase
             ->get(route('arbitrage.partner.show'))
             ->assertOk()
             ->assertSee('Arbitrage partnership')
-            ->assertSee('Pay with Paystack')
+            ->assertSee('Make payment')
             ->assertDontSee('Declare a deposit')
             ->assertSee('Reinvest earnings');
     }
