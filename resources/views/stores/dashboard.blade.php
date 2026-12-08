@@ -67,6 +67,9 @@
         ['Operating expenses', $naira($p['expenses']['operating']), 'Goods purchases '.$naira($p['expenses']['goods_purchase']).' and debt repayments '.$naira($p['expenses']['debt_repayment']).' shown separately', 'rose', 'receipt'],
         ['Stock at cost', $naira($inventory['value']), $inventory['items'].' items · '.$naira($inventory['quarantine_value']).' in quarantine', 'sky', 'box'],
     ];
+    if (! ($canViewProfit ?? false)) {
+        $tiles = array_values(array_filter($tiles, fn ($tile) => $tile[0] !== 'Gross margin'));
+    }
 
     $statusBadge = [
         'closed' => ['Closed', 'bg-emerald-50 text-emerald-700 ring-emerald-200'],
@@ -275,6 +278,7 @@
 
     {{-- Units, margin and receivables --}}
     <div class="grid gap-5 sm:gap-6 lg:grid-cols-2">
+        @if ($canViewProfit ?? false)
         <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             {!! $head('percent', 'violet', 'Sold by unit and margin') !!}
             <div class="p-3 sm:p-5">
@@ -318,6 +322,7 @@
                 @endif
             </div>
         </section>
+        @endif
 
         <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             {!! $head('clock', 'amber', 'Receivables by age') !!}
@@ -562,7 +567,9 @@
                             <dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
                                 <div><dt class="text-slate-500">Sold</dt><dd class="font-semibold tabular-nums">{{ $qty($item['quantity']) }}</dd></div>
                                 <div><dt class="text-slate-500">Avg price</dt><dd class="font-semibold tabular-nums">{{ $naira($item['average_price']) }}</dd></div>
+                                @if ($canViewProfit ?? false)
                                 <div><dt class="text-slate-500">Margin</dt><dd class="font-semibold tabular-nums">{{ $item['cost'] === null ? '—' : $naira(bcsub($item['revenue'], $item['cost'], 2)) }}</dd></div>
+                                @endif
                                 <div><dt class="text-slate-500">Available</dt><dd class="font-semibold tabular-nums">{{ $item['available'] === null ? '—' : $qty($item['available']) }}</dd></div>
                             </dl>
                         </article>

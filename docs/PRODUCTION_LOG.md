@@ -7759,3 +7759,367 @@ grep -rn "data-open-dialog" resources/views/stores/pool/show.blade.php | head -3
 - Store day reopen is COMPLETE: backend, guards (remittance, store pool cycle, arbitrage cycle), Reopen card, Lagos closed-at display; tests 45 passed / 194 assertions; Stores folder 550 passed / 2176 assertions at b5b3635.
 - Open, not blocking: optional reopen history line on the store page (undecided, not built); push (credential issue; 5 commits ahead of origin).
 - Next: group and commit the ~33 uncommitted restyle views; fix StoreCreditAdminController trailing whitespace.
+
+### 2026-12-06 — SCOPE CHANGE: Charts on Debts, Credit and Sales; Admin-Only Sales Profit — DESIGN PRESENTED
+- Requested: charts on the debts and credit pages and the sales page; profit from sales calculated and shown only to admin or super-admin; store coordinators must not see it unless they are admins.
+- Proposed: new viewProfit ability (admin or super-admin role, active user), profit data computed only when allowed (never in HTML or chart JSON otherwise); gross profit = line revenue minus cost snapshot, uncosted lines flagged; debts and credit charts from existing data, no schema change; reuse chart partial and factory.
+- Open: finance access (default no); the store dashboard already shows margin and COGS to coordinators (hide too? recommended yes); coordinator-visible cost on stock pages.
+- Paused: restyle view commit grouping; push (credential issue).
+- No code changed.
+
+### 2026-12-06 — Sales Profit Data: Margin Rounding Bug Found by Tests
+- `php artisan test StoreProfitPolicyTest SalesProfitDataTest StoreSalesProfitPageTest` (user-run): 11 passed / 3 failed / 40 assertions. StoreProfitPolicyTest 3 passed (fixture fix worked) and StoreSalesProfitPageTest 4 passed.
+- Real defect: margin percent truncated (bcdiv), so 700/1500 gave 46.6 instead of 46.7. Fixed by working to three decimals and rounding half up to one.
+- Test defects: the uncosted-lines test put one item on two lines of a sale (unique per sale and item); the item-ranking test expected a description, but the chart labels use the stock code (stock_items.name, as SalesChartData does).
+- Fix applied via script; results pending. Note: the store dashboard margin calculation also uses bcdiv and may truncate; to be checked.
+- Open: hide COGS and margin on the store dashboard from non-admins (recommended, awaiting approval); debts and credit charts; browser check. All uncommitted.
+
+### 2026-12-06 — Arbitrage Return Cap: DESIGN PRESENTED (awaiting approval)
+- Concern: live 5% rule has no cap; a partner's yearly return can exceed 180% when profit is large relative to principal.
+- Proposed: activate the revised rules with annual cap 30% (cap = principal at cycle start x 30% x elapsed days / 365), excess to company reserve, no carry-forward, future effective date, new terms version and partner notice. Fixed per-cycle payout not recommended (obligates payment in loss weeks).
+- Open: pool rate (15% vs 5%), effective date, legal review, ARBITRAGE_CYCLE_DAYS back to 6.
+- No code changed.
+
+### 2026-12-06 — Arbitrage Return Cap Step 1: config script supplied (not yet run or verified)
+- Inspection: terms gate already enforced in SubmitArbitrageDeposit, ReinvestArbitrageEarnings, InitializeArbitragePaystackDeposit, RequestPrincipalWithdrawal; ArbitragePoolRules already caps pool at principal x annual_cap x elapsed days / 365.
+- Script: rules annual_cap default 0.15 -> 0.30; terms_version draft-1 -> draft-2; "Only your principal is guaranteed" removed from arbitrage/partner/funds.blade.php; .env ARBITRAGE_RULES_EFFECTIVE_DATE=2026-12-04; ArbitrageReturnCapTest (5). Backups /tmp/*.cap1.bak.
+- Pending: run results; terms page rewrite; terms-updated email and banner; show.blade.php:64 wording; simulate with cycle days 6.
+- Reminders: ARBITRAGE_CYCLE_DAYS=1 in .env must be 6 before any real finalize; terms remain draft pending legal review; arbitrage work uncommitted.
+
+### 2026-12-06 — Arbitrage Return Cap Step 1: terms wording applied; 2 test defects diagnosed
+- Applied (user-run): terms page draft-2 wording (15% after overdue debts, 30% ceiling, 30-day principal notice), partner page line-64 wording, cap test excess 74298.08. ArbitrageReturnCapTest + ArbitrageTermsPageTest: 7 passed / 18 assertions.
+- Diagnosed: ArbitrageDepositTest used draft-2 as the "new" version (now the default); PrincipalWithdrawalHttpTest asserted absence of "Give notice", which also appears in the card header text. Both are test defects; fixes supplied (draft-3; button-markup assertion), not yet run.
+- Pending: terms-updated email, notify command, partner-page banner, on-screen 30% estimate cap, simulate with cycle days 6, browser check.
+- Reminders: ARBITRAGE_CYCLE_DAYS=1 in .env must be 6 before any real finalize; terms are a draft pending legal review; arbitrage work uncommitted.
+
+### 2026-12-06 — Arbitrage terms-updated notice: state reconciled
+- Found (user-run ls): ArbitrageTermsUpdated mailable (syntax OK), terms-updated email view and NotifyArbitrageTerms command exist from the first run (05:47); funds test already asserts the guarantee sentence is absent. Only ArbitrageTermsNoticeTest was missing; written by a separate script.
+- Results pending (notice test, funds view test, dry-run).
+- Real send held until legal review of the terms.
+
+### 2026-12-06 — Arbitrage terms: lawyer approval reported; finalizing (no code changed)
+- `php artisan test tests/Feature/Arbitrage` (user-run): 312 passed / 1108 assertions / 0 failed.
+- On-screen yearly estimate already follows rules.annual_cap (0.30); no change needed.
+- User reports a Nigerian lawyer approved the terms (no document seen). To finalize: replace bracketed placeholders with the lawyer's wording, set a non-draft ARBITRAGE_TERMS_VERSION (e.g. v1-2026-12), then notify partners (dry run first).
+- Open: ARBITRAGE_CYCLE_DAYS back to 6; browser checks; commit.
+
+### 2026-12-06 — Arbitrage terms merge APPLIED; 1 stale test
+- Terms body replaced with 21 sections (user-run). ArbitrageTermsContentTest 2 passed; ArbitrageTermsNoticeTest 4 passed. ArbitrageTermsPageTest failed only on "No guaranteed returns" (section renamed "...no guaranteed returns"); test fix supplied.
+- Brackets remain for: CAC name, ID collection, Paystack fees, principal protection, risk allocation, notice start, arbitration seat, dispute costs. Version draft-2; no partner email.
+
+### 2026-12-06 — Arbitrage Automatic Reinvestment: DESIGN PRESENTED (awaiting approval)
+- Requested: partners can choose to automatically reinvest their earnings.
+- Proposed: opt-in setting (25/50/75/100 percent, default off) on arbitrage_partners with an append-only change log; reinvestment runs at pool finalization from the just-credited share, in one transaction with the wallet debit and principal credit; failures for one partner are recorded as skipped with a reason and never block finalization; one record per pool share (unique key); effective date = finalized cycle's last business date; applies from the next finalization; skip amounts under NGN 1,000; partner email; feature flag arbitrage.auto_reinvest_enabled default off until the lawyer confirms the terms cover automatic reinvestment.
+- Open: five defaults above; whether current terms cover automatic reinvestment.
+- Unresolved from earlier: result of the dashboard profit-gate fix (StoreDashboardProfitGateTest); stock-page unit-cost decision; debts and credit charts.
+- No code changed.
+
+### 2026-12-06 — Arbitrage Automatic Reinvestment Step 1: Schema, Models, Config — IMPLEMENTED (tests pending)
+- Inspection read: FinalizeArbitragePool writes each share and its partner_profit wallet entry in one transaction (reinvestment will hook in after the credit); staff_wallet_entries.arbitrage_pool_share_id is already used by the credit, so arbitrage_auto_reinvestments carries its own unique link to the share; ReinvestArbitrageEarnings locks user then partner while finalization locks partners first, so step 3 must lock the partners' user rows in id order first to avoid a deadlock.
+- Defaults applied: percentages 25/50/75/100 (0 = off, default); skip under NGN 1,000 and leave in wallet; effective date = finalized cycle's last business date; applies from the next finalization; feature flag arbitrage.auto_reinvest_enabled default off (env ARBITRAGE_AUTO_REINVEST_ENABLED) until the lawyer confirms the terms cover it.
+- Added migration 2026_12_06_130000 (arbitrage_partners.auto_reinvest_percent; arbitrage_reinvest_settings append-only log; arbitrage_auto_reinvestments with unique share, wallet and principal links), ArbitrageReinvestSetting and ArbitrageAutoReinvestment (append-only), ArbitragePartner field and AUTO_REINVEST_PERCENTS, config flag, ArbitrageAutoReinvestSchemaTest (5). Results pending.
+- Not built: settings action, finalization hook, email, partner-page toggle, wallet display. Nothing reads the new setting, so the pool and manual reinvestment are unchanged.
+- Unresolved from earlier: result of StoreDashboardProfitGateTest (coordinator dashboard may error until the view fix is confirmed); stock-page unit-cost decision; debts and credit charts. Uncommitted; push blocked by the credential issue.
+
+### 2026-12-06 — Arbitrage Automatic Reinvestment Step 3: Hook VERIFIED with the Flag Off
+- `php artisan test tests/Feature/Arbitrage` (user-run): 329 passed / 1160 assertions / 0 failed (319 existing + 5 schema + 10 settings tests). The finalization hook is therefore inert with arbitrage.auto_reinvest_enabled off.
+- Not yet verified: the flag-on behaviour (reinvestment, skips, savepoint failure isolation, effective date). AutoReinvestFinalizeTest to be written once the profit resolver shape in FinalizeArbitragePoolTest is seen (paste of lines 95-140 and the resolver code requested).
+- Not built: notification email, partner-page toggle, wallet display. Flag off by default. Unresolved from earlier: StoreDashboardProfitGateTest result, stock-page unit-cost decision, debts and credit charts. Uncommitted; push blocked by the credential issue.
+
+### 2026-12-06 — Arbitrage Automatic Reinvestment: Withdrawal Fixtures Read
+- StaffWithdrawal fillable fields, casts, cents/openCents and the staff_withdrawals schema read (requires a payout_account_id row in staff_payout_accounts plus snapshot fields bank_name, account_name, account_last_four, requested_at).
+- Plan for the real no_balance test: wallet ledger 10,000 from an earlier cycle, an open withdrawal of 15,000 written directly, finalization credits 10,000 more, available becomes 5,000 which is below the 10,000 reinvestment, so the record is skipped with no_balance and the credit stays in the wallet.
+- Waiting on the staff_payout_accounts schema so the test fixture does not guess required columns.
+- Next after that: partner notification email (reinvested or kept in the wallet with the reason), partner-page toggle, wallet display, browser check. Flag stays off until the lawyer confirms the terms.
+- Unresolved from earlier: StoreDashboardProfitGateTest result, stock-page unit-cost decision, debts and credit charts. Uncommitted; push blocked by the credential issue.
+
+### 2026-12-06 — Arbitrage Automatic Reinvestment: Real no_balance Tests Written (results pending)
+- Replaced the placeholder with real tests using a payout account and an open withdrawal written directly: open 15,000 against a 20,000 ledger leaves 5,000 available, below the 10,000 reinvestment, so the record is skipped with no_balance, nothing moves and the withdrawal is untouched; open 5,000 and open 10,000 (exactly the available balance) both reinvest. Fixture fields from the staff_payout_accounts and staff_withdrawals schemas (bank_code, account_number, last_four, usable_from; snapshot bank_name, account_name, account_last_four, requested_at). Results pending; full Arbitrage folder expected 331 passed.
+- Still not covered: failure isolation (savepoint, SKIP_ERROR), verified by reading only.
+- Next: partner email (ArbitrageAutoReinvested, needs ArbitragePoolShareCredited mailable and view for the layout), partner-page toggle, wallet display, browser check. Flag stays off until the lawyer confirms the terms.
+- Unresolved from earlier: StoreDashboardProfitGateTest result, stock-page unit-cost decision, debts and credit charts. Uncommitted; push blocked by the credential issue.
+
+### 2026-12-06 — Arbitrage Automatic Reinvestment: no_balance Tests VERIFIED; Partner Email IMPLEMENTED (tests pending)
+- `php artisan test tests/Feature/Arbitrage` (user-run): 342 passed / 1211 assertions / 0 failed, including the real no_balance tests (open 15,000 skips with no_balance; open 5,000 and exactly 10,000 reinvest).
+- Added ArbitrageAutoReinvested mailable and emails/arbitrage/auto-reinvested view (modelled on pool-share-credited): says how much was reinvested and that it counts from the next cycle under the principal notice rule, or that the money stayed in the wallet and why in plain words (below minimum, terms outdated, profile inactive, reserved for a withdrawal, technical problem); no return promises. ArbitrageNotifier::autoReinvested queues one notice per record after commit to active partners with an email, via SendArbitrageMail; a notice failure is logged and never undoes finalization. Hooked after the pool notice in FinalizeArbitragePool.
+- Tests pending (queue-fake style from ArbitrageNotificationTest requested). Failure isolation (SKIP_ERROR) still verified by reading only.
+- Not built: partner-page toggle, wallet display, browser check. Flag arbitrage.auto_reinvest_enabled stays off until the lawyer confirms the terms cover automatic reinvestment.
+- Unresolved from earlier: StoreDashboardProfitGateTest result, stock-page unit-cost decision, debts and credit charts. Uncommitted; push blocked by the credential issue.
+
+### 2026-12-06 — Arbitrage: Auto-Reinvest Toggle Diagnosis; KYC Before Deposit — DESIGN PRESENTED
+- Toggle missing because the partner-page UI was never built and the flag is off by default. Settings action and hook exist. No code changed.
+- KYC (BVN, NIN, ID, selfie, source of funds, next of kin) required before any deposit: encrypted values with hashes, manual review, new permission arbitrage.kyc.review, no self-review, view logging, gate in deposit actions.
+- Awaiting: verification method, existing-partner policy, manager-recorded deposits, required items, legal confirmation.
+
+### 2026-12-06 — Arbitrage: Auto-Reinvest Toggle Diagnosis; KYC Before Deposit — DESIGN PRESENTED
+- Toggle missing because the partner-page UI was never built and the flag is off by default. Settings action and hook exist. No code changed.
+- KYC (BVN, NIN, ID, selfie, source of funds, next of kin) required before any deposit: encrypted values with hashes, manual review, new permission arbitrage.kyc.review, no self-review, view logging, gate in deposit actions.
+- Awaiting: verification method, existing-partner policy, manager-recorded deposits, required items, legal confirmation.
+
+
+### 2026-12-07 — Arbitrage: KYC Step 1 Files Written; Auto-Reinvest Minimum Removal — DESIGN PRESENTED
+- KYC Step 1 script ran (user-run): migration, two models, schema test and config block written; config backup config/arbitrage.php.kyc1.bak. Migration and tests not yet run.
+- Toggle card confirmed present (resources/views/arbitrage/partner/auto-reinvest.blade.php).
+- Requested: automatic reinvestment must not skip amounts under NGN 1,000. Manual minimum unchanged. Amounts rounding to 0.00 still skipped. Side effect flagged: principal withdrawal minimum NGN 1,000 can strand small principal; decision pending. No code changed.
+
+### 2026-12-07 — Arbitrage: KYC Migration Fix; Auto-Reinvest Minimum Removed — IMPLEMENTED (not yet verified)
+- KYC schema test (user-run): 9 passed / 16 assertions (SQLite). MySQL migrate failed: 1067 invalid default for submitted_at (implicit CURRENT_TIMESTAMP on first NOT NULL timestamp). Fix: dateTime for consented_at, submitted_at, reviewed_at, viewed_at. Re-run pending.
+- Auto-reinvest: minimum removed from the automatic path only (FinalizeArbitragePool); manual minimum 1,000 unchanged; amounts rounding to 0.00 still skipped. Principal withdrawal minimum decision pending (recommend waiving it for a full-principal withdrawal).
+
+### 2026-12-07 — Arbitrage: KYC Migration VERIFIED (MySQL); Auto-Reinvest Minimum Removed — IMPLEMENTED
+- KYC migration fixed (dateTime for four timestamps) and ran on MySQL in 14s; unique keys confirmed; ArbitrageKycSchemaTest 9 passed / 16 assertions (user-run).
+- FinalizeArbitragePool: automatic reinvestment now skips only when the amount rounds below 0.01 (reason code below_minimum reused). Manual minimum unchanged.
+- AutoReinvestFinalizeTest: 12 passed, 1 failed on a wrong constant (STATUS_REINVESTED does not exist); fix supplied, result pending.
+- Open: principal withdrawal minimum decision; KYC Step 2 (permission, policy); ARBITRAGE_CYCLE_DAYS=1 to be set back to 6.
+
+### 2026-12-07 — Arbitrage: Auto-Reinvest Minimum Removed and KYC Step 1 — VERIFIED (test level)
+- `php artisan test tests/Feature/Arbitrage` (user-run): 364 passed / 1263 assertions / 0 failed, including ArbitrageKycSchemaTest (9) and AutoReinvestFinalizeTest "a small amount is still reinvested" (STATUS_DONE).
+- Automatic reinvestment skips only amounts rounding below 0.01 (reason below_minimum reused); manual minimum 1,000 unchanged.
+- KYC tables migrated on MySQL (unique keys kyc_bvn_approved_unique, kyc_nin_approved_unique, user_id+revision confirmed).
+- Open: mail line 47 missing full stop (fix supplied); principal withdrawal minimum decision; KYC Step 2; ARBITRAGE_CYCLE_DAYS back to 6; all arbitrage work uncommitted; .bak files to delete.
+
+### 2026-12-07 — Arbitrage KYC Step 2: Permission and Policy — IMPLEMENTED (not yet verified)
+- Decisions (user): principal withdrawal rules unchanged (no waiver); admin, finance and super-admin all hold KYC review rights.
+- Added permission arbitrage.kyc.review (RbacSeeder definition; granted to admin and finance blocks; super-admin automatic), RbacTest list entry, ArbitrageKycSubmissionPolicy (submitOwn, view masked, viewSensitive, approve/reject/review pending-only, never own record), ArbitrageKycPolicyTest (8). Written by anchor-checked script; backups *.kyc2.bak. Results pending.
+- Not built: submit/review actions, deposit gate, screens, emails. Gate flag arbitrage.kyc.required_for_deposits stays off.
+- Deploy: run RbacSeeder on every environment.
+
+### 2026-12-07 — Arbitrage KYC Step 2: Permission and Policy — VERIFIED (test level)
+- `php artisan test tests/Feature/RbacTest.php tests/Feature/Arbitrage/ArbitrageKycPolicyTest.php` (user-run): 23 passed / 194 assertions. RbacSeeder re-run on dev.
+- arbitrage.kyc.review held by admin, finance and super-admin; policy auto-discovered; no review of own record; pending only.
+- Principal withdrawal rules unchanged (user decision).
+- Next: Step 3 SubmitArbitrageKyc (design presented; awaiting SubmitArbitrageDeposit, config/banks.php and AcceptArbitrageTerms output). Gate flag still off. Uncommitted; ARBITRAGE_CYCLE_DAYS=1 still to revert.
+
+### 2026-12-07 — Arbitrage KYC Step 3: SubmitArbitrageKyc — VERIFIED (test level)
+- `php artisan test tests/Feature/Arbitrage/ArbitrageKycSubmitTest.php` (user-run): 12 passed / 67 assertions.
+- Not covered: concurrent submissions (user-row lock and user_id+revision unique key only); the 5 MB limit.
+- Next: Step 4 (ApproveArbitrageKyc, RejectArbitrageKyc, RecordArbitrageKycView), design presented, awaiting CONTINUE and the view-before-approve decision. No routes, screens, emails or deposit gate yet; gate flag off. Uncommitted.
+
+### 2026-12-07 — Arbitrage KYC Step 4: Review Actions — IMPLEMENTED (not yet verified)
+- Added RecordArbitrageKycView (logs first, then returns data), ApproveArbitrageKyc (locked row, policy, reviewer must have logged identity_numbers and id_document views, duplicate approved BVN/NIN refused generically, unique-key violation mapped to the same error), RejectArbitrageKyc (reason 10-500), ArbitrageKycReviewTest (11). Results pending.
+- Not built: controllers/routes/screens, emails, deposit gate (flag off).
+
+### 2026-12-07 — Arbitrage KYC Step 4 VERIFIED (folder level); Step 5 Deposit Gate — IMPLEMENTED (not yet verified)
+- `php artisan test tests/Feature/Arbitrage` (user-run, tail only): 395 passed / 1390 assertions = 364 + policy 8 + submit 12 + review 11. Review test file's own line not seen.
+- Step 5: ArbitrageKycGate (flag arbitrage.kyc.required_for_deposits, approved status only) called in SubmitArbitrageDeposit inside the locked transaction; covers manager-recorded deposits. ArbitrageKycGateTest (5). Results pending.
+- Not gated yet: InitializeArbitragePaystackDeposit (file not seen). Keep the flag off until the Paystack path, form and review queue exist.
+
+### 2026-12-07 — Arbitrage KYC Step 5b: Paystack Gate — VERIFIED (folder level)
+- `php artisan test tests/Feature/Arbitrage` (user-run): 404 passed / 1405 assertions = 400 + ArbitrageKycPaystackGateTest 4. Both deposit paths gated when arbitrage.kyc.required_for_deposits is on.
+- Step 6 design presented (partner form with no-echo of sensitive fields, review queue, reveal-via-logged-POST, authorized document streaming, no-store headers). Awaiting route/controller/view conventions. No code changed. Flag stays off; uncommitted.
+
+### 2026-12-07 — Arbitrage KYC Step 6a: Partner Form and Status Card — IMPLEMENTED (not yet verified)
+- Added ArbitrageKycController (create/store, no-store header, errors redirect with input excluding BVN, NIN, account number and files), routes arbitrage.partner.kyc.create/store (throttle 6/min), form view, status card included on the partner page (shown even with the gate off), ArbitrageKycPartnerHttpTest (7). Results pending. Consent text is a marked draft placeholder.
+- Not built: review queue, reveal/document routes, emails, reviewer sidebar entry. Gate flag stays off.
+
+### 2026-12-07 — Arbitrage KYC Step 6b: Review Queue — IMPLEMENTED (not yet verified)
+- Added ArbitrageKycReviewController (queue, masked detail, logged reveal POSTs for identity numbers and payout account, logged streaming of ID/selfie, approve, reject), routes arbitrage.kyc.* (reveal/file throttled 30/min), two views, sidebar "KYC Reviews" (viewAny), ArbitrageKycReviewHttpTest (10). All sensitive responses send no-store; nothing sensitive goes into session/flash. Results pending.
+- Not built: emails, deposit-card notice, browser verification. Gate flag stays off; consent wording still draft.
+
+### 2026-12-07 — Arbitrage KYC Step 6b: Review Queue — VERIFIED (folder level)
+- `php artisan test tests/Feature/Arbitrage` (user-run): 421 passed / 1495 assertions = 411 + ArbitrageKycReviewHttpTest 10.
+- Step 7 (submitted/approved/rejected emails, queued after commit, no sensitive data) designed; awaiting notifier, mailable, job and test conventions. Browser verification not done; flag off; consent wording draft; uncommitted.
+
+### 2026-12-07 — Arbitrage KYC Step 7: Emails — IMPLEMENTED (not yet verified)
+- Added ArbitrageKycSubmitted (active reviewers except the submitter; account name only) and ArbitrageKycReviewed (partner; approved or rejected with escaped reason), two views, ArbitrageNotifier::kycSubmitted/kycReviewed, DB::afterCommit hooks in Submit/Approve/Reject actions, ArbitrageKycNotificationTest (6). No identity data in any email. Results pending.
+- Remaining: deposit-card KYC notice, browser verification, lawyer-approved consent, flag stays off.
+
+### 2026-12-07 — Arbitrage KYC Step 7: Emails — NOT CONFIRMED
+- `php artisan test tests/Feature/Arbitrage` (user-run): 421 passed / 1495 assertions, unchanged from Step 6b; Step 7 would add 6 tests (expected 427). Script application unconfirmed; awaiting ls/grep/test output.
+- Deposit-card KYC notice, browser verification, lawyer-approved consent, flag off, ARBITRAGE_CYCLE_DAYS back to 6, .bak cleanup, commit: all still open.
+
+### 2026-12-07 — Arbitrage KYC Step 7: Emails — STILL NOT APPLIED
+- Second check (user-run) identical to the first: no Step 7 files or hooks exist; folder total remains 421 / 1495. Awaiting either the script's first output line or the anchor-count diagnostics.
+
+### 2026-12-07 — Arbitrage KYC Step 7: Emails — SCRIPT REISSUED (not yet verified)
+- Cause of the earlier silent abort: ArbitrageKycReject's `return $row->fresh();` sits one indent level shallower than Approve's, so the fixed-indent anchor failed. New script uses regex anchors, reports the failing check, and passes the button label as a variable.
+- Adds ArbitrageKycSubmitted, ArbitrageKycReviewed, two views, notifier methods, afterCommit hooks, ArbitrageKycNotificationTest (6). Expected folder total 427. Results pending.
+
+### 2026-12-07 — Arbitrage KYC: Deposit-Card Notice — AWAITING VIEW LINES
+- Landmarks found in partner/show.blade.php: terms prompt at 124, Paystack form 166, deposit form 201. Awaiting lines 120-128, 150-170, 195-260 to wrap both cards safely. No code changed.
+
+### 2026-12-07 — Arbitrage KYC: Deposit-Card Notice — IMPLEMENTED (not yet verified)
+- partner/show.blade.php: when the gate is on and KYC is not approved, a notice (start / waiting / rejected with reason) replaces the Paystack and Declare-deposit sections (each wrapped as a whole section in @unless); Reinvest stays. Controller passes kycBlocked. ArbitrageKycDepositNoticeTest (4). Backups *.kyc8.bak. Results pending; expected folder total 431.
+- Open: browser verification, lawyer-approved consent, flag off, ARBITRAGE_CYCLE_DAYS back to 6, .bak cleanup, commit.
+
+### 2026-12-07 — Arbitrage KYC: Reinvest Gate — VERIFIED except one stale test
+- phpunit.xml pins ARBITRAGE_KYC_REQUIRED=false. `php artisan test tests/Feature/Arbitrage` (user-run): 435 passed / 1 failed / 1552 assertions. The failure was ArbitrageKycDepositNoticeTest still expecting "Reinvest earnings" while KYC blocks; the card is now hidden by design. Fix supplied (expect 436).
+- Open: wallet reinvest form still visible; skip_reason column check; finalization kyc_required skip untested; browser check; lawyer consent; ARBITRAGE_CYCLE_DAYS back to 6; .bak cleanup; commit.
+
+### 2026-12-07 — Scope Change: Stepped KYC Form and Staff Notification Bell — DESIGN PRESENTED (awaiting CONTINUE)
+- Requested: (1) KYC form split into steps with JavaScript progress tracking; (2) a notification bell with linked reminders: open the day (not Sunday), close the day (open and past 5pm), remit funds (closed, nothing remitted) for coordinators; confirm remittances for admin, super-admin and finance; stock due for audit for audit-permission holders.
+- Layout note: requested for the public layout; the staff shell is layouts.app, so the bell is proposed there (to confirm).
+- Proposed: single-form wizard (6 steps, no server drafts, no sensitive data in browser storage, jump to failing step); computed (not stored) reminders via NotificationFeed, JSON endpoint, lazy load, audit count cached ~5 min and counts only (blind count preserved). No schema or permission changes.
+- Defaults pending: assistants get open/close reminders, 17:00 Lagos reminder time in config, remit reminder for coordinators only.
+- Status: DESIGN ONLY. No code changed. Last KYC test fix (deposit-notice test expecting the hidden Reinvest card) still unconfirmed.
+
+### 2026-12-07 — Arbitrage KYC: Save Progress on Next — DESIGN REVISED (awaiting CONTINUE)
+- Requested: save entered data when Next is clicked, in session rather than the database.
+- Finding: sessions use the database driver, so a session draft is stored in the sessions table. Sensitive fields and files stay out.
+- Proposed: encrypted session draft of non-sensitive fields only (name, date of birth, phone, address, source of funds, next of kin, bank, account name), saved through a whitelisted POST route, 2-hour expiry, cleared on submit, logout and "Start over". BVN, NIN, account number, ID document, selfie and consent are never saved. The script now makes one call, to the draft route; the static test is updated to enforce that.
+- Decisions pending: confirm non-sensitive only (recommended), expiry length. Wizard script status (scripts/kyc_wizard.py run or not) unconfirmed.
+- Status: DESIGN ONLY. No code changed.
+
+### 2026-12-07 — Arbitrage KYC: Payout Account Removed; Draft Excludes Sensitive Fields — CHANGE CONTROL (awaiting files)
+- Decisions (user): KYC no longer collects a payout account (the wallet withdrawal flow already does); saved progress must not include BVN, NIN or account number.
+- Plan: wizard becomes 5 steps; progress drafts hold only non-sensitive fields; SubmitArbitrageKyc stops requiring or storing payout_*, and the payout-name-matches-legal-name check is dropped; review screen and any payout reveal removed; payout columns made nullable by a migration (not dropped); tests updated.
+- Noted: the name-match safeguard is lost; a later optional check could compare a partner's saved payout account name with their KYC legal name.
+- Status: DESIGN ONLY. No code changed. Wizard script status unconfirmed.
+
+### 2026-12-07 — Arbitrage KYC: Payout Account Removed (Unit 1 of 3: submit side, form, wizard) — SCRIPT SUPPLIED (not yet run or verified)
+- Wizard confirmed applied (6 step panels found). scripts/kyc_remove_payout.py: new migration making the four payout_* columns on arbitrage_kyc_submissions nullable (nothing dropped); SubmitArbitrageKyc no longer validates or stores payout fields and the payout-name-matches-legal-name check is removed; controller drops the banks list; form and wizard go to 5 steps (consent is step 5); ArbitrageKycWizardRenderTest updated (+1 test).
+- Not done: Unit 2 review side (payout lines, payout_account reveal, other KYC tests that assert payout behaviour); Unit 3 saved progress (non-sensitive fields only).
+- Expected failures in other KYC tests until Unit 2. Results pending.
+
+### 2026-12-07 — Arbitrage KYC: Payout Account Removed (Unit 1 results and Unit 2 script) — SCRIPT SUPPLIED (not yet run or verified)
+- Unit 1 ran (user-run): migration 2026_12_07_200000 DONE (payout_* columns nullable); filtered KYC run 5 failed / 82 passed / 308 assertions. Visible failures were all payout assertions (PartnerHttp never-flash list; Submit: payout_last_four, payout_bank_code and payout name tests). Fifth failure not seen (output tail cut).
+- Unit 2 script scripts/kyc_remove_payout_review.py: RecordArbitrageKycView loses payout_account; review controller loses bankName; reveal route allows identity_numbers only; review view loses bank, account name and the payout block; three known tests updated; new ArbitrageKycPayoutRemovedTest (3 static tests).
+- Not yet fixed: ArbitrageKycReviewTest line 73 (calls the removed payout_account reveal); other fixtures still pass payout keys to direct creates (harmless, columns kept).
+- Next: Unit 3, saved progress for non-sensitive fields only.
+
+### 2026-12-07 — Arbitrage KYC: Payout Account Removed (Unit 2 results) — VERIFIED at KYC level except two stale assertions (fix supplied)
+- Unit 2 script applied; ArbitrageKycReviewTest now 11 passed / 28 assertions after swapping its payout reveal for an id_document view. ArbitrageKycPayoutRemovedTest (3 static tests) had no failures in the filtered run (inferred from the failure list).
+- Two stale assertions found, not application bugs: ReviewHttpTest expected 2 logged views including the refused payout reveal (now 1: a 404 logs nothing); PartnerHttpTest expected the bank list on the form (now asserts it is absent).
+- Fix script scripts/kyc_fix_http_tests.py; full Arbitrage folder result pending.
+- Next: Unit 3, saved progress for non-sensitive fields only.
+
+
+### 2026-12-08 — Arbitrage KYC Unit 3 (Saved Progress) Applied; Bell Reads Received
+- scripts/kyc_save_progress.py applied (user-run): lint clean, 4 draft routes registered, build and view cache clean. Arbitrage folder 452 passed / 1 failed / 1615 assertions; failing test ArbitrageKycWizardRenderTest "wizard scr…" (name cut off), cause not yet read.
+- Bell: topbar header at layouts.app line 176; StoreBusinessDay, StoreCashMetrics::remittanceStatus, StockAuditDue::forStore available; routes store-remittances.index, my-store.audits, stock-audits.index, my-store. Awaiting topbar lines, remittanceStatus shape, User store relation and the daily-cash columns. No bell code written.
+
+### 2026-12-08 — KYC Wizard Test: Stale Assertion Fix; Bell Anchors Confirmed
+- XMLHttpRequest hit is only the X-Requested-With header on the jQuery call (line 127); test forbidden list changed to 'new XMLHttpRequest'. Expected wizard test 8 passed, folder 453.
+- Bell anchors: topbar right div (flex items-center gap-3), StoreStaff.role/ends_at, remittance store_daily_cash_record_id. Awaiting StoreCashMetrics constructor and policy lines. No bell code written.
+
+### 2026-12-08 — Notification Bell — APPLIED; endpoint/layout VERIFIED, rules untested
+- `php artisan test tests/Feature/NotificationFeedTest.php` (user-run): 4 passed / 8 assertions. Route notifications.feed registered; build and view cache clean.
+- Not verified: reminder rules (open/close/remit/confirm/audit/KYC), StockAuditDue 'due' key assumption, browser behaviour. Rule tests pending fixtures. Uncommitted; .bell.bak files to delete.
+
+### 2026-12-08 — Notification Bell: Rule Tests Written (not yet run)
+- NotificationFeedRulesTest (8): open day (weekday, Sunday, opened), close at 17:00 and earlier unclosed day, remit for coordinator not assistant and cleared by a pending remittance, confirm for finance, empty for no-store users, ended assignment. Fixed Lagos time via Carbon::setTestNow. Audit and KYC items untested.
+
+### 2026-12-07 — Notification Bell: UI Review and Fixes — SCRIPT SUPPLIED (not yet run or verified)
+- Bell feed fixes verified earlier (user-run): rules test 13 + feed test 4 = 17 passed (final totals line cut off, count inferred).
+- UI reviewed (partial, bell JS, controller). Problems: on phones the panel (100vw - 24px wide, anchored to the bell's right edge) very likely overflows the left edge (avatar sits to its right; avatar size not seen); a failed feed request left a blank panel. Gaps: no periodic refresh, role="menu" without menu behaviour, no focus return on Escape, no guard against overlapping requests.
+- scripts/bell_ui.py: panel pinned to the sticky header on small screens (inset-x-3) and 22rem under the bell from sm up; labelled region with aria-controls; error line on failure; 5-minute refresh that pauses while the tab is hidden and refreshes on return; badge label includes the count; Escape returns focus to the bell; one in-flight request at a time. NotificationBellMarkupTest (6 static tests, including no HTML injection of server text and no browser storage). Results pending; browser check pending (phone width, failure state, real reminders).
+- Still open: remit reminder uses "no remittance on the latest closed day" instead of the dashboard's owed amount (needs StoreCashMetrics::remittanceStatus()); KYC reviewer's-own-submission exclusion has no test; browser checks for KYC wizard and saved progress; many modified files uncommitted; push blocked by the credential issue.
+
+### 2026-12-07 — Notification Bell: Remit Alignment VERIFIED; Lead and Debt Items — SCRIPT SUPPLIED (not yet run or verified)
+- Verified (user-run): scripts/bell_remit_alignment.py applied; `php artisan test tests/Feature/NotificationFeedRulesTest.php tests/Feature/NotificationFeedTest.php` 20 passed / 36 assertions. The coordinator's remit reminder now follows StoreCashMetrics::remittanceStatus() (still_to_submit above zero, with the amount and close date).
+- Inspected (user-run): routes (arbitrage.partner.show, arbitrage.partners.index, earnings.withdrawals.index, leads.index, store-credit.manage.index, stores.debts.index), status constants, store_credit_offers / store_debts / leads schemas, StoreDebt::outstandingAmount (includes additions and payments), seeder permissions.
+- scripts/bell_due_items.py: new-leads item (status new; roles admin, super-admin, sales and leads.view) and debts-due items (open debts with a due date within 3 days or overdue and a balance; admins all active stores, capped at 5 plus a "more" line; coordinators their own store; window config('stores.due_soon_days', 3)); NotificationFeedDueItemsTest (10 tests). Results pending (expect 30).
+- Next (script 2): partner terms and KYC prompts, admin unapproved-KYC count, withdrawals waiting, credits due. Needs fixtures: partner/KYC test helpers, staff_withdrawals and store_credit_repayments columns, StoreCreditOffer helpers, role slugs.
+- Still open: bell_ui.py result unreported; KYC reviewer's-own-submission exclusion untested; browser checks (bell, KYC wizard, saved progress); many modified files uncommitted; push blocked by the credential issue.
+
+### 2026-12-07 — Notification Bell: Partner and Credit Items — 50 of 51 passed (fixture fix supplied); Withdrawal Item — SCRIPT SUPPLIED (not yet run or verified)
+- Reported (user-run): scripts/bell_partner_credit.py applied; five feed and markup test files: 50 passed / 1 failed / 113 assertions (bell markup tests passed, so bell_ui.py's tests pass). The one failure is a test fixture: the repayment insert omitted paid_at, which has a default in MySQL but not in the SQLite test database. No application bug.
+- Inspected (user-run): staff_payout_accounts schema; WithdrawalManagementTest fixtures (a withdrawal needs a payout account row); StaffWithdrawal helpers.
+- scripts/bell_withdrawals.py: fixes the repayment fixture; adds withdrawals-waiting for holders of earnings.withdrawals.manage (requested = to approve, approved = to pay; own withdrawals excluded; links earnings.withdrawals.index); NotificationFeedWithdrawalTest (6 tests). Expect 57 passed across the feed and markup test files. Results pending.
+- Bell feed items now built (pending tests above): open day, close day, remit funds (owed amount), confirm remittances, stock audits due, KYC waiting for review, new leads, debts due, credits due, partner terms, partner KYC, partners without approved KYC, withdrawals waiting.
+- Still open: KYC reviewer's-own-submission exclusion untested; browser checks (bell at phone width and failure state, KYC wizard, saved progress); many modified files uncommitted; push blocked by the credential issue.
+
+### 2026-12-07 — KYC Approve Button Fix and Deposit Bell Item — SCRIPT SUPPLIED (not yet verified)
+- Cause: the ID document opens in a new tab so the review page never reloaded; seenId stayed false and Approve stayed disabled. Server rule unchanged (both views required).
+- Added resources/js/arbitrage/kyc-review.js (imported in app.js), data hooks on show.blade.php; admin granted arbitrage.deposits.confirm (user chose option B). Backups *.kycjs.bak.
+- Pending: build, browser check, RbacTest, bell deposit item (feed lines 17-72 requested).
+
+### 2026-12-07 — KYC Approve Enabling and Deposit Bell Item — SCRIPT 1 PARTIAL; SCRIPT 2 SUPPLIED (not verified)
+- Script 1 aborted at the app.js step (my regex bug); view hooks and kyc-review.js were written, app.js import and seeder were not.
+- Script 2: imports kyc-review.js, grants arbitrage.deposits.confirm to admin (option B), adds NotificationFeed::depositItems (pending, excludes own/submitted, links arbitrage.deposits.index). Backups *.kycjs2.bak, *.deposit.bak.
+- Pending: results, deposit feed tests (need arbitrage_deposits columns), static KYC hook test, browser check.
+
+### 2026-12-07 — KYC Form: Upload Preview, Sample Placeholders, Relationship Select — SCRIPT SUPPLIED (not yet verified)
+- Added partials/upload.blade.php (inline SVG sample, checklist, local preview, size/type error, choose-different), resources/js/arbitrage/kyc-preview.js (object URLs revoked, nothing stored), config arbitrage.kyc.relationships (14 options), server rule Rule::in, relationship select in step 4. Tests posting 'Sibling' through the action changed to 'Brother'. ArbitrageKycUploadPreviewTest (2 static). Backups *.kycup.bak.
+- Pending: run results, wizard render test compatibility, browser check, own sample images (optional).
+
+### 2026-12-07 — Partner page redesign: REJECTED by user (former design preferred)
+- Unit 1 layout (max-w-5xl, two-column cards, collapsed note) not accepted. Restore from show.blade.php.layout1.bak if it was applied. Unit 2 cancelled. No change to strings, routes or gates.
+
+### 2026-12-08 — Arbitrage Public Interest Form and Prospect Conversion — DESIGN PRESENTED (awaiting CONTINUE)
+- Requested: public arbitrage marketing page on layouts.public with an interest form (full legal name, email, WhatsApp); super-admin gets a feed item; super-admin-only Convert (creates the account through the normal staff process with the arbitrage-partner role) or Reject; no duplicate email, WhatsApp or full name.
+- Proposed: arbitrage_prospects with normalized unique keys checked against users and all prospects (rejected included); generic duplicate error; permission arbitrage.prospects.manage for super-admin only; transactional convert with a locked row and re-check; reason on reject; throttle and honeypot.
+- Risks: duplicate full names can block genuine people; public marketing of an investment scheme needs lawyer-approved copy with no return figures.
+- Earlier today: notification feed remittance item confirmed working (all three reviewer roles hold the permission; own submissions are excluded); ARBITRAGE_AUTO_REINVEST_ENABLED=true set in .env, config cleared.
+- Status: DESIGN ONLY. No code changed.
+
+### 2026-12-08 — Arbitrage Prospects Step 1: Schema, Model — VERIFIED (test level)
+- Migration 2026_12_08_100000 ran on dev MySQL (5s). `php artisan test tests/Feature/Arbitrage/ArbitrageProspectSchemaTest.php` (user-run): 5 passed / 6 assertions. Name is not unique by user decision; email and WhatsApp keys are unique.
+- First attempt failed because the script was pasted into bash; it was saved with a quoted heredoc instead and wrote all three files.
+- Next: Step 2, SubmitArbitrageInterest with duplicate checks against users and prospects (awaiting evidence output).
+
+### 2026-12-08 — Arbitrage Prospects Step 2: SubmitArbitrageInterest — SCRIPT SUPPLIED (not yet run or verified)
+- Added SubmitArbitrageInterest (name trimmed and whitespace-collapsed, not unique; email lowercased; WhatsApp normalized with WhatsAppNumber to digits, 8-15 digits; duplicates checked against users [email, phone with and without +] and all prospects including rejected; one generic duplicate message; unique-key race mapped to the same error). taken() is reusable for Convert (Step 5). SubmitArbitrageInterestTest (8). Results pending.
+- Schema read: users.phone varchar(20) E.164; users.email unique.
+- Next: Step 3, public page on layouts.public, form, route with throttle and honeypot.
+
+### 2026-12-08 — Arbitrage Prospects Step 2 VERIFIED; Step 3a: Public Submit Endpoint — SCRIPT SUPPLIED (not yet run or verified)
+- Step 2 (user-run): SubmitArbitrageInterestTest 8 passed / 24 assertions.
+- Step 3a: PublicArbitrageInterestController::store, route POST /arbitrage/interest (arbitrage.interest.store, throttle 5/min), honeypot field `website` (filled = fake success, nothing stored), PublicArbitrageInterestHttpTest (5). routes/web.php backup /tmp/web.php.prospect3a.bak. Results pending.
+- Not built: the public page and form script (3b), permission, convert/reject, feed item.
+
+### 2026-12-08 — Arbitrage Prospects Steps 2 and 3a VERIFIED; Step 3b: Public Page and Form — SCRIPT SUPPLIED (not yet run or verified)
+- `php artisan test` SubmitArbitrageInterestTest + PublicArbitrageInterestHttpTest (user-run): 13 passed / 45 assertions after the single-validator fix (all field errors now return together).
+- Step 3b: route GET /arbitrage (arbitrage.interest), view arbitrage-interest.blade.php on layouts.public, resources/js/arbitrage-interest.js (jQuery $.ajax, shows per-field errors, 429 and failure messages) imported in app.js, honeypot field `website`, PublicArbitrageInterestPageTest (3). Backups /tmp/web.php.prospect3b.bak, /tmp/app.js.prospect3b.bak. Results pending.
+- Copy is DRAFT with no return figures or guarantee wording; lawyer approval required before the page is linked or made public. Page is not linked from navigation.
+- Not built: permission, Convert/Reject, review screen, feed item (Steps 4-6).
+
+### 2026-12-08 — Arbitrage Prospects Step 4: Permission and Policy — SCRIPT SUPPLIED (not yet run or verified)
+- Added permission arbitrage.prospects.manage (definition only, no role grant, so super-admin only via automatic grant), ArbitrageProspectPolicy (viewAny, convert, reject; the last two only for status new; active user required), RbacTest list entry, ArbitrageProspectPolicyTest (5). Backups /tmp/*.prospect4.bak. Results pending.
+- Deploy: run RbacSeeder on every environment.
+- Next: Step 5, Convert and Reject actions reusing staff creation (needs StaffController lines 130-165, SyncArbitragePartnerRole, StaffOnboardingToken).
+
+### 2026-12-08 — Arbitrage Prospects Step 4 VERIFIED; Step 5: Convert and Reject — SCRIPT SUPPLIED (not yet run or verified)
+- Step 4 (user-run): RbacTest + ArbitrageProspectPolicyTest 20 passed / 181 assertions. arbitrage.prospects.manage is held by super-admin only (no role grant).
+- Step 5: ConvertArbitrageProspect (locked prospect, policy re-check, duplicate re-check against users and other prospects, inactive user with random password and phone +<key>, arbitrage-partner role through SyncArbitragePartnerRole, 24h onboarding token, email queued and WhatsApp dispatched after commit with failures logged only) and RejectArbitrageProspect (reason 10-500, credentials stay blocked). ConvertRejectArbitrageProspectTest (8). The WhatsApp job namespace is read from StaffController by the script. Results pending.
+- Next: Step 6, routes, review screen (Convert, Reject dialog), feed item for super-admin, sidebar link.
+
+### 2026-12-08 — Arbitrage Prospects Step 5 VERIFIED; Step 6a: Review Screen — SCRIPT SUPPLIED (not yet run or verified)
+- Step 5 (user-run): ConvertRejectArbitrageProspectTest 8 passed / 37 assertions.
+- Step 6a: ArbitrageProspectController (index, convert, reject), routes arbitrage.prospects.* under /arbitrage/prospects (auth + active), view arbitrage/prospects/index (pending list, Create arbitrage account button with spinner, Reject dialog with reason, decided list), sidebar "Interest Requests" gated by ArbitrageProspectPolicy viewAny, ArbitrageProspectHttpTest (5). Backups /tmp/web.php.prospect6a.bak, /tmp/nav-links.prospect6a.bak. Results pending.
+- Not built: bell feed item for super-admin (6b), browser verification, linking /arbitrage from the public navigation (held for lawyer approval of copy).
+
+### 2026-12-08 — Arbitrage Prospects Step 6a VERIFIED; Step 6b: Feed Item — SCRIPT SUPPLIED (not yet run or verified)
+- Step 6a (user-run): ArbitrageProspectHttpTest 5 passed / 24 assertions; view:cache clean.
+- Step 6b: NotificationFeed item "arbitrage-prospects" for holders of arbitrage.prospects.manage (super-admin only), counting status new, linking to arbitrage.prospects.index; NotificationFeedProspectTest (3). Backup /tmp/NotificationFeed.php.prospect6b.bak. Results pending.
+- Remaining: browser verification of /arbitrage, form, queue, convert, reject and the bell; lawyer approval of the page copy before linking it from the public navigation; full Arbitrage folder run; commit.
+
+### 2026-12-08 — Arbitrage Prospects Step 6b VERIFIED; unrelated test leak found
+- `php artisan test` (user-run): NotificationFeedRulesTest + NotificationFeedProspectTest 19 passed / 33 assertions (stale remit-link assertion fixed). Arbitrage folder: 495 passed / 1 failed / 1796 assertions.
+- Failure: ArbitrageAutoReinvestSchemaTest "off by default everywhere", most likely because .env now has ARBITRAGE_AUTO_REINVEST_ENABLED=true (inferred). Fix: pin the flag false in phpunit.xml (backup /tmp/phpunit.xml.autoreinvest.bak); result pending.
+- Remaining: browser walk-through (steps 1-6 above), lawyer approval of /arbitrage copy before linking publicly, full suite, commit.
+
+### 2026-12-08 — Arbitrage Page: Login Button — SCRIPT SUPPLIED (not yet run or verified)
+- Requested: login button on /arbitrage for existing partners, and public navigation fixed (link to the page).
+- Login button: hero button "Already a partner? Log in" plus a note in the form card, both route('login'); ArbitrageInterestLoginLinkTest (1). Backup /tmp/arbitrage-interest.blade.php.login.bak. Results pending.
+- Navigation: not changed; awaiting the layouts/public.blade.php header and mobile menu markup.
+- Risk: the page copy is unapproved by the lawyer; linking it from the navigation makes it public.
+- Commit held until the navigation change is in.
+### 2026-12-08 — Arbitrage Interest: Super-admin Visibility and Feed — INSPECTION REQUESTED
+- Requested: super-admin sees all submitted interest; new interest appears in the notification feed.
+- Log shows both already built: Step 6a review screen (pending and decided lists, sidebar "Interest Requests", arbitrage.prospects.manage, super-admin only) and Step 6b feed item (status new, super-admin only), both verified at test level. Code not seen, so whether "all" is satisfied (the decided list may be capped) is unconfirmed.
+- Planned if confirmed: one list with All/New/Converted/Rejected tabs, search, pagination, decision details; optional newest-name line in the bell item; tests.
+- Status: no code changed.
+
+### 2026-12-08 — Arbitrage Interest: All Requests, Search, Bell Name — VERIFIED (user-reported); Partner Onboarding Email — DESIGN PRESENTED
+- User reports the interest screen and bell are working after scripts/prospects_all_and_bell.py. Test output was not pasted, so no totals are recorded; new tests for search, tabs, pagination and the "Latest:" line are still unwritten.
+- Requested: the onboarding email for converted arbitrage partners should differ from the normal staff one and include the initial roles or permissions the account received on creation.
+- Proposed: separate partner mailable and view on the arbitrage email layout (welcome, same 24-hour set-password link, next steps terms then identity verification then deposit, access given, no return or guarantee wording), sent by ConvertArbitrageProspect instead of the staff mail; partner variant of the password page if it says "staff"; WhatsApp skipped for partners until a partner template is approved (config key).
+- Decisions pending: meaning of "initial roles or permission" (list the Arbitrage Partner role and access in the email, vs grant extra access); WhatsApp default.
+- Status: DESIGN ONLY. No code changed. Files requested.
+
+### 2026-12-08 — Arbitrage Partner Onboarding Email — SCRIPT SUPPLIED (not yet run or verified)
+- Read (user-run): ConvertArbitrageProspect (sent StaffOnboardingInvitation and dispatched the staff onboarding WhatsApp job), the staff mailable, the arbitrage email layout (pool-share-credited), the password page (still "Staff account"), the first 70 lines of ConvertRejectArbitrageProspectTest. The user did not answer the two open questions, so defaults were applied: "initial roles or permission" = the email states the role and access the account holds; WhatsApp off for converted partners.
+- scripts/partner_welcome_email.py: new ArbitragePartnerWelcome mailable (queued, rate-limited) and view emails/arbitrage/partner-welcome (welcome, same 24-hour set-password link, role and access built from the permissions the account really holds via a slug-to-description map, next steps terms then identity verification then first deposit, no "staff" wording, no return or guarantee wording); ConvertArbitrageProspect now sends it instead of the staff mail and only dispatches the WhatsApp job when config arbitrage.prospects.whatsapp_onboarding (env ARBITRAGE_PROSPECT_WHATSAPP, default false) is true; ArbitragePartnerWelcomeTest (7 tests). Backups /tmp/*.welcome.bak. Results pending.
+- Expected: ConvertRejectArbitrageProspectTest assertions about the old mailable and WhatsApp will fail until updated (grep output requested).
+- Not done: partner wording on the password page (controller and route requested); partner WhatsApp template (Meta approval).
+- Open: earlier unreported items (login-button script, public navigation script, bell_withdrawals.py, phpunit.xml pin); new interest-list tests unwritten; browser checks; commit grouping; push blocked by the credential issue.
+
+### 2026-12-08 — Arbitrage Partner Onboarding Email — 13 of 15 passed; Partner Password Page — SCRIPT SUPPLIED (not yet run or verified)
+- Reported (user-run): scripts/partner_welcome_email.py applied; lint and view:cache clean; ArbitragePartnerWelcomeTest + ConvertRejectArbitrageProspectTest 13 passed / 2 failed / 56 assertions.
+- Failures: (1) my new "no promises" test checked the raw HTML for "%", which matches width="100%" attributes (test defect; now checks visible text for a number followed by %); (2) ConvertRejectArbitrageProspectTest line 80 asserted the staff mail was queued (expected: conversion now sends ArbitragePartnerWelcome). That file's later assertions (possibly the WhatsApp dispatch) are unseen.
+- Read (user-run): StaffOnboardingController (show passes only token and email) and routes staff.onboarding.show/store.
+- scripts/partner_onboarding_page.py: show() passes isPartner (account holds the arbitrage-partner role); the page's tab title, badge and heading switch to partner wording ("Set up your partner account", "Arbitrage partner account"); staff keep "staff" wording; the script lists any remaining "staff" lines in the view (only the first 80 lines were seen); PartnerOnboardingPageTest (3 tests); welcome test percent fix. Backups /tmp/*.partnerpage.bak. Results pending (expect 10 in the two new test files).
+- Pending: update ConvertRejectArbitrageProspectTest (lines 70-120 and a grep requested); browser check of the email and password page.
+- Open: partner WhatsApp template (Meta approval; skipped by default via ARBITRAGE_PROSPECT_WHATSAPP); earlier unreported items (login-button script, public navigation script, bell_withdrawals.py, phpunit.xml pin); new interest-list tests unwritten; browser checks; commit grouping; push blocked by the credential issue.
+

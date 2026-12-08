@@ -38,5 +38,6 @@
     <env name="SUPER_ADMIN_PASSWORD" value="ChangeThisDevelopmentPassword123!"/>
     <env name="ARBITRAGE_KYC_REQUIRED" value="false"/>
     <env name="ARBITRAGE_MANUAL_DEPOSITS" value="false"/>
+    <env name="ARBITRAGE_PUBLIC_READY" value="false"/>
     </php>
 </phpunit>

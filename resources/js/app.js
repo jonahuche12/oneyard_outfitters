@@ -15,7 +15,9 @@ import './procurements/offers';
 import './earnings/pool';
 import './earnings/withdrawals';
 import './app-mobile-menu';
+import './notification-bell';
 import './stock/photo-upload';
+import './arbitrage-interest';
 
 $(function () {
     /*
@@ -525,3 +527,6 @@ import './stores/remittances';
 import './stores/pool.js';
 import './stores/debts.js';
 import './stores/audits.js';
+import './arbitrage/kyc-wizard.js';
+import './arbitrage/kyc-review.js';
+import './arbitrage/kyc-preview.js';

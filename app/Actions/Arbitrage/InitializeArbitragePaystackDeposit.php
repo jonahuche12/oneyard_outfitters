@@ -54,6 +54,8 @@ class InitializeArbitragePaystackDeposit
                 ]);
             }
 
+            \App\Support\Arbitrage\ArbitrageKycGate::ensure($actor);
+
             $reusable = ArbitrageDeposit::query()
                 ->where('user_id', $actor->id)
                 ->where('method', ArbitrageDeposit::METHOD_PAYSTACK)

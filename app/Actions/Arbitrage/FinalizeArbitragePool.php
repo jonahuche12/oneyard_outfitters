@@ -2,13 +2,16 @@
 
 namespace App\Actions\Arbitrage;
 
+use App\Models\ArbitrageAutoReinvestment;
 use App\Models\ArbitrageCompanyEntry;
 use App\Models\ArbitrageCycle;
 use App\Models\ArbitrageCycleStoreProfit;
 use App\Models\ArbitragePartner;
 use App\Models\ArbitragePool;
 use App\Models\ArbitragePoolShare;
+use App\Models\ArbitragePrincipalEntry;
 use App\Models\StaffWalletEntry;
+use App\Models\StaffWithdrawal;
 use App\Models\User;
 use App\Support\Arbitrage\ArbitrageAllocator;
 use App\Support\Arbitrage\ArbitrageCycleBuilder;
@@ -17,7 +20,9 @@ use App\Support\Arbitrage\ArbitrageProfitAggregator;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Finalizes the next complete arbitrage cycle in one locked transaction:
@@ -44,6 +49,19 @@ class FinalizeArbitragePool
             $lockedActor = User::query()->lockForUpdate()->findOrFail($actor->id);
 
             Gate::forUser($lockedActor)->authorize('finalize', ArbitragePool::class);
+
+            // Keep one lock order with manual reinvestment (user row, then partner row):
+            // lock the users of partners who reinvest automatically, in id order, first.
+            if (config('arbitrage.auto_reinvest_enabled')) {
+                $autoUserIds = ArbitragePartner::query()
+                    ->where('auto_reinvest_percent', '>', 0)
+                    ->orderBy('user_id')
+                    ->pluck('user_id');
+
+                if ($autoUserIds->isNotEmpty()) {
+                    User::query()->whereIn('id', $autoUserIds)->orderBy('id')->lockForUpdate()->get(['id']);
+                }
+            }
 
             // Serialises finalizers and any deposit confirmation that locks a profile.
             ArbitragePartner::query()->lockForUpdate()->get(['id']);
@@ -176,6 +194,10 @@ class FinalizeArbitragePool
                         'reason' => $reason,
                         'created_by' => $lockedActor->id,
                     ]);
+
+                    if (config('arbitrage.auto_reinvest_enabled')) {
+                        $this->autoReinvest($shareRow, $cycle['to'], $lockedActor);
+                    }
                 }
             }
 
@@ -200,6 +222,7 @@ class FinalizeArbitragePool
             }
 
             DB::afterCommit(fn () => \App\Support\Arbitrage\ArbitrageNotifier::poolFinalized($pool->id));
+            DB::afterCommit(fn () => \App\Support\Arbitrage\ArbitrageNotifier::autoReinvested($pool->id));
 
             return [
                 'status' => 'finalized',
@@ -209,5 +232,84 @@ class FinalizeArbitragePool
                 'allocation' => $allocation,
             ];
         });
+    }
+    /**
+     * Moves part of one credited share into principal when the partner chose
+     * automatic reinvestment. A refusal is recorded as skipped; a failure rolls
+     * back only this partner's reinvestment (savepoint) and is recorded as an
+     * error. Neither can stop the finalization.
+     */
+    private function autoReinvest(ArbitragePoolShare $share, string $cycleEnd, User $actor): void
+    {
+        $profile = ArbitragePartner::query()->where('user_id', $share->user_id)->first();
+        $percent = (int) ($profile?->auto_reinvest_percent ?? 0);
+
+        if (! $profile || $percent <= 0) {
+            return;
+        }
+
+        $shareCents = (int) bcmul((string) $share->amount, '100', 0);
+        $cents = intdiv($shareCents * $percent, 100);
+        $amount = bcdiv((string) $cents, '100', 2);
+
+        $record = fn (string $status, ?string $skip, string $value, ?int $walletId = null, ?int $principalId = null) =>
+            ArbitrageAutoReinvestment::query()->create([
+                'arbitrage_pool_share_id' => $share->id,
+                'user_id' => $share->user_id,
+                'percent' => $percent,
+                'share_amount' => $share->amount,
+                'amount' => $value,
+                'status' => $status,
+                'skip_reason' => $skip,
+                'wallet_entry_id' => $walletId,
+                'principal_entry_id' => $principalId,
+            ]);
+
+        $skip = null;
+        if ($profile->status !== ArbitragePartner::STATUS_ACTIVE) {
+            $skip = ArbitrageAutoReinvestment::SKIP_PROFILE_INACTIVE;
+        } elseif ($profile->terms_accepted_at === null || $profile->terms_version !== (string) config('arbitrage.terms_version')) {
+            $skip = ArbitrageAutoReinvestment::SKIP_TERMS_OUTDATED;
+        } elseif (\App\Support\Arbitrage\ArbitrageKycGate::required() && ! \App\Support\Arbitrage\ArbitrageKycGate::approved($share->user_id)) {
+            $skip = ArbitrageAutoReinvestment::SKIP_KYC_REQUIRED;
+        } elseif ($cents < 1) {
+            $skip = ArbitrageAutoReinvestment::SKIP_BELOW_MINIMUM;
+        } elseif ($cents > max(0, StaffWithdrawal::availableCents($share->user_id))) {
+            $skip = ArbitrageAutoReinvestment::SKIP_NO_BALANCE;
+        }
+
+        if ($skip !== null) {
+            $record(ArbitrageAutoReinvestment::STATUS_SKIPPED, $skip, '0.00');
+
+            return;
+        }
+
+        try {
+            DB::transaction(function () use ($share, $amount, $cycleEnd, $actor, $record): void {
+                $wallet = StaffWalletEntry::query()->create([
+                    'user_id' => $share->user_id,
+                    'type' => StaffWalletEntry::TYPE_PRINCIPAL_REINVEST,
+                    'amount' => bcsub('0.00', $amount, 2),
+                    'reason' => 'Automatic reinvestment into arbitrage principal',
+                    'created_by' => $actor->id,
+                ]);
+
+                $principal = ArbitragePrincipalEntry::query()->create([
+                    'user_id' => $share->user_id,
+                    'type' => ArbitragePrincipalEntry::TYPE_REINVEST,
+                    'amount' => $amount,
+                    'effective_after' => $cycleEnd,
+                    'wallet_entry_id' => $wallet->id,
+                    'reason' => 'Automatic reinvestment of earnings',
+                    'created_by' => $actor->id,
+                ]);
+
+                $record(ArbitrageAutoReinvestment::STATUS_DONE, null, $amount, $wallet->id, $principal->id);
+            });
+        } catch (Throwable $e) {
+            report($e);
+            Log::error('Automatic reinvestment failed for a pool share.', ['share_id' => $share->id, 'error' => $e->getMessage()]);
+            $record(ArbitrageAutoReinvestment::STATUS_SKIPPED, ArbitrageAutoReinvestment::SKIP_ERROR, '0.00');
+        }
     }
 }

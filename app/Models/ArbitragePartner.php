@@ -12,17 +12,24 @@ class ArbitragePartner extends Model
     public const STATUS_SUSPENDED = 'suspended';
     public const STATUS_CLOSED = 'closed';
 
+    /** Share of each credited payout that may be reinvested automatically (0 = off). */
+    public const AUTO_REINVEST_PERCENTS = [25, 50, 75, 100];
+
     protected $fillable = [
         'user_id',
         'status',
         'terms_version',
         'terms_accepted_at',
+        'auto_reinvest_percent',
         'created_by',
     ];
 
     protected function casts(): array
     {
-        return ['terms_accepted_at' => 'datetime'];
+        return [
+            'terms_accepted_at' => 'datetime',
+            'auto_reinvest_percent' => 'integer',
+        ];
     }
 
     public function user(): BelongsTo

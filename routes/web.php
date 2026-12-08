@@ -34,6 +34,13 @@ Route::post(
     [PublicContactController::class, 'store']
 )->name('contact.store');
 
+Route::view('/arbitrage', 'arbitrage-interest')->name('arbitrage.interest');
+
+Route::post(
+    '/arbitrage/interest',
+    [\App\Http\Controllers\PublicArbitrageInterestController::class, 'store']
+)->middleware('throttle:5,1')->name('arbitrage.interest.store');
+
 
 Route::get('/staff/onboarding/{token}', [StaffOnboardingController::class, 'show'])
     ->name('staff.onboarding.show');
@@ -777,6 +784,9 @@ Route::middleware(['auth', 'active'])->prefix('arbitrage')->name('arbitrage.')->
     Route::post('partner/deposits', [\App\Http\Controllers\ArbitragePartnerController::class, 'storeDeposit'])->name('partner.deposits.store');
     Route::post('partner/reinvest', [\App\Http\Controllers\ArbitragePartnerController::class, 'reinvest'])->name('partner.reinvest');
 
+    Route::post('partner/auto-reinvest', [\App\Http\Controllers\ArbitrageAutoReinvestController::class, 'update'])
+        ->name('partner.auto-reinvest');
+
     Route::get('deposits', [\App\Http\Controllers\ArbitrageDepositController::class, 'index'])->name('deposits.index');
     Route::post('deposits/{deposit}/confirm', [\App\Http\Controllers\ArbitrageDepositController::class, 'confirm'])->name('deposits.confirm');
     Route::post('deposits/{deposit}/reject', [\App\Http\Controllers\ArbitrageDepositController::class, 'reject'])->name('deposits.reject');
@@ -812,3 +822,33 @@ Route::middleware(['auth', 'active'])->prefix('arbitrage')->name('arbitrage.')->
     Route::post('partner/principal', [\App\Http\Controllers\ArbitragePrincipalWithdrawalController::class, 'store'])->name('partner.principal.request');
     Route::post('partner/principal/{withdrawal}/cancel', [\App\Http\Controllers\ArbitragePrincipalWithdrawalController::class, 'cancel'])->name('partner.principal.cancel');
 });
+
+Route::middleware(['auth', 'active'])->prefix('arbitrage')->name('arbitrage.')->group(function () {
+    Route::get('partner/kyc', [\App\Http\Controllers\ArbitrageKycController::class, 'create'])->name('partner.kyc.create');
+    Route::post('partner/kyc', [\App\Http\Controllers\ArbitrageKycController::class, 'store'])
+        ->middleware('throttle:6,1')->name('partner.kyc.store');
+    Route::post('partner/kyc/draft', [\App\Http\Controllers\ArbitrageKycController::class, 'saveDraft'])
+        ->middleware('throttle:60,1')->name('partner.kyc.draft');
+    Route::delete('partner/kyc/draft', [\App\Http\Controllers\ArbitrageKycController::class, 'clearDraft'])
+        ->name('partner.kyc.draft.clear');
+});
+
+Route::middleware(['auth', 'active'])->prefix('arbitrage/prospects')->name('arbitrage.prospects.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\ArbitrageProspectController::class, 'index'])->name('index');
+    Route::post('{prospect}/convert', [\App\Http\Controllers\ArbitrageProspectController::class, 'convert'])->name('convert');
+    Route::post('{prospect}/reject', [\App\Http\Controllers\ArbitrageProspectController::class, 'reject'])->name('reject');
+});
+
+Route::middleware(['auth', 'active'])->prefix('arbitrage/kyc')->name('arbitrage.kyc.')->group(function () {
+    $c = \App\Http\Controllers\ArbitrageKycReviewController::class;
+    Route::get('/', [$c, 'index'])->name('index');
+    Route::get('{submission}', [$c, 'show'])->name('show');
+    Route::post('{submission}/approve', [$c, 'approve'])->name('approve');
+    Route::post('{submission}/reject', [$c, 'reject'])->name('reject');
+    Route::middleware('throttle:30,1')->group(function () use ($c) {
+        Route::post('{submission}/reveal/{what}', [$c, 'reveal'])->where('what', 'identity_numbers')->name('reveal');
+        Route::get('{submission}/file/{which}', [$c, 'file'])->where('which', 'id_document|selfie')->name('file');
+    });
+});
+
+Route::middleware(['auth', 'active'])->get('/notifications/feed', [\App\Http\Controllers\NotificationFeedController::class, 'index'])->name('notifications.feed');

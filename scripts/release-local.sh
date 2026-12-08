@@ -18,6 +18,7 @@ for tool in rsync zip unzip composer npm php git sha256sum; do
   command -v "$tool" >/dev/null || fail "missing tool: $tool"
 done
 
+
 if [ -n "$(git status --porcelain)" ]; then
   echo "WARNING: uncommitted changes:"; git status --short
   read -r -p "Build anyway? [y/N] " ok; [ "$ok" = "y" ] || fail "aborted"

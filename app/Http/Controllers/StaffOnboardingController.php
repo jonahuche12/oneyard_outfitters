@@ -22,6 +22,7 @@ class StaffOnboardingController extends Controller
         return view('auth.staff-onboarding', [
             'token' => $token,
             'email' => $onboardingToken->email,
+            'isPartner' => $onboardingToken->user->roles()->where('slug', 'arbitrage-partner')->exists(),
         ]);
     }
 

@@ -62,6 +62,16 @@ class StorePolicy
             );
     }
 
+    /**
+     * Profit and cost figures are for admins and super admins only. A store
+     * coordinator sees them only when they are also an admin.
+     */
+    public function viewProfit(User $user, Store $store): bool
+    {
+        return $user->is_active
+            && $user->roles()->whereIn('slug', ['admin', 'super-admin'])->exists();
+    }
+
     private function manages(User $user): bool
     {
         return $user->is_active && $user->hasPermission('stores.manage');

@@ -40,7 +40,7 @@
 
             <!-- Desktop Navigation -->
             <nav
-                class="hidden items-center gap-7 md:flex"
+                class="hidden items-center gap-5 md:flex lg:gap-7"
                 aria-label="Main navigation"
             >
                 <a
@@ -70,6 +70,15 @@
                 >
                     FAQ
                 </a>
+
+                @if (config('arbitrage.public_ready'))
+<a
+                    href="{{ route('arbitrage.interest') }}"
+                    class="text-sm transition {{ request()->routeIs('arbitrage.interest') ? 'font-semibold text-slate-950' : 'font-medium text-slate-600 hover:text-slate-950' }}"
+                >
+                    Arbitrage
+                </a>
+@endif
 
                 <a
                     href="{{ url('/contact') }}"
@@ -224,6 +233,17 @@
                         <span aria-hidden="true">→</span>
                     </a>
 
+                    @if (config('arbitrage.public_ready'))
+<a
+                        href="{{ route('arbitrage.interest') }}"
+                        class="flex items-center justify-between rounded-xl px-4 py-3.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-slate-950"
+                        data-mobile-menu-link
+                    >
+                        <span>Arbitrage</span>
+                        <span aria-hidden="true">→</span>
+                    </a>
+@endif
+
                     <a
                         href="{{ url('/contact') }}"
                         class="mt-5 flex items-center justify-between rounded-xl bg-amber-600 px-4 py-3.5 text-sm font-bold text-white transition hover:bg-amber-700"
@@ -299,6 +319,12 @@
                         <a href="{{ url('/faq') }}" class="block text-slate-300 hover:text-white">
                             FAQ
                         </a>
+
+                        @if (config('arbitrage.public_ready'))
+<a href="{{ route('arbitrage.interest') }}" class="block text-slate-300 hover:text-white">
+                            Arbitrage
+                        </a>
+@endif
 
                         <a href="{{ url('/contact') }}" class="block text-slate-300 hover:text-white">
                             Contact

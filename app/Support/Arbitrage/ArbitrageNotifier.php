@@ -4,8 +4,10 @@ namespace App\Support\Arbitrage;
 
 use App\Jobs\SendArbitrageMail;
 use App\Mail\ArbitrageDepositDeclared;
+use App\Mail\ArbitrageAutoReinvested;
 use App\Mail\ArbitrageDepositReviewed;
 use App\Mail\ArbitragePoolShareCredited;
+use App\Models\ArbitrageAutoReinvestment;
 use App\Models\ArbitrageDeposit;
 use App\Models\ArbitragePoolShare;
 use App\Models\User;
@@ -97,6 +99,66 @@ class ArbitrageNotifier
         } catch (Throwable $e) {
             report($e);
             Log::error('Arbitrage pool notices could not be queued.', ['pool_id' => $poolId, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /** Tells reviewers a KYC submission is waiting. Account name only, no identity data. */
+    public static function kycSubmitted(int $submissionId): void
+    {
+        try {
+            $submission = \App\Models\ArbitrageKycSubmission::query()->with('user')->find($submissionId);
+            if (! $submission) {
+                return;
+            }
+
+            $reviewers = User::query()->where('is_active', true)->get()->filter(
+                fn (User $u) => $u->id !== $submission->user_id
+                    && filled($u->email)
+                    && $u->hasPermission('arbitrage.kyc.review')
+            );
+
+            foreach ($reviewers as $user) {
+                SendArbitrageMail::dispatch($user->email, new \App\Mail\ArbitrageKycSubmitted($submission));
+            }
+        } catch (Throwable $e) {
+            report($e);
+            Log::error('KYC submitted notice could not be queued.', ['submission_id' => $submissionId, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /** Tells the partner their KYC was approved or rejected (with the reviewer's reason). */
+    public static function kycReviewed(int $submissionId): void
+    {
+        try {
+            $submission = \App\Models\ArbitrageKycSubmission::query()->with('user')->find($submissionId);
+            if (! $submission || ! $submission->user || ! $submission->user->is_active || blank($submission->user->email)) {
+                return;
+            }
+
+            SendArbitrageMail::dispatch($submission->user->email, new \App\Mail\ArbitrageKycReviewed($submission));
+        } catch (Throwable $e) {
+            report($e);
+            Log::error('KYC reviewed notice could not be queued.', ['submission_id' => $submissionId, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /** One notice per automatic reinvestment record of a pool (done or kept in the wallet). */
+    public static function autoReinvested(int $poolId): void
+    {
+        try {
+            $records = ArbitrageAutoReinvestment::query()
+                ->with(['user', 'share.pool'])
+                ->whereHas('share', fn ($q) => $q->where('arbitrage_pool_id', $poolId))
+                ->get();
+
+            foreach ($records as $record) {
+                if ($record->user && $record->user->is_active && filled($record->user->email)) {
+                    SendArbitrageMail::dispatch($record->user->email, new ArbitrageAutoReinvested($record));
+                }
+            }
+        } catch (Throwable $e) {
+            report($e);
+            Log::error('Automatic reinvestment notices could not be queued.', ['pool_id' => $poolId, 'error' => $e->getMessage()]);
         }
     }
 }

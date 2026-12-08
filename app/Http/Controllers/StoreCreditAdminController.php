@@ -69,7 +69,7 @@ class StoreCreditAdminController extends Controller
             'stores' => Store::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }
-
+ 
     public function approve(Request $request, StoreCreditOffer $offer, ApproveStoreCreditOffer $action): RedirectResponse
     {
         // The action authorizes and re-checks the limits; a ValidationException redirects back.

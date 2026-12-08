@@ -70,6 +70,8 @@ class SubmitArbitrageDeposit
                     ]);
                 }
 
+                \App\Support\Arbitrage\ArbitrageKycGate::ensure($partner);
+
                 $limit = max(1, (int) config('arbitrage.deposit_max_pending', 3));
                 $pending = ArbitrageDeposit::query()
                     ->where('user_id', $partner->id)

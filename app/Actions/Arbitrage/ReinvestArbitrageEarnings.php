@@ -57,6 +57,8 @@ class ReinvestArbitrageEarnings
                 ]);
             }
 
+            \App\Support\Arbitrage\ArbitrageKycGate::ensure($user);
+
             $earned = '0.00';
             foreach (StaffWalletEntry::query()
                 ->where('user_id', $user->id)

@@ -5,6 +5,10 @@ return [
     // Partners declare bank-transfer deposits manually only when true. Paystack is the default.
     'manual_deposits_enabled' => env('ARBITRAGE_MANUAL_DEPOSITS', false),
 
+    // Set ARBITRAGE_PUBLIC_READY=true once SEC/CAC documentation is complete.
+    // False: the public page shows a draft notice and the navigation link is hidden.
+    'public_ready' => env('ARBITRAGE_PUBLIC_READY', false),
+
 
     /*
     | Arbitrage partnership. The weekly pool is pool_rate x the total net

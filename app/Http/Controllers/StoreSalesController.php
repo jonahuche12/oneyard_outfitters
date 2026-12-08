@@ -123,6 +123,9 @@ class StoreSalesController extends Controller
                 'canRecordPayments' => $this->isStoreOperator($request, $store),
                 'salesDashboard' => $this->salesDashboard($store),
                 'salesCharts' => \App\Support\Stores\SalesChartData::forStore($store, $request->integer('chart_days') ?: null),
+                'salesProfit' => $request->user()->can('viewProfit', $store)
+                    ? \App\Support\Stores\SalesProfitData::forStore($store, $request->integer('chart_days') ?: null)
+                    : null,
                 'salesFilters' => $salesFilters,
             ])
             ->header('Vary', 'X-Requested-With', false);
@@ -177,6 +180,9 @@ class StoreSalesController extends Controller
                 'canRecordPayments' => $this->isStoreOperator($request, $store),
                 'salesDashboard' => $this->salesDashboard($store),
                 'salesCharts' => \App\Support\Stores\SalesChartData::forStore($store, $request->integer('chart_days') ?: null),
+                'salesProfit' => $request->user()->can('viewProfit', $store)
+                    ? \App\Support\Stores\SalesProfitData::forStore($store, $request->integer('chart_days') ?: null)
+                    : null,
                 'salesFilters' => $salesFilters,
             ])
             ->header('Vary', 'X-Requested-With', false);

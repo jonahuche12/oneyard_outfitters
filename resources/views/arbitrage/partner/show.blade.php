@@ -35,7 +35,7 @@
     );
 
     // Shared field styles (16px on mobile avoids iOS Safari zoom-on-focus)
-    $fieldBase = 'block w-full rounded-lg border bg-white py-2.5 text-base text-slate-900 shadow-sm placeholder:text-slate-400 focus:outline-none focus:ring-1 sm:text-sm';
+    $fieldBase = 'block min-h-11 w-full rounded-lg border bg-white py-2.5 text-base text-slate-900 shadow-sm placeholder:text-slate-400 focus:outline-none focus:ring-1 sm:text-sm';
     $fieldOk = 'border-slate-300 focus:border-indigo-500 focus:ring-indigo-500';
     $fieldBad = 'border-red-300 focus:border-red-500 focus:ring-red-500';
     $emeraldBtn = 'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-300 sm:w-auto';
@@ -45,17 +45,17 @@
 
     {{-- Page hero --}}
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div class="bg-gradient-to-br from-slate-950 via-slate-900 to-[#102a43] px-4 py-5 text-white sm:px-6 sm:py-7">
+        <div class="bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 px-4 py-5 text-white sm:px-6 sm:py-7">
             <div class="flex flex-wrap items-center gap-2">
-                <span class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-200 sm:text-xs">
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-200 sm:text-xs">
                     {{ $ico('layers', 'h-3.5 w-3.5') }}
                     Arbitrage · Partner
                 </span>
                 @if ($partner)
                     @if ($termsOk)
-                        <span class="rounded-full bg-emerald-400/15 px-2.5 py-1 text-[10px] font-bold text-emerald-300 sm:text-xs">Terms accepted</span>
+                        <span class="rounded-full bg-emerald-400/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300 sm:text-xs">Terms accepted</span>
                     @else
-                        <span class="rounded-full bg-amber-400/15 px-2.5 py-1 text-[10px] font-bold text-amber-300 sm:text-xs">Terms not accepted</span>
+                        <span class="rounded-full bg-amber-400/15 px-2.5 py-1 text-[11px] font-bold text-amber-300 sm:text-xs">Terms not accepted</span>
                     @endif
                 @endif
             </div>
@@ -64,6 +64,16 @@
                 Your principal earns a share of the weekly partner pool. The weekly share varies with store profit, is limited by a yearly ceiling,
                 and can be nothing in a loss week.
             </p>
+            @if ($partner)
+                <div class="mt-4 grid grid-cols-2 gap-2 sm:flex sm:gap-3">
+                    <a href="{{ route('wallet.index') }}" class="flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-4 text-xs font-bold text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/60 sm:min-h-12 sm:flex-row sm:gap-2">
+                        {{ $ico('wallet', 'h-5 w-5 text-cyan-300') }}Wallet
+                    </a>
+                    <a href="{{ route('wallet.withdrawals') }}" class="flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-4 text-xs font-bold text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/60 sm:min-h-12 sm:flex-row sm:gap-2">
+                        {{ $ico('upload', 'h-5 w-5 text-emerald-300') }}Withdraw
+                    </a>
+                </div>
+            @endif
         </div>
     </section>
 
@@ -74,39 +84,35 @@
         </div>
     @else
         {{-- Key figures --}}
-        <div class="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
-            <div class="flex min-w-0 items-start gap-3 rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-white p-3 shadow-sm sm:p-4">
+        <div class="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+            <div class="flex min-w-0 flex-col items-start gap-2 rounded-xl border sm:flex-row sm:gap-3 border-indigo-100 bg-gradient-to-br from-indigo-50 to-white p-3 shadow-sm sm:p-4">
                 <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700">{{ $ico('layers') }}</span>
                 <div class="min-w-0">
                     <p class="text-[11px] font-bold uppercase tracking-wide text-indigo-700">Principal</p>
-                    <p class="mt-1 break-words text-lg font-bold tabular-nums tracking-tight text-indigo-950 sm:text-xl">{{ $naira($principal) }}</p>
+                    <p class="mt-1 break-words text-base font-bold tabular-nums tracking-tight text-indigo-950 sm:text-xl">{{ $naira($principal) }}</p>
                 </div>
             </div>
-            <div class="flex min-w-0 items-start gap-3 rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-3 shadow-sm sm:p-4">
+            <div class="flex min-w-0 flex-col items-start gap-2 rounded-xl border sm:flex-row sm:gap-3 border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-3 shadow-sm sm:p-4">
                 <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">{{ $ico('trend') }}</span>
                 <div class="min-w-0">
                     <p class="text-[11px] font-bold uppercase tracking-wide text-emerald-700">Earned to date</p>
-                    <p class="mt-1 break-words text-lg font-bold tabular-nums tracking-tight text-emerald-950 sm:text-xl">{{ $naira($earned) }}</p>
+                    <p class="mt-1 break-words text-base font-bold tabular-nums tracking-tight text-emerald-950 sm:text-xl">{{ $naira($earned) }}</p>
                 </div>
             </div>
-            <div class="flex min-w-0 items-start gap-3 rounded-xl border border-sky-100 bg-gradient-to-br from-sky-50 to-white p-3 shadow-sm sm:p-4">
+            <div class="flex min-w-0 flex-col items-start gap-2 rounded-xl border sm:flex-row sm:gap-3 border-sky-100 bg-gradient-to-br from-sky-50 to-white p-3 shadow-sm sm:p-4">
                 <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-700">{{ $ico('repeat') }}</span>
                 <div class="min-w-0">
                     <p class="text-[11px] font-bold uppercase tracking-wide text-sky-700">Reinvested</p>
-                    <p class="mt-1 break-words text-lg font-bold tabular-nums tracking-tight text-sky-950 sm:text-xl">{{ $naira($reinvested) }}</p>
+                    <p class="mt-1 break-words text-base font-bold tabular-nums tracking-tight text-sky-950 sm:text-xl">{{ $naira($reinvested) }}</p>
                 </div>
             </div>
             <div class="min-w-0 rounded-xl border border-slate-200 bg-gradient-to-br from-slate-50 to-white p-3 shadow-sm sm:p-4">
-                <div class="flex items-start gap-3">
+                <div class="flex flex-col items-start gap-2 sm:flex-row sm:gap-3">
                     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-200/70 text-slate-700">{{ $ico('wallet') }}</span>
                     <div class="min-w-0">
                         <p class="text-[11px] font-bold uppercase tracking-wide text-slate-600">Available in wallet</p>
-                        <p class="mt-1 break-words text-lg font-bold tabular-nums tracking-tight text-slate-950 sm:text-xl">{{ $naira($available) }}</p>
+                        <p class="mt-1 break-words text-base font-bold tabular-nums tracking-tight text-slate-950 sm:text-xl">{{ $naira($available) }}</p>
                     </div>
-                </div>
-                <div class="mt-3 grid grid-cols-2 gap-2">
-                    <a class="inline-flex min-h-10 items-center justify-center rounded-lg bg-white px-2.5 text-xs font-semibold text-indigo-800 ring-1 ring-inset ring-slate-200 transition hover:bg-indigo-50" href="{{ route('wallet.index') }}">Wallet</a>
-                    <a class="inline-flex min-h-10 items-center justify-center rounded-lg bg-white px-2.5 text-xs font-semibold text-indigo-800 ring-1 ring-inset ring-slate-200 transition hover:bg-indigo-50" href="{{ route('wallet.withdrawals') }}">Withdraw</a>
                 </div>
             </div>
         </div>
@@ -117,10 +123,6 @@
         </div>
 
         @include('arbitrage.partner.kyc-card')
-        @include('arbitrage.partner.progress')
-        @include('arbitrage.partner.expected', ['counted' => $position['counted']])
-        @include('arbitrage.partner.principal-withdrawal')
-
         @if (! $termsOk)
             <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div class="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-amber-50 via-white to-slate-50 px-4 py-4 sm:px-6">
@@ -142,7 +144,7 @@
                     @endif
                     <form method="POST" action="{{ route('arbitrage.partner.terms') }}" class="mt-4 border-t border-slate-100 pt-4" data-submit-spinner data-loading-text="Saving...">
                         @csrf
-                        <button type="submit" class="oy-btn oy-btn-primary w-full justify-center sm:w-auto">
+                        <button type="submit" class="oy-btn oy-btn-primary min-h-11 w-full justify-center sm:w-auto">
                             {{ $ico('check', 'h-4 w-4') }}I accept the terms
                         </button>
                     </form>
@@ -152,36 +154,37 @@
             @if ($kycBlocked)
                 @php $kyc = \App\Models\ArbitrageKycSubmission::query()->where('user_id', auth()->id())->latest('revision')->first(); @endphp
                 <section class="rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm sm:p-6" id="kyc-required" role="status">
-                    <h2 class="text-base font-bold text-amber-900 sm:text-lg">Verify your identity before depositing</h2>
+                    <h2 class="flex items-center gap-2 text-base font-bold text-amber-900 sm:text-lg">{{ $ico('shield', 'h-5 w-5 shrink-0') }}Verify your identity before depositing</h2>
                     @if (! $kyc)
                         <p class="mt-1 text-sm text-amber-900">Deposits open once your identity details are approved.</p>
-                        <a href="{{ route('arbitrage.partner.kyc.create') }}" class="mt-3 inline-flex min-h-11 items-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700">Start verification</a>
+                        <a href="{{ route('arbitrage.partner.kyc.create') }}" class="mt-3 inline-flex min-h-11 items-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300">Start verification</a>
                     @elseif ($kyc->status === 'submitted')
                         <p class="mt-1 text-sm text-amber-900">Your details are waiting for review. Deposits open once they are approved.</p>
                     @else
                         <p class="mt-1 text-sm text-amber-900">Your details were not approved: {{ $kyc->review_reason }}</p>
-                        <a href="{{ route('arbitrage.partner.kyc.create') }}" class="mt-3 inline-flex min-h-11 items-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700">Resubmit</a>
+                        <a href="{{ route('arbitrage.partner.kyc.create') }}" class="mt-3 inline-flex min-h-11 items-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300">Resubmit</a>
                     @endif
                 </section>
             @endif
 
             @unless ($kycBlocked)
-            {{-- Paystack --}}
-            <section class="overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-sm">
+            <div class="grid gap-5 sm:gap-6 md:grid-cols-2">
+                {{-- Paystack --}}
+            <section class="flex flex-col overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-sm">
                 <div class="flex items-center gap-3 border-b border-emerald-100 bg-gradient-to-r from-emerald-50 via-white to-sky-50 px-4 py-4 sm:px-6">
                     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 ring-1 ring-emerald-200">{{ $ico('bolt') }}</span>
                     <div class="min-w-0">
-                        <h2 class="text-base font-bold tracking-tight text-slate-900 sm:text-lg">Pay with Paystack (instant)</h2>
+                        <h2 class="text-base font-bold tracking-tight text-slate-900 sm:text-lg">Make a payment</h2>
                         <p class="mt-0.5 text-xs text-slate-500 sm:text-sm">Card or bank payment, confirmed automatically.</p>
                     </div>
                 </div>
-                <div class="p-4 sm:p-6">
+                <div class="flex flex-1 flex-col p-4 sm:p-6">
                     <p class="text-sm text-slate-600">
-                        Pay by card or bank through Paystack. Your deposit is confirmed automatically once the payment is verified, with no waiting for finance.
+                        Pay by card or bank on a secure payment page. Your deposit is confirmed automatically once the payment is verified, with no waiting for finance.
                         Minimum {{ $naira($depositMinimum) }}.
                     </p>
-                    <form method="POST" action="{{ route('arbitrage.partner.paystack') }}" class="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end sm:gap-4"
-                          data-submit-spinner data-loading-text="Opening Paystack...">
+                    <form method="POST" action="{{ route('arbitrage.partner.paystack') }}" class="mt-auto space-y-4 pt-4"
+                          data-submit-spinner data-loading-text="Opening secure payment...">
                         @csrf
                         <div class="min-w-0">
                             <label for="ps-amount" class="block text-sm font-semibold text-emerald-800">Amount (₦)</label>
@@ -193,19 +196,53 @@
                             </div>
                             @error('amount')<p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p>@enderror
                         </div>
-                        <button type="submit" class="{{ $emeraldBtn }}">
-                            {{ $ico('bolt', 'h-4 w-4') }}Pay with Paystack
+                        <div class="border-t border-slate-100 pt-4">
+                            <button type="submit" class="{{ $emeraldBtn }}">
+                            {{ $ico('bolt', 'h-4 w-4') }}Make payment
                         </button>
+                        </div>
                     </form>
                 </div>
             </section>
-            @endunless
 
-            <div class="grid gap-5 sm:gap-6 lg:grid-cols-2">
+                {{-- Reinvest --}}
+                <section class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <div class="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50 via-white to-emerald-50 px-4 py-4 sm:px-6">
+                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 ring-1 ring-emerald-200">{{ $ico('repeat') }}</span>
+                        <div class="min-w-0">
+                            <h2 class="text-base font-bold tracking-tight text-slate-900 sm:text-lg">Reinvest earnings</h2>
+                            <p class="mt-0.5 text-xs text-slate-500 sm:text-sm">Move wallet earnings into principal.</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-1 flex-col p-4 sm:p-6">
+                        <p class="text-sm text-slate-600">
+                            Move earnings from your wallet into principal. It becomes principal from the next weekly cycle and cannot be cancelled.
+                            Minimum {{ $naira($reinvestMinimum) }}. You can reinvest up to {{ $naira($reinvestable) }}.
+                        </p>
+
+                        <form method="POST" action="{{ route('arbitrage.partner.reinvest') }}" class="mt-auto space-y-4 pt-4"
+                              data-submit-spinner data-loading-text="Reinvesting...">
+                            @csrf
+                            <div>
+                                <label for="rein-amount" class="block text-sm font-semibold text-slate-800">Amount (₦)</label>
+                                <div class="relative mt-1.5">
+                                    <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-slate-500">₦</span>
+                                    <input id="rein-amount" name="amount" type="text" inputmode="decimal" value="{{ old('amount') }}"
+                                           class="{{ $fieldBase }} pl-8 pr-3 border-slate-300 focus:border-emerald-500 focus:ring-emerald-500">
+                                </div>
+                            </div>
+                            <div class="border-t border-slate-100 pt-4">
+                                <button type="submit" class="{{ $emeraldBtn }}">
+                                    {{ $ico('repeat', 'h-4 w-4') }}Reinvest
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
                 @if (config('arbitrage.manual_deposits_enabled', false))
-                @unless ($kycBlocked)
                 {{-- Declare deposit --}}
-                <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <section class="md:col-span-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <div class="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50 via-white to-indigo-50 px-4 py-4 sm:px-6">
                         <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 ring-1 ring-indigo-200">{{ $ico('upload') }}</span>
                         <div class="min-w-0">
@@ -215,7 +252,7 @@
                     </div>
                     <div class="p-4 sm:p-6">
                         <p class="text-sm text-slate-600">
-                            Minimum {{ $naira($depositMinimum) }}. Finance confirms it after checking your payment.
+                            Minimum {{ $naira($depositMinimum) }}.
                         </p>
 
                         <form method="POST" action="{{ route('arbitrage.partner.deposits.store') }}" enctype="multipart/form-data"
@@ -257,54 +294,21 @@
                                 @error('proof')<p class="mt-1.5 text-xs text-rose-600">{{ $message }}</p>@enderror
                             </div>
                             <div class="border-t border-slate-100 pt-4">
-                                <button type="submit" class="oy-btn oy-btn-primary w-full justify-center sm:w-auto">
+                                <button type="submit" class="oy-btn oy-btn-primary min-h-11 w-full justify-center sm:w-auto">
                                     Declare deposit
                                 </button>
                             </div>
                         </form>
                     </div>
                 </section>
-                @endunless
                 @endif
-
-                @unless ($kycBlocked)
-                {{-- Reinvest --}}
-                <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                    <div class="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50 via-white to-emerald-50 px-4 py-4 sm:px-6">
-                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 ring-1 ring-emerald-200">{{ $ico('repeat') }}</span>
-                        <div class="min-w-0">
-                            <h2 class="text-base font-bold tracking-tight text-slate-900 sm:text-lg">Reinvest earnings</h2>
-                            <p class="mt-0.5 text-xs text-slate-500 sm:text-sm">Move wallet earnings into principal.</p>
-                        </div>
-                    </div>
-                    <div class="p-4 sm:p-6">
-                        <p class="text-sm text-slate-600">
-                            Move earnings from your wallet into principal. It becomes principal from the next weekly cycle and cannot be cancelled.
-                            Minimum {{ $naira($reinvestMinimum) }}. You can reinvest up to {{ $naira($reinvestable) }}.
-                        </p>
-
-                        <form method="POST" action="{{ route('arbitrage.partner.reinvest') }}" class="mt-4 space-y-4"
-                              data-submit-spinner data-loading-text="Reinvesting...">
-                            @csrf
-                            <div>
-                                <label for="rein-amount" class="block text-sm font-semibold text-slate-800">Amount (₦)</label>
-                                <div class="relative mt-1.5">
-                                    <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-slate-500">₦</span>
-                                    <input id="rein-amount" name="amount" type="text" inputmode="decimal" value="{{ old('amount') }}"
-                                           class="{{ $fieldBase }} pl-8 pr-3 border-slate-300 focus:border-emerald-500 focus:ring-emerald-500">
-                                </div>
-                            </div>
-                            <div class="border-t border-slate-100 pt-4">
-                                <button type="submit" class="{{ $emeraldBtn }}">
-                                    {{ $ico('repeat', 'h-4 w-4') }}Reinvest
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </section>
-                @endunless
             </div>
+            @endunless
         @endif
+
+        @include('arbitrage.partner.progress')
+        @include('arbitrage.partner.expected', ['counted' => $position['counted']])
+        @include('arbitrage.partner.principal-withdrawal')
 
         @include('arbitrage.partner.auto-reinvest')
 
@@ -357,7 +361,7 @@
                                         <p class="break-words">{{ $deposit->gateway_message }}</p>
                                     @endif
                                     @if ($deposit->status === 'awaiting_payment')
-                                        <p>Complete the payment on Paystack. This updates automatically.</p>
+                                        <p>Complete your payment. This status updates automatically.</p>
                                     @endif
                                 </div>
                             @endif
@@ -394,7 +398,7 @@
                                             <p class="mt-1 max-w-xs break-words text-xs text-slate-500">{{ $deposit->gateway_message }}</p>
                                         @endif
                                         @if ($deposit->status === 'awaiting_payment')
-                                            <p class="mt-1 max-w-xs text-xs text-slate-500">Complete the payment on Paystack. This updates automatically.</p>
+                                            <p class="mt-1 max-w-xs text-xs text-slate-500">Complete your payment. This status updates automatically.</p>
                                         @endif
                                     </td>
                                     <td class="whitespace-nowrap px-5 py-3 text-slate-700">

@@ -413,6 +413,64 @@
         </details>
     </section>
 
+    {{-- Profit from sales: admins and super admins only (computed server-side) --}}
+    @if (!empty($salesProfit))
+        @php
+            $pf = $salesProfit['totals'];
+            $pfMoney = fn ($v) => '₦'.number_format((float) $v, 2);
+        @endphp
+        <section aria-label="Profit from sales" class="overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-sm">
+            <div class="flex flex-col gap-3 border-b border-emerald-100 bg-emerald-50/60 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900 sm:text-lg">Profit from sales</h2>
+                    <p class="mt-0.5 text-xs text-slate-600">Visible to admins only. Sale revenue minus the cost recorded when each item was sold. Last {{ $salesProfit['days'] }} days.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    @foreach ($salesProfit['ranges'] as $r)
+                        <a href="{{ route(request()->route()->getName(), array_merge(request()->query(), ['store' => $store, 'chart_days' => $r])) }}"
+                           class="rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset {{ $r === $salesProfit['days'] ? 'bg-emerald-700 text-white ring-emerald-700' : 'bg-white text-slate-700 ring-slate-300' }}">Last {{ $r }} days</a>
+                    @endforeach
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-6">
+                <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                        <p class="text-[11px] font-bold uppercase tracking-wide text-slate-600">Sales revenue</p>
+                        <p class="mt-1 break-words text-base font-bold tabular-nums text-slate-900 sm:text-lg">{{ $pfMoney($pf['revenue']) }}</p>
+                    </div>
+                    <div class="rounded-xl border border-amber-100 bg-amber-50/70 p-3">
+                        <p class="text-[11px] font-bold uppercase tracking-wide text-amber-700">Cost of goods</p>
+                        <p class="mt-1 break-words text-base font-bold tabular-nums text-amber-900 sm:text-lg">{{ $pfMoney($pf['cost']) }}</p>
+                    </div>
+                    <div class="rounded-xl border border-emerald-100 bg-emerald-50/70 p-3">
+                        <p class="text-[11px] font-bold uppercase tracking-wide text-emerald-700">Gross profit</p>
+                        <p class="mt-1 break-words text-base font-bold tabular-nums text-emerald-900 sm:text-lg">{{ $pfMoney($pf['profit']) }}</p>
+                    </div>
+                    <div class="rounded-xl border border-indigo-100 bg-indigo-50/70 p-3">
+                        <p class="text-[11px] font-bold uppercase tracking-wide text-indigo-700">Margin</p>
+                        <p class="mt-1 text-base font-bold tabular-nums text-indigo-900 sm:text-lg">{{ $pf['margin_percent'] === null ? '—' : $pf['margin_percent'].'%' }}</p>
+                    </div>
+                </div>
+
+                @if ($pf['uncosted_lines'] > 0)
+                    <p class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                        {{ $pf['uncosted_lines'] }} sold {{ \Illuminate\Support\Str::plural('line', $pf['uncosted_lines']) }} had no recorded cost, so {{ $pfMoney($pf['uncosted_revenue']) }} of revenue is left out of profit and margin.
+                    </p>
+                @endif
+
+                @if (!$salesProfit['daily'] && !$salesProfit['items'])
+                    <p class="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">No sales with a recorded cost in this period yet.</p>
+                @else
+                    <div class="grid gap-4 lg:grid-cols-2">
+                        @include('stores.partials.chart', ['config' => $salesProfit['daily'], 'title' => 'Gross profit per day', 'height' => 'h-64'])
+                        @include('stores.partials.chart', ['config' => $salesProfit['items'], 'title' => 'Gross profit by item', 'height' => 'h-64', 'note' => 'Naira profit, so different units are not mixed.'])
+                    </div>
+                @endif
+            </div>
+        </section>
+    @endif
+
     {{-- Sales charts --}}
     @if (!empty($salesCharts))
         <details class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" @if (request()->has('chart_days')) open @endif>

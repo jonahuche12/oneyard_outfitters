@@ -26,6 +26,8 @@
             ['Arbitrage Pools', 'arbitrage.pools.index', 'arbitrage.pools.*', 'chart', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\ArbitragePool::class)],
             ['Arbitrage Partners', 'arbitrage.partners.index', 'arbitrage.partners.*', 'users', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\ArbitragePartner::class)],
             ['Principal Withdrawals', 'arbitrage.principal.index', 'arbitrage.principal.*', 'download', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\ArbitragePrincipalWithdrawal::class)],
+            ['KYC Reviews', 'arbitrage.kyc.index', 'arbitrage.kyc.*', 'users', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\ArbitrageKycSubmission::class)],
+            ['Interest Requests', 'arbitrage.prospects.index', 'arbitrage.prospects.*', 'users', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\ArbitrageProspect::class)],
         ],
         'Administration' => [
             ['Staff', 'staff.index', 'staff.*', 'users', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\User::class)],

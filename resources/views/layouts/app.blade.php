@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
     <link
         rel="icon"
         type="image/png"
         href="{{ asset('images/oneyard/oneyard_favicon.png') }}"
     >
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>@yield('title', $title ?? 'Dashboard') — Oneyard Outfitters</title>
 
@@ -226,6 +227,8 @@
 
             <div class="flex items-center gap-3">
 
+                @include('layouts.partials.notification-bell')
+
                 <div class="hidden text-right sm:block">
                     <div class="text-sm font-medium text-slate-900">
                         {{ auth()->user()->name }}
@@ -249,15 +252,17 @@
 
         {{-- Success Message --}}
         @if(session('status'))
-            <div class="border-b border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 sm:px-6">
-                {{ session('status') }}
+            <div class="flex items-start gap-3 border-b border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 sm:px-6 lg:px-8" role="status">
+                <svg class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.5 2.5L16 9.5"/></svg>
+                <span class="min-w-0 break-words">{{ session('status') }}</span>
             </div>
         @endif
 
         {{-- Validation / Error Message --}}
         @if($errors->any())
-            <div class="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 sm:px-6">
-                {{ $errors->first() }}
+            <div class="flex items-start gap-3 border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 sm:px-6 lg:px-8" role="alert">
+                <svg class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+                <span class="min-w-0 break-words">{{ $errors->first() }}</span>
             </div>
         @endif
 
@@ -299,10 +304,79 @@
         </main>
 
         <footer class="px-4 pb-6 text-center text-xs text-slate-500">
-            Oneyard Outfitters · Staff account access
+            Oneyard Outfitters · Secure account access
         </footer>
     </div>
 @endauth
+
+{{-- Back to top --}}
+<button
+    id="app-back-to-top"
+    type="button"
+    class="invisible fixed right-4 z-40 inline-flex h-11 w-11 translate-y-2 items-center justify-center rounded-xl bg-slate-900 text-white opacity-0 shadow-lg ring-1 ring-white/10 transition duration-200 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-300 sm:right-6"
+    style="bottom: calc(1rem + env(safe-area-inset-bottom, 0px));"
+    aria-label="Back to top"
+    aria-hidden="true"
+    tabindex="-1"
+>
+    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 19V5M5 12l7-7 7 7"/>
+    </svg>
+</button>
+
+<script>
+(function () {
+    // Guard against a second copy running (for example a stale bundle).
+    if (window.__backToTopReady) {
+        return;
+    }
+    window.__backToTopReady = true;
+
+    var button = document.getElementById('app-back-to-top');
+
+    if (!button) {
+        return;
+    }
+
+    var threshold = 400;
+    var visible = false;
+    var ticking = false;
+
+    function setVisible(show) {
+        if (show === visible) {
+            return;
+        }
+
+        visible = show;
+        button.classList.toggle('invisible', !show);
+        button.classList.toggle('opacity-0', !show);
+        button.classList.toggle('translate-y-2', !show);
+        button.setAttribute('aria-hidden', show ? 'false' : 'true');
+        button.setAttribute('tabindex', show ? '0' : '-1');
+    }
+
+    function update() {
+        ticking = false;
+        var top = window.pageYOffset || document.documentElement.scrollTop || 0;
+        setVisible(top > threshold);
+    }
+
+    window.addEventListener('scroll', function () {
+        if (!ticking) {
+            ticking = true;
+            window.requestAnimationFrame(update);
+        }
+    }, { passive: true });
+
+    button.addEventListener('click', function () {
+        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    });
+
+    update();
+})();
+</script>
 
 </body>
 </html>

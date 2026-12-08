@@ -68,4 +68,5 @@ return [
     'audit_after_failure_days' => (int) env('STORE_AUDIT_AFTER_FAILURE_DAYS', 3),
     'audit_clock_start_date' => env('STORE_AUDIT_CLOCK_START_DATE'),
 
+    'close_reminder_hour' => (int) env('STORE_CLOSE_REMINDER_HOUR', 17),
 ];

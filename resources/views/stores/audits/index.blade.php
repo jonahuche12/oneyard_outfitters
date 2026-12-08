@@ -22,6 +22,7 @@
 
 <div class="mx-auto max-w-7xl space-y-5 px-3 py-4 sm:space-y-6 sm:px-6 sm:py-8 lg:px-8">
 
+    {{-- Page identity --}}
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 px-4 py-5 text-white sm:px-6 sm:py-7">
             <a href="{{ route('stores.show', $store) }}"
@@ -29,6 +30,15 @@
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M20 12H9"/></svg>
                 {{ $store->name }}
             </a>
+
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-200 sm:text-xs">
+                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+                    Stock audits
+                </span>
+                <span class="rounded-full bg-cyan-400/15 px-2.5 py-1 text-[11px] font-bold text-cyan-300 sm:text-xs">{{ $store->name }}</span>
+            </div>
+
             <h1 class="mt-3 break-words text-2xl font-bold tracking-tight sm:text-3xl">Stock audits</h1>
             <p class="mt-1 text-xs text-slate-400 sm:text-sm">
                 Each item is counted every {{ $intervalDays }} days, when half of it has sold, and again after a failed audit.
@@ -38,94 +48,199 @@
         </div>
     </section>
 
+    {{-- Key figures --}}
     <section aria-label="Audit figures" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <article class="min-w-0 rounded-xl border border-amber-100 bg-gradient-to-br from-amber-50 to-white p-3 shadow-sm sm:p-4">
-            <p class="text-[11px] font-bold uppercase tracking-wide text-amber-700">Due now</p>
-            <p class="mt-2 text-xl font-bold tabular-nums text-amber-950 sm:text-2xl">{{ $summary['due'] }}</p>
+            <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-bold uppercase tracking-wide text-amber-700">Due now</p>
+                    <p class="mt-2 text-xl font-bold tabular-nums tracking-tight text-amber-950 sm:text-2xl">{{ $summary['due'] }}</p>
+                </div>
+                <span class="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700 sm:flex">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                </span>
+            </div>
         </article>
+
         <article class="min-w-0 rounded-xl border border-rose-100 bg-gradient-to-br from-rose-50 to-white p-3 shadow-sm sm:p-4">
-            <p class="text-[11px] font-bold uppercase tracking-wide text-rose-700">Overdue</p>
-            <p class="mt-2 text-xl font-bold tabular-nums text-rose-950 sm:text-2xl">{{ $summary['overdue'] }}</p>
+            <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-bold uppercase tracking-wide text-rose-700">Overdue</p>
+                    <p class="mt-2 text-xl font-bold tabular-nums tracking-tight text-rose-950 sm:text-2xl">{{ $summary['overdue'] }}</p>
+                </div>
+                <span class="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-700 sm:flex">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+                </span>
+            </div>
         </article>
+
         <article class="min-w-0 rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-3 shadow-sm sm:p-4">
-            <p class="text-[11px] font-bold uppercase tracking-wide text-emerald-700">Passed, last 30 days</p>
-            <p class="mt-2 text-xl font-bold tabular-nums text-emerald-950 sm:text-2xl">{{ $summary['passed'] }}</p>
+            <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-bold uppercase tracking-wide text-emerald-700">Passed, last 30 days</p>
+                    <p class="mt-2 text-xl font-bold tabular-nums tracking-tight text-emerald-950 sm:text-2xl">{{ $summary['passed'] }}</p>
+                </div>
+                <span class="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 sm:flex">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>
+                </span>
+            </div>
         </article>
+
         <article class="min-w-0 rounded-xl border border-slate-200 bg-gradient-to-br from-slate-50 to-white p-3 shadow-sm sm:p-4">
-            <p class="text-[11px] font-bold uppercase tracking-wide text-slate-600">Failed, last 30 days</p>
-            <p class="mt-2 text-xl font-bold tabular-nums text-slate-900 sm:text-2xl">{{ $summary['failed'] }}</p>
+            <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-bold uppercase tracking-wide text-slate-600">Failed, last 30 days</p>
+                    <p class="mt-2 text-xl font-bold tabular-nums tracking-tight text-slate-900 sm:text-2xl">{{ $summary['failed'] }}</p>
+                </div>
+                <span class="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600 sm:flex">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                </span>
+            </div>
         </article>
     </section>
 
     {{-- Audit queue --}}
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div class="border-b border-slate-100 bg-slate-50/60 px-4 py-4 sm:px-6">
+        <div class="flex items-center gap-3 border-b border-slate-100 bg-slate-50/60 px-4 py-4 sm:px-6">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 ring-1 ring-indigo-200">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/></svg>
+            </span>
             <h2 class="text-base font-bold tracking-tight text-slate-900 sm:text-lg">Audit queue</h2>
         </div>
 
         @if(count($queue) === 0)
-            <p class="px-4 py-8 text-center text-sm font-semibold text-slate-600">This store holds no stock to audit.</p>
-        @else
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                        <tr>
-                            <th scope="col" class="px-4 py-3">Item</th>
-                            <th scope="col" class="px-4 py-3">Unit</th>
-                            <th scope="col" class="px-4 py-3">Status</th>
-                            <th scope="col" class="whitespace-nowrap px-4 py-3">Last audit</th>
-                            <th scope="col" class="whitespace-nowrap px-4 py-3">Due on</th>
-                            <th scope="col" class="px-4 py-3"><span class="sr-only">Actions</span></th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 bg-white">
-                        @foreach($queuePage as $row)
-                            <tr class="align-top">
-                                <td class="px-4 py-3">
-                                    <p class="font-semibold text-slate-900">{{ $row['description'] }}</p>
-                                    @if($row['category'])<p class="text-xs text-slate-500">{{ $row['category'] }}</p>@endif
-                                </td>
-                                <td class="px-4 py-3 text-slate-700">{{ \Illuminate\Support\Str::headline($row['unit']) }}</td>
-                                <td class="px-4 py-3">
-                                    @if($row['due'])
-                                        <div class="flex flex-wrap gap-1">
-                                            @foreach($row['reasons'] as $reason)
-                                                <span class="inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">{{ $reasonLabel[$reason] ?? $reason }}</span>
-                                            @endforeach
-                                            @if($row['overdue'])
-                                                <span class="inline-flex rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800 ring-1 ring-inset ring-rose-200">Overdue</span>
-                                            @endif
-                                        </div>
-                                    @elseif($row['due_on'])
-                                        <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-inset ring-slate-200">Not due</span>
-                                    @else
-                                        <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 ring-1 ring-inset ring-slate-200">Nothing to count</span>
-                                    @endif
-                                </td>
-                                <td class="whitespace-nowrap px-4 py-3 text-slate-700">
-                                    @if($row['last_audit_date'])
-                                        {{ \Carbon\Carbon::parse($row['last_audit_date'])->format('j M Y') }}
-                                        <span class="ml-1 text-xs font-semibold {{ $row['last_result'] === 'pass' ? 'text-emerald-700' : 'text-rose-700' }}">{{ $row['last_result'] === 'pass' ? 'Passed' : 'Failed' }}</span>
-                                    @else
-                                        <span class="text-slate-400">Never</span>
-                                    @endif
-                                </td>
-                                <td class="whitespace-nowrap px-4 py-3 text-slate-700">{{ $row['due_on'] ? \Carbon\Carbon::parse($row['due_on'])->format('j M Y') : '—' }}</td>
-                                <td class="px-4 py-3 text-right">
-                                    @if($canRecord && $row['due'])
-                                        <button type="button" data-audit-open
-                                                data-action="{{ route('stores.audits.store', [$store, $row['id']]) }}"
-                                                data-item="{{ $row['id'] }}"
-                                                data-name="{{ $row['description'] }}"
-                                                data-unit="{{ $row['unit'] }}"
-                                                class="oy-btn oy-btn-primary min-h-10">Record audit</button>
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+            <div class="p-3 sm:p-5">
+                <div class="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-8 text-center">
+                    <span class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+                        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l1 3h6l1-3h5"/><path d="M5 5h14l2 8v6H3v-6l2-8Z"/></svg>
+                    </span>
+                    <p class="text-sm font-bold text-slate-700">This store holds no stock to audit.</p>
+                </div>
             </div>
+        @else
+            <div class="p-3 sm:p-5">
+                {{-- Mobile cards --}}
+                <div class="space-y-3 md:hidden">
+                    @foreach($queuePage as $row)
+                        <article class="overflow-hidden rounded-xl border bg-white p-3 shadow-sm {{ $row['due'] && $row['overdue'] ? 'border-rose-200' : 'border-slate-200' }}">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <p class="break-words text-sm font-bold text-slate-900">{{ $row['description'] }}</p>
+                                    @if($row['category'])<p class="mt-0.5 break-words text-xs text-slate-500">{{ $row['category'] }}</p>@endif
+                                </div>
+                                <span class="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-inset ring-slate-200">{{ \Illuminate\Support\Str::headline($row['unit']) }}</span>
+                            </div>
+
+                            <div class="mt-3 flex flex-wrap gap-1.5">
+                                @if($row['due'])
+                                    @foreach($row['reasons'] as $reason)
+                                        <span class="inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">{{ $reasonLabel[$reason] ?? $reason }}</span>
+                                    @endforeach
+                                    @if($row['overdue'])
+                                        <span class="inline-flex rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800 ring-1 ring-inset ring-rose-200">Overdue</span>
+                                    @endif
+                                @elseif($row['due_on'])
+                                    <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-inset ring-slate-200">Not due</span>
+                                @else
+                                    <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 ring-1 ring-inset ring-slate-200">Nothing to count</span>
+                                @endif
+                            </div>
+
+                            <div class="mt-3 grid grid-cols-2 gap-2">
+                                <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
+                                    <p class="text-[11px] font-bold uppercase tracking-wide text-slate-600">Last audit</p>
+                                    <p class="mt-1 text-sm font-bold text-slate-900">
+                                        @if($row['last_audit_date'])
+                                            {{ \Carbon\Carbon::parse($row['last_audit_date'])->format('j M Y') }}
+                                            <span class="block text-xs font-semibold {{ $row['last_result'] === 'pass' ? 'text-emerald-700' : 'text-rose-700' }}">{{ $row['last_result'] === 'pass' ? 'Passed' : 'Failed' }}</span>
+                                        @else
+                                            <span class="font-semibold text-slate-400">Never</span>
+                                        @endif
+                                    </p>
+                                </div>
+                                <div class="rounded-lg border border-blue-100 bg-blue-50/70 p-2.5">
+                                    <p class="text-[11px] font-bold uppercase tracking-wide text-blue-700">Due on</p>
+                                    <p class="mt-1 text-sm font-bold text-blue-900">{{ $row['due_on'] ? \Carbon\Carbon::parse($row['due_on'])->format('j M Y') : '—' }}</p>
+                                </div>
+                            </div>
+
+                            @if($canRecord && $row['due'])
+                                <div class="mt-3 border-t border-slate-100 pt-3">
+                                    <button type="button" data-audit-open
+                                            data-action="{{ route('stores.audits.store', [$store, $row['id']]) }}"
+                                            data-item="{{ $row['id'] }}"
+                                            data-name="{{ $row['description'] }}"
+                                            data-unit="{{ $row['unit'] }}"
+                                            class="oy-btn oy-btn-primary min-h-10 w-full justify-center">Record audit</button>
+                                </div>
+                            @endif
+                        </article>
+                    @endforeach
+                </div>
+
+                {{-- Tablet and desktop table --}}
+                <div class="hidden overflow-x-auto rounded-xl border border-slate-200 md:block">
+                    <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                            <tr>
+                                <th scope="col" class="px-4 py-3">Item</th>
+                                <th scope="col" class="px-4 py-3">Unit</th>
+                                <th scope="col" class="px-4 py-3">Status</th>
+                                <th scope="col" class="whitespace-nowrap px-4 py-3">Last audit</th>
+                                <th scope="col" class="whitespace-nowrap px-4 py-3">Due on</th>
+                                <th scope="col" class="px-4 py-3"><span class="sr-only">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 bg-white">
+                            @foreach($queuePage as $row)
+                                <tr class="align-top transition hover:bg-slate-50/70">
+                                    <td class="px-4 py-3">
+                                        <p class="font-semibold text-slate-900">{{ $row['description'] }}</p>
+                                        @if($row['category'])<p class="text-xs text-slate-500">{{ $row['category'] }}</p>@endif
+                                    </td>
+                                    <td class="px-4 py-3 text-slate-700">{{ \Illuminate\Support\Str::headline($row['unit']) }}</td>
+                                    <td class="px-4 py-3">
+                                        @if($row['due'])
+                                            <div class="flex flex-wrap gap-1">
+                                                @foreach($row['reasons'] as $reason)
+                                                    <span class="inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">{{ $reasonLabel[$reason] ?? $reason }}</span>
+                                                @endforeach
+                                                @if($row['overdue'])
+                                                    <span class="inline-flex rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800 ring-1 ring-inset ring-rose-200">Overdue</span>
+                                                @endif
+                                            </div>
+                                        @elseif($row['due_on'])
+                                            <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-inset ring-slate-200">Not due</span>
+                                        @else
+                                            <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 ring-1 ring-inset ring-slate-200">Nothing to count</span>
+                                        @endif
+                                    </td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-slate-700">
+                                        @if($row['last_audit_date'])
+                                            {{ \Carbon\Carbon::parse($row['last_audit_date'])->format('j M Y') }}
+                                            <span class="ml-1 text-xs font-semibold {{ $row['last_result'] === 'pass' ? 'text-emerald-700' : 'text-rose-700' }}">{{ $row['last_result'] === 'pass' ? 'Passed' : 'Failed' }}</span>
+                                        @else
+                                            <span class="text-slate-400">Never</span>
+                                        @endif
+                                    </td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-slate-700">{{ $row['due_on'] ? \Carbon\Carbon::parse($row['due_on'])->format('j M Y') : '—' }}</td>
+                                    <td class="px-4 py-3 text-right">
+                                        @if($canRecord && $row['due'])
+                                            <button type="button" data-audit-open
+                                                    data-action="{{ route('stores.audits.store', [$store, $row['id']]) }}"
+                                                    data-item="{{ $row['id'] }}"
+                                                    data-name="{{ $row['description'] }}"
+                                                    data-unit="{{ $row['unit'] }}"
+                                                    class="oy-btn oy-btn-primary min-h-10">Record audit</button>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
             @if($queuePage->hasPages())
                 <div class="border-t border-slate-100 px-4 py-3 sm:px-6">{{ $queuePage->links() }}</div>
             @endif
@@ -134,52 +249,111 @@
 
     {{-- History --}}
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div class="border-b border-slate-100 bg-slate-50/60 px-4 py-4 sm:px-6">
+        <div class="flex items-center gap-3 border-b border-slate-100 bg-slate-50/60 px-4 py-4 sm:px-6">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 ring-1 ring-slate-200">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
+            </span>
             <h2 class="text-base font-bold tracking-tight text-slate-900 sm:text-lg">Audit history</h2>
         </div>
 
         @if($history->isEmpty())
-            <p class="px-4 py-8 text-center text-sm font-semibold text-slate-600">No audits recorded yet.</p>
+            <div class="p-3 sm:p-5">
+                <div class="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-8 text-center">
+                    <span class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+                        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l1 3h6l1-3h5"/><path d="M5 5h14l2 8v6H3v-6l2-8Z"/></svg>
+                    </span>
+                    <p class="text-sm font-bold text-slate-700">No audits recorded yet.</p>
+                </div>
+            </div>
         @else
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                        <tr>
-                            <th scope="col" class="whitespace-nowrap px-4 py-3">Date</th>
-                            <th scope="col" class="px-4 py-3">Item</th>
-                            <th scope="col" class="px-4 py-3 text-right">Expected</th>
-                            <th scope="col" class="px-4 py-3 text-right">Counted</th>
-                            <th scope="col" class="px-4 py-3 text-right">Difference</th>
-                            <th scope="col" class="px-4 py-3">Result</th>
-                            <th scope="col" class="px-4 py-3">Audited by</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 bg-white">
-                        @foreach($history as $audit)
-                            <tr class="align-top">
-                                <td class="whitespace-nowrap px-4 py-3 text-slate-700">{{ $audit->business_date->format('j M Y') }}</td>
-                                <td class="px-4 py-3">
-                                    <p class="font-semibold text-slate-900">{{ $audit->item?->description }}</p>
-                                    @if($audit->note)<p class="mt-1 max-w-xs break-words text-xs text-slate-600">{{ $audit->note }}</p>@endif
-                                </td>
-                                <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-800">{{ $qty($audit->expected_quantity) }} {{ $audit->item?->unit }}</td>
-                                <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-800">{{ $qty($audit->counted_quantity) }}</td>
-                                <td class="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums {{ $audit->isSurplus() ? 'text-indigo-700' : ($audit->shortage() !== '0.000' ? 'text-rose-700' : 'text-slate-700') }}">
-                                    {{ bccomp((string) $audit->variance, '0', 3) === 1 ? '+' : '' }}{{ $qty($audit->variance) ?: '0' }}
-                                </td>
-                                <td class="px-4 py-3">
+            <div class="p-3 sm:p-5">
+                {{-- Mobile cards --}}
+                <div class="space-y-3 md:hidden">
+                    @foreach($history as $audit)
+                        <article class="overflow-hidden rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <p class="break-words text-sm font-bold text-slate-900">{{ $audit->item?->description }}</p>
+                                    <p class="mt-0.5 text-xs text-slate-500">{{ $audit->business_date->format('j M Y') }}</p>
+                                </div>
+                                <div class="flex shrink-0 flex-col items-end gap-1">
                                     @if($audit->passed())
                                         <span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">Passed</span>
-                                        @if($audit->isSurplus())<span class="ml-1 inline-flex rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200">Surplus</span>@endif
+                                        @if($audit->isSurplus())<span class="inline-flex rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200">Surplus</span>@endif
                                     @else
                                         <span class="inline-flex rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-200">Failed</span>
                                     @endif
-                                </td>
-                                <td class="px-4 py-3 text-slate-700">{{ $audit->auditor?->name }}</td>
+                                </div>
+                            </div>
+
+                            <div class="mt-3 grid grid-cols-3 gap-2">
+                                <div class="min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
+                                    <p class="text-[11px] font-bold uppercase tracking-wide text-slate-600">Expected</p>
+                                    <p class="mt-1 break-words text-sm font-bold tabular-nums text-slate-900">{{ $qty($audit->expected_quantity) }} <span class="text-xs font-medium text-slate-500">{{ $audit->item?->unit }}</span></p>
+                                </div>
+                                <div class="min-w-0 rounded-lg border border-blue-100 bg-blue-50/70 p-2.5">
+                                    <p class="text-[11px] font-bold uppercase tracking-wide text-blue-700">Counted</p>
+                                    <p class="mt-1 break-words text-sm font-bold tabular-nums text-blue-900">{{ $qty($audit->counted_quantity) }}</p>
+                                </div>
+                                <div class="min-w-0 rounded-lg border p-2.5 {{ $audit->isSurplus() ? 'border-indigo-100 bg-indigo-50/70' : ($audit->shortage() !== '0.000' ? 'border-rose-100 bg-rose-50/70' : 'border-slate-200 bg-slate-50/70') }}">
+                                    <p class="text-[11px] font-bold uppercase tracking-wide {{ $audit->isSurplus() ? 'text-indigo-700' : ($audit->shortage() !== '0.000' ? 'text-rose-700' : 'text-slate-600') }}">Difference</p>
+                                    <p class="mt-1 break-words text-sm font-bold tabular-nums {{ $audit->isSurplus() ? 'text-indigo-700' : ($audit->shortage() !== '0.000' ? 'text-rose-700' : 'text-slate-700') }}">{{ bccomp((string) $audit->variance, '0', 3) === 1 ? '+' : '' }}{{ $qty($audit->variance) ?: '0' }}</p>
+                                </div>
+                            </div>
+
+                            @if($audit->note)
+                                <p class="mt-3 break-words rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">{{ $audit->note }}</p>
+                            @endif
+
+                            <div class="mt-3 flex items-start justify-between gap-3 border-t border-slate-100 pt-3 text-xs">
+                                <span class="text-slate-500">Audited by</span>
+                                <span class="min-w-0 break-words text-right font-medium text-slate-800">{{ $audit->auditor?->name }}</span>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+
+                {{-- Tablet and desktop table --}}
+                <div class="hidden overflow-x-auto rounded-xl border border-slate-200 md:block">
+                    <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                            <tr>
+                                <th scope="col" class="whitespace-nowrap px-4 py-3">Date</th>
+                                <th scope="col" class="px-4 py-3">Item</th>
+                                <th scope="col" class="px-4 py-3 text-right">Expected</th>
+                                <th scope="col" class="px-4 py-3 text-right">Counted</th>
+                                <th scope="col" class="px-4 py-3 text-right">Difference</th>
+                                <th scope="col" class="px-4 py-3">Result</th>
+                                <th scope="col" class="px-4 py-3">Audited by</th>
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 bg-white">
+                            @foreach($history as $audit)
+                                <tr class="align-top transition hover:bg-slate-50/70">
+                                    <td class="whitespace-nowrap px-4 py-3 text-slate-700">{{ $audit->business_date->format('j M Y') }}</td>
+                                    <td class="px-4 py-3">
+                                        <p class="font-semibold text-slate-900">{{ $audit->item?->description }}</p>
+                                        @if($audit->note)<p class="mt-1 max-w-xs break-words text-xs text-slate-600">{{ $audit->note }}</p>@endif
+                                    </td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-800">{{ $qty($audit->expected_quantity) }} {{ $audit->item?->unit }}</td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-800">{{ $qty($audit->counted_quantity) }}</td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums {{ $audit->isSurplus() ? 'text-indigo-700' : ($audit->shortage() !== '0.000' ? 'text-rose-700' : 'text-slate-700') }}">
+                                        {{ bccomp((string) $audit->variance, '0', 3) === 1 ? '+' : '' }}{{ $qty($audit->variance) ?: '0' }}
+                                    </td>
+                                    <td class="px-4 py-3">
+                                        @if($audit->passed())
+                                            <span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">Passed</span>
+                                            @if($audit->isSurplus())<span class="ml-1 inline-flex rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200">Surplus</span>@endif
+                                        @else
+                                            <span class="inline-flex rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-200">Failed</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-4 py-3 text-slate-700">{{ $audit->auditor?->name }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
             </div>
             <div class="border-t border-slate-100 px-4 py-3 sm:px-6">{{ $history->links() }}</div>
         @endif
@@ -197,13 +371,23 @@
                 <input type="hidden" name="_dialog" value="audit">
                 <input type="hidden" name="_audit_item" id="audit-item-id" value="{{ $reopen['id'] ?? '' }}">
 
-                <div class="border-b border-slate-100 bg-indigo-50/60 px-5 py-4">
-                    <h3 id="audit-dialog-title" class="text-base font-bold tracking-tight text-slate-900">Record audit</h3>
-                    <p id="audit-item-name" class="mt-0.5 break-words text-sm font-semibold text-indigo-900">{{ $reopen['description'] ?? '' }}</p>
+                <div class="flex items-center gap-3 border-b border-slate-100 bg-indigo-50/60 px-5 py-4">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 ring-1 ring-indigo-200">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+                    </span>
+                    <div class="min-w-0">
+                        <h3 id="audit-dialog-title" class="text-base font-bold tracking-tight text-slate-900">Record audit</h3>
+                        <p id="audit-item-name" class="mt-0.5 break-words text-sm font-semibold text-indigo-900">{{ $reopen['description'] ?? '' }}</p>
+                    </div>
                 </div>
 
                 <div class="space-y-4 p-5">
-                    <p class="text-xs leading-5 text-slate-600">Count what is physically available and enter it below. The expected quantity is deliberately not shown.</p>
+                    <div class="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
+                        <span class="mt-0.5 shrink-0 text-slate-400">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg>
+                        </span>
+                        <p class="min-w-0">Count what is physically available and enter it below. The expected quantity is deliberately not shown.</p>
+                    </div>
 
                     <div>
                         <label for="audit-counted" class="block text-sm font-semibold text-slate-700">

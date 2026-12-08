@@ -38,10 +38,25 @@ class StoreDashboardController extends Controller
         $cash = new StoreCashMetrics($store, $from, $to);
 
         $performance = $metrics->performance();
+        $canViewProfit = $request->user()->can('viewProfit', $store);
         $inventory = $metrics->inventory();
         $reconciliation = $cash->reconciliation();
         $remittance = $cash->remittanceStatus();
         $stockAccountability = (new StoreStockAccountability($store))->items();
+
+
+        if (! $canViewProfit) {
+            // Cost and margin never leave the server for non-admins. Neutral values
+            // keep the rest of the page working.
+            $performance['cost_of_goods_sold'] = '0.00';
+            $performance['gross_margin'] = '0.00';
+            $performance['margin_percent'] = null;
+            $performance['uncosted_lines'] = 0;
+            $performance['units_by_type'] = [];
+            $performance['top_items'] = is_array($performance['top_items'] ?? null)
+                ? array_map(fn ($item) => array_merge($item, ['cost' => null]), $performance['top_items'])
+                : ($performance['top_items'] ?? []);
+        }
 
         $charts = [
             'remittance' => StoreDashboardCharts::remittance($remittance['latest']),
@@ -51,7 +66,9 @@ class StoreDashboardController extends Controller
             'expense_types' => StoreDashboardCharts::expenseTypes($performance['expenses']),
             'payment_methods' => StoreDashboardCharts::paymentMethods($performance['collections_by_method']),
             'receivables_age' => StoreDashboardCharts::receivablesAge($performance['receivables']['buckets']),
-            'margin_by_unit' => StoreDashboardCharts::marginByUnit($performance['units_by_type']),
+            'margin_by_unit' => $canViewProfit
+                ? StoreDashboardCharts::marginByUnit($performance['units_by_type'])
+                : null,
             'top_items' => StoreDashboardCharts::topItems($performance['top_items']),
             'stock_value' => StoreDashboardCharts::stockValueByCategory($inventory['by_category']),
             'stock_comparison' => StoreDashboardCharts::stockComparison($stockAccountability['items']),
@@ -63,6 +80,7 @@ class StoreDashboardController extends Controller
             'from' => $from,
             'to' => $to,
             'performance' => $performance,
+            'canViewProfit' => $canViewProfit,
             'inventory' => $inventory,
             'charts' => $charts,
             'recent' => $metrics->recent(),
