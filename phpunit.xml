@@ -18,6 +18,7 @@
         </include>
     </source>
     <php>
+        <env name="ARBITRAGE_AUTO_REINVEST_ENABLED" value="false"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
@@ -35,5 +36,7 @@
         <env name="SUPER_ADMIN_NAME" value="Super Administrator"/>
     <env name="SUPER_ADMIN_EMAIL" value="admin@oneyard.test"/>
     <env name="SUPER_ADMIN_PASSWORD" value="ChangeThisDevelopmentPassword123!"/>
-</php>
+    <env name="ARBITRAGE_KYC_REQUIRED" value="false"/>
+    <env name="ARBITRAGE_MANUAL_DEPOSITS" value="false"/>
+    </php>
 </phpunit>

@@ -2,6 +2,10 @@
 
 return [
 
+    // Partners declare bank-transfer deposits manually only when true. Paystack is the default.
+    'manual_deposits_enabled' => env('ARBITRAGE_MANUAL_DEPOSITS', false),
+
+
     /*
     | Arbitrage partnership. The weekly pool is pool_rate x the total net
     | profit of all stores for the cycle (stores with a loss reduce the total;
@@ -15,6 +19,13 @@ return [
 
     /* Smallest amount a partner may reinvest from earnings (NGN). */
     'reinvest_minimum' => (float) env('ARBITRAGE_REINVEST_MINIMUM', 1000),
+
+    /*
+    | Automatic reinvestment: a partner may choose to move a share of each pool
+    | payout into principal. Off until the terms cover it (set the env value to
+    | true only after that is confirmed).
+    */
+    'auto_reinvest_enabled' => (bool) env('ARBITRAGE_AUTO_REINVEST_ENABLED', false),
 
     /*
     | Deposits: the smallest amount a partner may declare (NGN) and how many
@@ -32,7 +43,7 @@ return [
     'principal_withdraw_minimum' => (float) env('ARBITRAGE_PRINCIPAL_WITHDRAW_MINIMUM', 1000),
 
     /* Stored with each partner's consent. Change it whenever the terms change. */
-    'terms_version' => env('ARBITRAGE_TERMS_VERSION', 'draft-1'),
+    'terms_version' => env('ARBITRAGE_TERMS_VERSION', 'draft-2'),
 
     /*
     | Revised pool rules (used by arbitrage:simulate now; the live pool adopts them
@@ -44,9 +55,23 @@ return [
     */
     'rules' => [
         'rate' => (float) env('ARBITRAGE_RULES_RATE', 0.15),
-        'annual_cap' => (float) env('ARBITRAGE_RULES_ANNUAL_CAP', 0.15),
+        'annual_cap' => (float) env('ARBITRAGE_RULES_ANNUAL_CAP', 0.30),
         'cover_threshold' => (float) env('ARBITRAGE_RULES_COVER_THRESHOLD', 1.25),
         'effective_date' => env('ARBITRAGE_RULES_EFFECTIVE_DATE'),
     ],
 
+    'kyc' => [
+        // Off until the review screens exist and the lawyer approves the consent wording.
+        'required_for_deposits' => env('ARBITRAGE_KYC_REQUIRED', false),
+        'consent_version' => env('ARBITRAGE_KYC_CONSENT_VERSION', 'draft-1'),
+        'max_document_kb' => 5120,
+        // Allowed next-of-kin relationships (form select and server validation).
+        'relationships' => ['Father', 'Mother', 'Brother', 'Sister', 'Spouse', 'Son', 'Daughter', 'Uncle', 'Aunt', 'Cousin', 'Grandparent', 'Guardian', 'Friend', 'Other'],
+        // Saved form progress (non-sensitive fields only). Each save restarts this window.
+        'draft_minutes' => env('ARBITRAGE_KYC_DRAFT_MINUTES', 120),
+    ],
+    'prospects' => [
+        // The staff onboarding WhatsApp template says "staff". Keep off until a partner template is approved in Meta.
+        'whatsapp_onboarding' => env('ARBITRAGE_PROSPECT_WHATSAPP', false),
+    ],
 ];

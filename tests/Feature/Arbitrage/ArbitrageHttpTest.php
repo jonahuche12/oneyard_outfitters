@@ -78,7 +78,8 @@ class ArbitrageHttpTest extends TestCase
             ->get(route('arbitrage.partner.show'))
             ->assertOk()
             ->assertSee('Arbitrage partnership')
-            ->assertSee('Declare a deposit')
+            ->assertSee('Pay with Paystack')
+            ->assertDontSee('Declare a deposit')
             ->assertSee('Reinvest earnings');
     }
 
@@ -117,6 +118,7 @@ class ArbitrageHttpTest extends TestCase
 
     public function test_a_partner_declares_a_deposit_through_the_form(): void
     {
+        config(['arbitrage.manual_deposits_enabled' => true]);
         $partner = $this->partner();
 
         $this->actingAs($partner)
@@ -137,6 +139,7 @@ class ArbitrageHttpTest extends TestCase
 
     public function test_declaring_without_accepting_the_terms_is_refused(): void
     {
+        config(['arbitrage.manual_deposits_enabled' => true]);
         $partner = $this->partner(['terms_version' => null, 'terms_accepted_at' => null]);
 
         $this->actingAs($partner)
@@ -148,6 +151,32 @@ class ArbitrageHttpTest extends TestCase
             ->assertSessionHasErrors('terms');
 
         $this->assertSame(0, ArbitrageDeposit::query()->count());
+    }
+
+    public function test_a_direct_post_is_refused_while_manual_deposits_are_off(): void
+    {
+        $partner = $this->partner();
+
+        $this->actingAs($partner)
+            ->from(route('arbitrage.partner.show'))
+            ->post(route('arbitrage.partner.deposits.store'), [
+                'amount' => '50000',
+                'method' => 'cash',
+            ])
+            ->assertRedirect(route('arbitrage.partner.show'))
+            ->assertSessionHasErrors('amount');
+
+        $this->assertSame(0, ArbitrageDeposit::query()->count());
+    }
+
+    public function test_the_declare_card_shows_when_manual_deposits_are_on(): void
+    {
+        config(['arbitrage.manual_deposits_enabled' => true]);
+
+        $this->actingAs($this->partner())
+            ->get(route('arbitrage.partner.show'))
+            ->assertOk()
+            ->assertSee('Declare a deposit');
     }
 
     public function test_a_partner_reinvests_earnings_through_the_form(): void
@@ -198,7 +227,7 @@ class ArbitrageHttpTest extends TestCase
             ->assertSee('Confirm');
     }
 
-    public function test_admin_can_view_the_queue_but_not_confirm(): void
+    public function test_admin_can_view_the_queue_and_confirm(): void
     {
         $partner = $this->partner();
         $deposit = $this->deposit($partner);
@@ -207,11 +236,11 @@ class ArbitrageHttpTest extends TestCase
         $this->actingAs($admin)
             ->get(route('arbitrage.deposits.index'))
             ->assertOk()
-            ->assertSee('Another reviewer must confirm this deposit.');
+            ->assertSee('Confirm');
 
-        $this->actingAs($admin)->post(route('arbitrage.deposits.confirm', $deposit))->assertForbidden();
+        $this->actingAs($admin)->post(route('arbitrage.deposits.confirm', $deposit))->assertRedirect();
 
-        $this->assertSame('pending', $deposit->fresh()->status);
+        $this->assertSame('confirmed', $deposit->fresh()->status);
     }
 
     public function test_finance_confirms_a_deposit_and_principal_is_written(): void

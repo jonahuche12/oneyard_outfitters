@@ -60,6 +60,7 @@ class ArbitragePartnerController extends Controller
             'principalMinimum' => (float) config('arbitrage.principal_withdraw_minimum', 1000),
             'principalNoticeDays' => (int) config('arbitrage.principal_notice_days', 30),
             'partner' => $partner,
+            'kycBlocked' => \App\Support\Arbitrage\ArbitrageKycGate::required() && ! \App\Support\Arbitrage\ArbitrageKycGate::approved($user->id),
             'termsOk' => (bool) $termsOk,
             'termsVersion' => $termsVersion,
             'principal' => $principal,
@@ -88,6 +89,11 @@ class ArbitragePartnerController extends Controller
 
     public function storeDeposit(Request $request, SubmitArbitrageDeposit $action): RedirectResponse
     {
+        if (! config('arbitrage.manual_deposits_enabled', false)) {
+            return redirect()->route('arbitrage.partner.show')
+                ->withErrors(['amount' => 'Manual deposits are not available right now. Please pay with Paystack.']);
+        }
+
         $action->execute($request->user(), $request->user(), [
             'amount' => $request->input('amount'),
             'method' => $request->input('method'),
