@@ -36,7 +36,7 @@ rsync -a \
   --exclude 'tests' --exclude 'docs' --exclude '.claude' --exclude '.mcp.json' \
   --exclude 'boost.json' --exclude 'CLAUDE.md' --exclude 'AGENTS.md' \
   --exclude 'database/database.sqlite' --exclude 'storage/*' --exclude '*.log' \
-  --exclude 'release.zip' ./ "$TMP/"
+  --exclude 'release.zip' --exclude '.env.*' --exclude '*.bak*' --exclude '*.orig' --exclude '*.backup' --exclude '*~' --exclude '*.partial_*' --exclude '/sys' ./ "$TMP/"
 
 echo "---- production vendor"
 ( cd "$TMP" && composer install --no-dev --optimize-autoloader --no-interaction >/dev/null 2>&1 ) \
