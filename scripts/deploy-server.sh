@@ -2,7 +2,6 @@
 # HOST: verify the uploaded zip, then deploy.
 # Usage (from ~/domains/oneyardoutfitters):  bash deploy-server.sh <expected-sha256>
 set -euo pipefail
-umask 077
 
 EXPECTED="${1:-}"
 PUBLIC="$HOME/domains/oneyardoutfitters.com/public_html"
@@ -32,7 +31,7 @@ if [ "$bk" != "n" ]; then
   DBN="$(grep -E '^DB_DATABASE=' .env | cut -d= -f2- | tr -d "\"'")"
   BK="$HOME/db-backup-$(date +%F-%H%M).sql"
   echo "Enter the database password when asked."
-  mariadb-dump -u "$DBU" -p "$DBN" > "$BK"
+  ( umask 077; mariadb-dump -u "$DBU" -p "$DBN" > "$BK" )
   [ "$(stat -c %s "$BK")" -gt 2000 ] || fail "backup looks empty: $BK"
   echo "backup OK: $BK"
 fi
