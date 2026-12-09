@@ -368,4 +368,34 @@ class NotificationFeedRulesTest extends TestCase
 
         $this->assertNotContains('store-audits', $this->keys(User::factory()->create(['is_active' => true])));
     }
+
+    public function test_plain_store_staff_only_see_their_own_stores_audit_count(): void
+    {
+        Cache::flush();
+        $this->fakeDue(3);
+        $this->store();
+        $this->store();
+        $assistant = $this->staff($this->store(), 'assistant');
+
+        $keys = $this->keys($assistant);
+        $item = $this->item($assistant, 'store-audits');
+
+        $this->assertNotContains('stock-audits', $keys);
+        $this->assertStringContainsString('3 items in your store are due', $item['text']);
+    }
+
+    public function test_audit_staff_assigned_to_a_store_see_both_their_store_and_the_others(): void
+    {
+        Cache::flush();
+        $this->fakeDue(2);
+        $this->store();
+        $own = $this->store();
+        $finance = $this->finance();
+        $this->assign($own, $finance, 'assistant');
+
+        $keys = $this->keys($finance);
+
+        $this->assertContains('store-audits', $keys);
+        $this->assertContains('stock-audits', $keys);
+    }
 }
