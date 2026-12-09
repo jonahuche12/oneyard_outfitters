@@ -239,12 +239,7 @@
                     </div>
                 </div>
 
-                <div
-                    class="oy-avatar oy-avatar-round"
-                    aria-label="{{ auth()->user()->name }}"
-                >
-                    {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-                </div>
+                <x-ui.avatar :user="auth()->user()" />
 
             </div>
 

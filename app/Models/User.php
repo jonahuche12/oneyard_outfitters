@@ -44,6 +44,14 @@ class User extends Authenticatable
         return $this->belongsToMany(Role::class, 'role_user');
     }
 
+    /** Owner-only picture URL, or null when none is set (callers show the letter circle). */
+    public function profilePhotoUrl(): ?string
+    {
+        return $this->profile_photo_path
+            ? route('profile.photo', ['v' => substr(md5($this->profile_photo_path), 0, 8)])
+            : null;
+    }
+
     public function hasPermission(string $permission): bool
     {
         return $this->roles()

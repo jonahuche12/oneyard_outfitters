@@ -39,6 +39,7 @@
             ['Arbitrage', 'arbitrage.partner.show', 'arbitrage.partner.*', 'chart', \Illuminate\Support\Facades\Gate::allows('area', \App\Models\ArbitragePartner::class)],
             ['My Store', 'my-store', 'my-store', 'store', (bool) $navUser?->activeStoreAssignment()->exists()],
             ['Credit', 'my-store.credit', 'my-store.credit', 'wallet', (bool) $navUser?->activeStoreAssignment()->exists()],
+            ['My Profile', 'profile.show', 'profile.*', 'user', true],
             ['Audits', 'my-store.audits', 'my-store.audits', 'shield', (bool) $navUser?->activeStoreAssignment()->exists()],
         ],
     ];

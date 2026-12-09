@@ -852,3 +852,10 @@ Route::middleware(['auth', 'active'])->prefix('arbitrage/kyc')->name('arbitrage.
 });
 
 Route::middleware(['auth', 'active'])->get('/notifications/feed', [\App\Http\Controllers\NotificationFeedController::class, 'index'])->name('notifications.feed');
+
+Route::middleware(['auth', 'active'])->prefix('profile')->name('profile.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\ProfileController::class, 'show'])->name('show');
+    Route::get('/photo', [\App\Http\Controllers\ProfileController::class, 'photo'])->middleware('throttle:120,1')->name('photo');
+    Route::post('/photo', [\App\Http\Controllers\ProfileController::class, 'update'])->middleware('throttle:10,1')->name('photo.update');
+    Route::delete('/photo', [\App\Http\Controllers\ProfileController::class, 'destroy'])->middleware('throttle:10,1')->name('photo.destroy');
+});
