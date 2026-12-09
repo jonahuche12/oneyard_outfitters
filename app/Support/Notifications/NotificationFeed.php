@@ -26,6 +26,17 @@ class NotificationFeed
 
         if ($assignment && $store && ($store->is_active ?? true)) {
             $items = array_merge($items, self::storeItems($assignment, (int) $store->id));
+
+            // Store staff (coordinator or assistant): count only, so audits stay blind.
+            $storeId = (int) $store->id;
+            $n = Cache::remember('notif.store.audit.count.'.$storeId, 300, function () use ($storeId) {
+                $rows = app(\App\Support\Stores\StockAuditDue::class)->forStore($storeId);
+
+                return count(array_filter($rows, fn ($r) => ! empty($r['due'])));
+            });
+            if ($n > 0) {
+                $items[] = self::item('store-audits', 'Stock ready for audit', $n.' '.($n === 1 ? 'item in your store is' : 'items in your store are').' due for audit.', self::url('my-store.audits'), 'info');
+            }
         }
 
         if ($user->hasPermission('stores.remittances.review')) {

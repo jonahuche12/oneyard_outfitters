@@ -306,4 +306,66 @@ class NotificationFeedRulesTest extends TestCase
 
         $this->assertNotContains('remit-funds', $this->keys($coord));
     }
+
+    public function test_an_assistant_is_reminded_of_items_due_for_audit_in_their_store(): void
+    {
+        Cache::flush();
+        $this->fakeDue(2);
+        $store = $this->store();
+        $assistant = $this->staff($store, 'assistant');
+
+        $item = $this->item($assistant, 'store-audits');
+
+        $this->assertNotNull($item);
+        $this->assertStringContainsString('2 items in your store are due', $item['text']);
+        $this->assertSame(route('my-store.audits', [], false), $item['url']);
+    }
+
+    public function test_a_coordinator_gets_the_same_store_audit_reminder(): void
+    {
+        Cache::flush();
+        $this->fakeDue(1);
+        $coord = $this->staff($this->store(), 'coordinator');
+
+        $this->assertContains('store-audits', $this->keys($coord));
+    }
+
+    public function test_no_store_audit_reminder_when_nothing_is_due(): void
+    {
+        Cache::flush();
+        $this->fakeDue(0);
+        $assistant = $this->staff($this->store(), 'assistant');
+
+        $this->assertNotContains('store-audits', $this->keys($assistant));
+    }
+
+    public function test_no_store_audit_reminder_after_the_assignment_ends(): void
+    {
+        Cache::flush();
+        $this->fakeDue(3);
+        $assistant = $this->staff($this->store(), 'assistant');
+        StoreStaff::query()->where('user_id', $assistant->id)->update(['ends_at' => now()->subHour()]);
+
+        $this->assertNotContains('store-audits', $this->keys($assistant));
+    }
+
+    public function test_no_store_audit_reminder_for_an_inactive_store(): void
+    {
+        Cache::flush();
+        $this->fakeDue(3);
+        $store = $this->store();
+        $assistant = $this->staff($store, 'assistant');
+        $store->forceFill(['is_active' => false])->save();
+
+        $this->assertNotContains('store-audits', $this->keys($assistant));
+    }
+
+    public function test_users_outside_any_store_get_no_store_audit_reminder(): void
+    {
+        Cache::flush();
+        $this->fakeDue(3);
+        $this->store();
+
+        $this->assertNotContains('store-audits', $this->keys(User::factory()->create(['is_active' => true])));
+    }
 }
