@@ -51,10 +51,17 @@ class StoreExpense extends Model
         self::PAYMENT_TRANSFER,
     ];
 
-    public const THRESHOLD_EXCLUDED_CATEGORIES = [
+    /**
+     * Money out that is the cost of running the company, not a running cost of
+     * the store: restocking and paying debts. Never counted against profit.
+     */
+    public const NON_OPERATING_CATEGORIES = [
         self::CATEGORY_GOODS_PURCHASE,
         self::CATEGORY_DEBT_REPAYMENT,
     ];
+
+    /** Left out of the daily expense threshold (same set today, kept as its own name). */
+    public const THRESHOLD_EXCLUDED_CATEGORIES = self::NON_OPERATING_CATEGORIES;
 
     protected function casts(): array
     {

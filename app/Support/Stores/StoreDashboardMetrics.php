@@ -278,12 +278,17 @@ class StoreDashboardMetrics
         $total = '0.00';
         $goods = '0.00';
         $debt = '0.00';
+        $nonOperating = '0.00';
         $byCategory = [];
         $byMethod = [];
 
         foreach ($rows as $row) {
             $amount = self::money($row->amount);
             $total = bcadd($total, $amount, 2);
+
+            if (in_array($row->category, StoreExpense::NON_OPERATING_CATEGORIES, true)) {
+                $nonOperating = bcadd($nonOperating, $amount, 2);
+            }
 
             if ($row->category === StoreExpense::CATEGORY_GOODS_PURCHASE) {
                 $goods = bcadd($goods, $amount, 2);
@@ -297,7 +302,7 @@ class StoreDashboardMetrics
 
         return [
             'total' => $total,
-            'operating' => bcsub(bcsub($total, $goods, 2), $debt, 2),
+            'operating' => bcsub($total, $nonOperating, 2),
             'goods_purchase' => $goods,
             'debt_repayment' => $debt,
             'by_category' => $this->sortDescending($byCategory),
