@@ -146,6 +146,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/stores/{store}/debts/{debt}/payments/{payment}/receipt', [\App\Http\Controllers\StoreDebtController::class, 'receipt'])->name('stores.debts.receipt');
     Route::get('/stores/{store}/audits', [\App\Http\Controllers\StockAuditController::class, 'index'])->name('stores.audits.index');
     Route::post('/stores/{store}/audits/{stockItem}', [\App\Http\Controllers\StockAuditController::class, 'store'])->name('stores.audits.store');
+    Route::post('/stores/{store}/audits/{audit}/redo', [\App\Http\Controllers\StockAuditController::class, 'redo'])->name('stores.audits.redo');
     Route::get('/stock-audits', [\App\Http\Controllers\StockAuditOverviewController::class, 'index'])->name('stock-audits.index');
 
     Route::get('/store-credit', [\App\Http\Controllers\StoreCreditAdminController::class, 'index'])->name('store-credit.manage.index');

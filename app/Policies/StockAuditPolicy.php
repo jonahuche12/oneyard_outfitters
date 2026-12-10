@@ -34,6 +34,16 @@ class StockAuditPolicy
     }
 
     /**
+     * Called as: Gate::authorize('redo', [StockAudit::class, $store]).
+     * Same people as recording: auditors who do not work in the store. The
+     * 48-hour window and the one-redo rule are enforced by RedoStockAudit.
+     */
+    public function redo(User $user, Store $store): bool
+    {
+        return $this->record($user, $store);
+    }
+
+    /**
      * Called as: Gate::authorize('viewOverview', StockAudit::class).
      * The cross-store audit overview is for auditors only.
      */

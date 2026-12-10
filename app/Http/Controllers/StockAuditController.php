@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Stock\RecordStockAudit;
+use App\Actions\Stock\RedoStockAudit;
 use App\Models\StockAudit;
 use App\Models\StockItem;
 use App\Models\Store;
@@ -77,6 +78,7 @@ class StockAuditController extends Controller
         $since = CarbonImmutable::parse($today, StoreBusinessDay::timezone())->subDays(30)->toDateString();
 
         $recent = StockAudit::query()
+            ->current()
             ->where('store_id', $store->id)
             ->whereDate('business_date', '>=', $since)
             ->selectRaw('result, COUNT(*) AS total')
@@ -89,12 +91,36 @@ class StockAuditController extends Controller
 
         $history = StockAudit::query()
             ->where('store_id', $store->id)
-            ->with(['item:id,description,unit', 'auditor:id,name'])
+            ->with(['item:id,description,unit', 'auditor:id,name', 'redone:id,redoes_audit_id'])
             ->latest('id')
             ->paginate(self::HISTORY_PER_PAGE, ['*'], 'history', $historyPageNumber)
             ->withQueryString();
 
+        $canRedo = Gate::allows('redo', [StockAudit::class, $store]);
+
+        // Reopen the redo dialog after a validation error, for this store's audits only.
+        $reopenRedo = $canRedo && $request->old('_dialog') === 'redo'
+            ? StockAudit::query()
+                ->where('store_id', $store->id)
+                ->with('item:id,description,unit')
+                ->find((int) $request->old('_redo_audit'))
+            : null;
+
+        // Blind redo: hide figures for items that can still be redone by this user.
+        $blindItems = $canRedo
+            ? StockAudit::query()
+                ->current()
+                ->where('store_id', $store->id)
+                ->where('audited_at', '>', now()->subHours(StockAudit::redoWindowHours()))
+                ->pluck('stock_item_id')
+                ->map(fn ($id) => (int) $id)
+                ->all()
+            : [];
+
         return view('stores.audits.index', [
+            'blindItems' => $blindItems,
+            'canRedo' => $canRedo,
+            'reopenRedo' => $reopenRedo,
             'store' => $store,
             'queue' => $queue,
             'queuePage' => $queuePage,
@@ -109,6 +135,21 @@ class StockAuditController extends Controller
             'intervalDays' => (int) config('stores.audit_interval_days', 14),
             'tolerance' => (float) config('stores.audit_tolerance', 3),
         ]);
+    }
+
+    public function redo(Request $request, Store $store, StockAudit $audit, RedoStockAudit $action): RedirectResponse
+    {
+        abort_unless((int) $audit->store_id === (int) $store->id, 404);
+
+        $redo = $action->execute($request->user(), $store, $audit, $request->only([
+            'counted_quantity', 'redo_reason', 'note',
+        ]));
+
+        $message = $redo->passed()
+            ? 'Audit redone: passed.'
+            : 'Audit redone: FAILED.';
+
+        return redirect()->route('stores.audits.index', $store)->with('status', $message);
     }
 
     public function mine(Request $request): RedirectResponse
@@ -126,16 +167,9 @@ class StockAuditController extends Controller
             'counted_quantity', 'note',
         ]));
 
-        $unit = $stockItem->unit;
-
         $message = $audit->passed()
             ? 'Audit recorded: passed.'
-            : 'Audit recorded: FAILED, short by '.rtrim(rtrim($audit->shortage(), '0'), '.').' '.$unit
-                .'. The item will be due again in '.(int) config('stores.audit_after_failure_days', 3).' days.';
-
-        if ($audit->passed() && $audit->isSurplus()) {
-            $message .= ' More than the records expected was counted; this is flagged for review.';
-        }
+            : 'Audit recorded: FAILED. The item will be due again in '.(int) config('stores.audit_after_failure_days', 3).' days.';
 
         return redirect()->route('stores.audits.index', $store)->with('status', $message);
     }

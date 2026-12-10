@@ -67,6 +67,8 @@ return [
     'audit_tolerance' => (float) env('STORE_AUDIT_TOLERANCE', 3),
     'audit_after_failure_days' => (int) env('STORE_AUDIT_AFTER_FAILURE_DAYS', 3),
     'audit_clock_start_date' => env('STORE_AUDIT_CLOCK_START_DATE'),
+    // An audit can be redone this many hours after it was recorded (strict elapsed time).
+    'audit_redo_hours' => (int) env('STORE_AUDIT_REDO_HOURS', 48),
 
     'close_reminder_hour' => (int) env('STORE_CLOSE_REMINDER_HOUR', 17),
 ];

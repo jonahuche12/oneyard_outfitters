@@ -309,6 +309,7 @@ class StockItemController extends Controller
                 'due_on' => $due['due_on'] ?? null,
                 'last_date' => $due['last_audit_date'] ?? null,
                 'recent' => \App\Models\StockAudit::query()
+                    ->current()
                     ->where('store_id', $contextStore->id)
                     ->where('stock_item_id', $stockItem->id)
                     ->with('auditor:id,name')

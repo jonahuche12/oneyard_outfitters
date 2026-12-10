@@ -20,6 +20,7 @@ class StockAuditOverviewController extends Controller
         $since = CarbonImmutable::parse($today, StoreBusinessDay::timezone())->subDays(30)->toDateString();
 
         $recent = StockAudit::query()
+            ->current()
             ->whereDate('business_date', '>=', $since)
             ->selectRaw('store_id, result, COUNT(*) AS total')
             ->groupBy('store_id', 'result')
