@@ -8123,3 +8123,51 @@ grep -rn "data-open-dialog" resources/views/stores/pool/show.blade.php | head -3
 - Pending: update ConvertRejectArbitrageProspectTest (lines 70-120 and a grep requested); browser check of the email and password page.
 - Open: partner WhatsApp template (Meta approval; skipped by default via ARBITRAGE_PROSPECT_WHATSAPP); earlier unreported items (login-button script, public navigation script, bell_withdrawals.py, phpunit.xml pin); new interest-list tests unwritten; browser checks; commit grouping; push blocked by the credential issue.
 
+
+### 2026-12-10 — Bell: Audit-Due Reminder for Store Staff — VERIFIED (test level)
+- NotificationFeed gains item `store-audits` for active coordinators and assistants of an active store: count only (audits stay blind), links to my-store.audits, cached 5 minutes per store. Auditors (stock.audit) keep `stock-audits`, which excludes their own store, so the items never overlap. Page access needed no change (StockAuditPolicy::view already admits any active store staff; sidebar "Audits" link already existed).
+- Rule confirmed by user: plain store staff see only their own store's audit reminder; admin, super-admin and audit staff also see the other stores.
+- `php artisan test tests/Feature/NotificationFeedRulesTest.php` (user-run): 24 passed / 40 assertions. Earlier run with NotificationFeedTest and StockAuditPageTest: 39 passed / 82 assertions.
+- Not verified: browser check; `git diff --check`. Commit pending (stage by name).
+
+### 2026-12-10 — Profile Page and Profile Picture — DESIGN (defaults applied; user did not answer the three decisions)
+- Scope: "My Profile" page for any active user (name, email, phone, status, roles, permissions grouped and read-only); upload, replace and remove a profile picture; shared avatar component replacing the first-letter circle in the app layout (layouts/app.blade.php line 246). Editing name, email or password is out of scope (Fortify endpoints exist, no screens).
+- Defaults applied: users see only their own picture (everyone else keeps the letter circle); staff list and detail pages keep letter circles (staff/index.blade.php lines 132 and 223, staff/show.blade.php line 22); menu wording "My Profile".
+- Design: nullable users.profile_photo_path; private disk (storage/app/private), UUID name, no public URL; owner-only streaming route with private cache headers; JPG/PNG/WebP up to 2 MB, re-encoded with GD (EXIF stripped, capped about 512 px); old file deleted on replace, remove or failed save; upload throttled. Roles and permissions come from the roles relation, the same source as hasPermission(). Not mass-assignable (set by the action only).
+- Environment: GD and fileinfo present; users columns confirmed; no profile routes or views exist yet.
+- Status: DESIGN ONLY. Migration written next.
+### 2026-12-10 — Profile Picture Step 1: Migration — VERIFIED (ran on dev MySQL)
+- Migration 2026_12_10_100000_add_profile_photo_path_to_users_table added nullable users.profile_photo_path (string 255, after phone); `php artisan migrate` printed DONE (user-run). Not mass-assignable; nothing reads it yet, so no behaviour has changed.
+- Read (user-run): layout letter circle is the `oy-avatar oy-avatar-round` div in layouts/app.blade.php (~line 243); User::roles() is a belongsToMany and hasPermission() goes through roles.permissions (Permission has `slug`); upload routes use `throttle:N,1`.
+- Log housekeeping: a duplicated block of the two 2026-12-10 entries was removed (backup /tmp/PRODUCTION_LOG.md.dedupe.bak); no earlier entry was touched.
+- Not built: photo action, owner-only stream route, avatar component, profile page, tests.
+- Deploy: run migrate on every environment.
+
+### 2026-12-10 — Profile Picture Step 2: UpdateProfilePhoto Action — VERIFIED (test level)
+- Added app/Actions/Profile/UpdateProfilePhoto (set, remove) and User::profilePhotoUrl() (points at route profile.photo, not yet defined; nothing calls it yet). Image is validated by decoding (JPG, PNG, WebP only), scaled to at most 512 px and re-encoded as PNG (strips EXIF), stored on the private local disk as profile-photos/<uuid>.png. The old file is deleted only after the new one is saved; a failed save removes the new file. Inactive users and files over 2 MB are refused. Column is not mass-assignable.
+- `php artisan test tests/Feature/Profile/UpdateProfilePhotoTest.php` (user-run): 9 passed / 16 assertions.
+- Not built: owner-only stream route, x-ui.avatar component, profile page, layout wiring, HTTP tests. Not verified: browser. Backup /tmp/User.php.profile2.bak.
+
+### 2026-12-10 — Profile Picture Step 3: Route, Page, Avatar, Layout — VERIFIED (test level)
+- Added ProfileController (show, photo, update, destroy), routes profile.show / profile.photo (owner-only stream, private cache, throttle 120/min) / profile.photo.update and .destroy (throttle 10/min), x-ui.avatar component (own picture only; everyone else sees the letter circle), profile/show view (identity, roles, permissions grouped by area, read-only), topbar avatar in layouts/app.blade.php now uses the component, "My Profile" added to the My Account sidebar group. Backups /tmp/*.profile3.bak.
+- `php artisan test tests/Feature/Profile` (user-run): 15 passed / 41 assertions (UpdateProfilePhotoTest 9, ProfilePageTest 6).
+- Not verified: browser, phone width. Staff list and detail pages keep letter circles by decision.
+- Next (user request): redesign the page: one camera icon on the picture, automatic upload on file selection (no upload button), roles listed with the permission explanation collapsed.
+
+### 2026-12-10 — Profile Page Redesign — IMPLEMENTED; test result below
+- Banner header with the avatar overlapping it; one camera icon on the picture opens the file chooser and selecting a file submits the form automatically (no upload button; client-side type and 2 MB check, spinner overlay); "Remove picture" link only when a picture exists. Roles shown as chips with a permission count. Backup /tmp/profile-show.redesign.bak.
+- `php artisan test tests/Feature/Profile` after the redesign: result pending (user-run).
+- User feedback: permissions must collapse per area, not as one block (next change).
+- Not verified: browser (badge placement, auto-upload, phone width).
+
+### 2026-12-10 — Profile Page: Permissions Collapse Per Area — VERIFIED (test level)
+- The single outer "View what these roles allow" block was replaced by one collapsed <details> row per permission area (for example Arbitrage, Stores), each showing the area name and a permission count, closed by default; opening a row lists that area's permission descriptions. Backup /tmp/profile-show.perarea.bak.
+- `php artisan view:cache` clean; `php artisan test tests/Feature/Profile` (user-run): 15 passed / 41 assertions (UpdateProfilePhotoTest 9, ProfilePageTest 6). The redesign step itself (camera icon, auto-upload, roles chips) passed the same run.
+- Not verified: browser (camera badge, auto-upload, collapse behaviour, phone width). The terminal echo of the edit script was garbled; file contents are confirmed by a grep check (see next entry if it differs).
+- Uncommitted: profile work (migration, action, controller, component, view, routes, layout, nav, tests) and the bell audit change. Stage by name.
+
+### 2026-12-10 — Profile Page and Picture — COMMITTED (6ef2592)
+- Commit 6ef2592 on wip/coordinator-check-offers (11 files, 518 insertions): migration add_profile_photo_path_to_users_table, UpdateProfilePhoto, ProfileController, x-ui.avatar, profile/show view, topbar avatar and "My Profile" sidebar link, profile routes (only the profile hunk of routes/web.php staged via git add -p), tests/Feature/Profile.
+- Verified earlier: tests/Feature/Profile 15 passed / 41 assertions; view check confirmed one per-area <details> loop, no old outer wrapper, no stray shell text.
+- Also committed here: nothing from the bell audit change. NotificationFeed.php and NotificationFeedRulesTest.php (store-audits reminder, 24 passed / 40 assertions) are still uncommitted.
+- Not verified: browser (camera badge, auto-upload, per-area collapses, phone width). Branch is unpushed (credential issue). Deploy: run migrate.
