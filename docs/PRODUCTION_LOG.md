@@ -8171,3 +8171,23 @@ grep -rn "data-open-dialog" resources/views/stores/pool/show.blade.php | head -3
 - Verified earlier: tests/Feature/Profile 15 passed / 41 assertions; view check confirmed one per-area <details> loop, no old outer wrapper, no stray shell text.
 - Also committed here: nothing from the bell audit change. NotificationFeed.php and NotificationFeedRulesTest.php (store-audits reminder, 24 passed / 40 assertions) are still uncommitted.
 - Not verified: browser (camera badge, auto-upload, per-area collapses, phone width). Branch is unpushed (credential issue). Deploy: run migrate.
+
+### 2026-12-10 — Arbitrage Net Profit: Expense Exclusions Confirmed — VERIFIED (test level)
+- Finding (code read): StoreDashboardMetrics::expenses() computes operating expenses as total minus goods_purchase minus debt_repayment; StoreNetProfit, and therefore the arbitrage preview and finalization, uses only that operating figure. Dev data: goods purchase 75,600 excluded; transportation 2,500 and staff expenses 1,500 counted (operating 4,000). No application change was needed.
+- Added tests/Feature/Arbitrage/ArbitrageExpenseExclusionTest.php (3 tests): goods purchases and debt repayments excluded while running costs count; every ordinary category (including `other`) counts; goods and debt spending alone never turns a profit into a loss.
+- `php artisan test tests/Feature/Arbitrage tests/Feature/Stores --filter="Parity|Expense|Dashboard"` (user-run): 41 passed / 180 assertions. The new file's own line was not seen separately.
+- Limitation: exclusion works by category only. A debt payment recorded as `other` or another ordinary category still counts as a cost. `other` deliberately keeps counting.
+- Open: shared exclusion list (StoreExpense threshold list and dashboard list are separate, matching); finance review or UI prompt for mis-categorised debt payments; the revised pool rule (15% after overdue debts) is not live because the effective date is unset.
+- Parked: Stock Audit Redo Unit 2 (scripts/stock_audit_redo2.py not confirmed run; redo tests unwritten).
+
+### 2026-12-10 — Shared Non-Operating Expense List — VERIFIED (test level)
+- Added StoreExpense::NON_OPERATING_CATEGORIES (goods_purchase, debt_repayment). THRESHOLD_EXCLUDED_CATEGORIES now points at it. StoreDashboardMetrics::expenses() computes `operating` as total minus the non-operating total; the separate goods and debt figures are still reported. No change in any calculated figure.
+- Tests (user-run): StoreExpenseCategoriesTest 4 passed / 8 assertions; `php artisan test tests/Feature/Arbitrage tests/Feature/Stores --filter="Parity|Expense|Dashboard|Pool"` 177 passed / 675 assertions / 0 failed. Dashboard diff limited to expenses(). git diff --check printed nothing.
+- Limitation unchanged: exclusion is by category only; a debt payment recorded as `other` still counts as a running cost.
+
+### 2026-12-10 — Stock Audit Redo (48 hours) — IN USE (user-reported)
+- Unit 1 verified earlier: migration 2026_12_10_100000 (redoes_audit_id, redo_reason, unique and foreign keys), StockAudit::current() scope and redo helpers, StockAuditPolicy::redo, RedoStockAudit, config stores.audit_redo_hours (default 48). Audit folder: 80 passed / 258 assertions.
+- Unit 2 (route, history Redo button and blind dialog, current() on the 30-day counts, overview and item panel): user reports it works. No test output seen.
+- Not done: RedoStockAuditTest (needs the fixture helpers from RecordStockAuditTest and StockAuditPageTest); browser check at phone width; decision on hiding the expected quantity while a row is still redoable.
+- Uncommitted. Push blocked by the credential issue.
+- Correction (2026-12-10): the "Uncommitted" note on the Stock Audit Redo entry above was wrong. git status showed no audit files pending, so the redo work was already committed (inferred from git status; commit hash not seen).
