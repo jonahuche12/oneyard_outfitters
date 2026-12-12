@@ -27,9 +27,16 @@ class StoreDailyReserveData
             ->pluck('amount')
             ->reduce(fn ($carry, $amount) => bcadd($carry, (string) $amount, 2), '0.00');
 
+        $confirmed = StoreDailyReserve::query()
+            ->where('store_id', $store->id)
+            ->where('status', StoreDailyReserve::STATUS_CONFIRMED)
+            ->pluck('amount')
+            ->reduce(fn ($carry, $amount) => bcadd($carry, (string) $amount, 2), '0.00');
+
         return [
             'live' => $live,
             'pending_total' => $pending,
+            'confirmed_total' => $confirmed,
             'recent' => StoreDailyReserve::query()
                 ->where('store_id', $store->id)
                 ->orderByDesc('business_date')
