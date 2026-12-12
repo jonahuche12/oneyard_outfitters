@@ -8191,3 +8191,40 @@ grep -rn "data-open-dialog" resources/views/stores/pool/show.blade.php | head -3
 - Not done: RedoStockAuditTest (needs the fixture helpers from RecordStockAuditTest and StockAuditPageTest); browser check at phone width; decision on hiding the expected quantity while a row is still redoable.
 - Uncommitted. Push blocked by the credential issue.
 - Correction (2026-12-10): the "Uncommitted" note on the Stock Audit Redo entry above was wrong. git status showed no audit files pending, so the redo work was already committed (inferred from git status; commit hash not seen).
+
+### 2026-12-12 — RECONCILIATION: unlogged work found; commit grouping
+- Present in code, previously unlogged: DisposeReturnedStock with ReturnedStockDisposalTest, SaleDisposeHttpTest and SaleDisposeWiringTest; returns wiring tests (quick return form, figures, list and position, money figures); store expense editing (EditStoreExpense, store_expense_edits). Results for these were seen only inside the earlier `--filter=Return` run (112 passed / 432 assertions).
+- Commit plan: A store day fixes and expenses, B returns, C PDF reports, D reserve/remittance modal/bell/dialogs, E arbitrage expense breakdown. Mixed files (routes/web.php, StoreSalesController, config/stores.php, app.js, sales views) split with git add -p.
+
+#### Remaining steps
+1. Run the commits, then the sharded full suite on the final tree (shows nothing is missing from a commit).
+2. C4 browser check of the three PDFs; return UI; stores page open/close layout; remittance modal; reserve default account; spinners.
+3. Accountability-balanced-after-return test; real bell test with a finance user.
+4. Push (credential issue still open).
+
+### 2026-12-12 — PDF Range Picker and Single-Sale Statement — IMPLEMENTED (tests pending)
+- Sales report PDF and outstanding PDF buttons now open a From/To dialog (partials/pdf-range, plain showModal, no JS file); outstanding also has an "All dates" link. Both dates are required (validatedSalesFilters). The dashboard PDF already follows its From/To fields.
+- New StoreSaleStatement, route stores.sales.sale.pdf (/stores/{store}/sales/{sale}/pdf, numeric), StoreSalesController::salePdf (store access check; a sale of another store is 404), view stores/sales/pdf/sale (customer, items, payments, returns, balance; no cost or profit). StoreSaleStatementTest (4) written; results pending.
+- Not built: the per-sale "Download PDF" button on each outstanding row (results partial not yet seen).
+
+#### Remaining steps
+1. Add the per-sale button on outstanding rows and the sale detail, once resources/views/stores/sales/partials/results.blade.php lines are seen.
+2. Commit groups A-E (pending), sharded full suite on the final tree, C4 browser check of the PDFs and range dialogs.
+### 2026-12-12 — PDF Range Picker and Single-Sale Statement — VERIFIED (partial)
+- scripts/pdf_range_and_sale.py applied; lint and view:cache clean. StoreSalesReportTest + OutstandingSalesPdfTest: 12 passed / 53 assertions (user-run).
+- StoreSaleStatementTest (4): result not yet seen. Per-sale "Download PDF" button not built; results partial inspected (cards 94-205, rows 227-340, dialog 341+).
+- Next: confirm statement tests, add the per-sale button, commit groups A-E, sharded full suite, C4 browser check.
+### 2026-12-12 — Stale test confirmed: OutstandingSalesReportDataTest line 118
+- grep (user-run): "Download PDF" appears at index.blade.php:151 (outstanding trigger button) and partials/pdf-range.blade.php:23 (dialog submit). Both come from pdf_range_and_sale.py, so the index page now always contains the text.
+- Test predates the range dialogs; it must assert the outstanding dialog and its filter carry-over instead of label text. No application defect.
+- Next: read pdf-range partial and index lines 140-156, rewrite the test, rerun Stores sales filter; then browser check, commit groups A-E, sharded full suite.
+### 2026-12-12 — Logo on generated PDFs — SCRIPT SUPPLIED (not yet run or verified)
+- Logo public/images/oneyard/oneyard_logo.png is 2017x780 / 408 KB, so PdfBranding::logoDataUri() downsizes it with GD to 240 px wide, embeds it as a base64 PNG and returns null if the file is missing.
+- Shared partial pdf/partials/letterhead included after <body> in four views: stores/sales/pdf/{sale,sales,outstanding} and stores/pdf/dashboard (dashboard header not inspected; existing titles untouched).
+- PdfLogoTest (3). Backups /tmp/*.logo.bak. Results pending.
+- Not covered: visual check of the four PDFs.
+### 2026-12-12 — Logo on generated PDFs — VERIFIED (test level)
+- scripts/pdf_logo.py applied (user-run): PdfBranding lint clean, view:cache clean. PdfLogoTest 3 passed (embedded PNG at most 240 px wide, missing logo returns null, all four PDF views include the letterhead). Stores PDF, statement, report and dashboard PDF tests pass with the letterhead (41 passed / 178 assertions).
+- One failure: OutstandingSalesReportDataTest line 118, the stale "Download PDF" assertion (not caused by the logo). Fix script supplied (assert dialog ids); result pending.
+- Not verified: visual check of the four PDFs; dashboard PDF header untouched and unseen.
+- Next: apply the test fix, browser check, commit groups A-E, sharded full suite.
