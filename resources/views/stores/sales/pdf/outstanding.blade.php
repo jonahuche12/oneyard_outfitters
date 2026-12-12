@@ -15,6 +15,7 @@
 </style>
 </head>
 <body>
+@include('pdf.partials.letterhead')
     <h1>Outstanding sales</h1>
     <div class="muted">{{ $store->name }} &middot; Generated {{ $generatedAt }} (Lagos time)
         @if ($filterLabel) &middot; {{ $filterLabel }} @endif
