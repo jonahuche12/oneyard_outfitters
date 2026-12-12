@@ -90,4 +90,49 @@ class StoreDashboardController extends Controller
             'stockAccountability' => $stockAccountability,
         ]);
     }
+
+    public function pdf(Request $request, Store $store)
+    {
+        Gate::authorize('viewDashboard', $store);
+
+        $validated = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ]);
+
+        $now = Carbon::now(StoreDashboardMetrics::timezone());
+        $from = $validated['from'] ?? $now->copy()->startOfMonth()->toDateString();
+        $to = $validated['to'] ?? $now->toDateString();
+
+        try {
+            $metrics = new StoreDashboardMetrics($store, $from, $to);
+        } catch (InvalidArgumentException $exception) {
+            return redirect()->route('stores.dashboard', $store)->withErrors(['from' => $exception->getMessage()]);
+        }
+
+        $performance = $metrics->performance();
+        $canViewProfit = $request->user()->can('viewProfit', $store);
+
+        if (! $canViewProfit) {
+            $performance['cost_of_goods_sold'] = '0.00';
+            $performance['gross_margin'] = '0.00';
+            $performance['margin_percent'] = null;
+            $performance['uncosted_lines'] = 0;
+            $performance['returns_cost'] = '0.00';
+            $performance['top_items'] = array_map(fn ($i) => array_merge($i, ['cost' => null]), is_array($performance['top_items'] ?? null) ? $performance['top_items'] : []);
+            $performance['units_by_type'] = array_map(
+                fn ($u) => array_merge($u, ['cost' => null, 'margin' => null]),
+                $performance['units_by_type'] ?? []
+            );
+        }
+
+        $generated = Carbon::now(StoreDashboardMetrics::timezone());
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('stores.pdf.dashboard', [
+            'store' => $store, 'from' => $from, 'to' => $to, 'performance' => $performance,
+            'inventory' => $metrics->inventory(), 'canViewProfit' => $canViewProfit, 'generatedAt' => $generated->format('d M Y, h:i A'),
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->download('dashboard-report-'.\Illuminate\Support\Str::slug($store->name).'-'.$generated->format('Ymd-His').'.pdf');
+    }
 }

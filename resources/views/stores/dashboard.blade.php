@@ -123,7 +123,7 @@
                 <label for="to" class="block text-sm font-semibold text-indigo-800">To</label>
                 <input id="to" name="to" type="date" value="{{ $to }}" class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
             </div>
-            <button type="submit" class="oy-btn oy-btn-primary w-full justify-center sm:w-auto">Apply</button>
+            <div class="flex flex-col gap-2 sm:flex-row"><button type="submit" class="oy-btn oy-btn-primary w-full justify-center sm:w-auto">Apply</button><a href="{{ route('stores.dashboard.pdf', ['store' => $store, 'from' => $from, 'to' => $to]) }}" class="oy-btn oy-btn-secondary w-full justify-center sm:w-auto">Download PDF</a></div>
         </form>
     </section>
 
