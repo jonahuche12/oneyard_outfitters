@@ -39,6 +39,13 @@ class StoreNetProfit
             'collected_margin' => $collectedMargin,
             'operating_expenses' => $operating,
             'net_profit' => bcsub($collectedMargin, $operating, 2),
+            'expenses' => [
+                'total' => (string) ($performance['expenses']['total'] ?? $operating),
+                'operating' => $operating,
+                'goods_purchase' => (string) ($performance['expenses']['goods_purchase'] ?? '0.00'),
+                'debt_repayment' => (string) ($performance['expenses']['debt_repayment'] ?? '0.00'),
+                'by_category' => $performance['expenses']['by_category'] ?? [],
+            ],
             'uncosted_lines' => (int) ($performance['uncosted_lines'] ?? 0),
         ];
     }

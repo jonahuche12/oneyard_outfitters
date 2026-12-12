@@ -319,6 +319,109 @@
         </section>
     @endif
 
+    @isset($calculation['expense_summary'])
+        @php
+            $xs = $calculation['expense_summary'];
+            $xe = $calculation['expense_effect'] ?? null;
+            $xCategories = $xs['by_category'];
+            arsort($xCategories);
+            $xMargin = $xs['collected_margin'];
+            $xShare = fn ($amount) => bccomp($xMargin, '0', 2) > 0
+                ? number_format((float) bcmul(bcdiv((string) $amount, $xMargin, 6), '100', 4), 1).'%'
+                : '—';
+            $xNon = \App\Models\StoreExpense::NON_OPERATING_CATEGORIES;
+        @endphp
+        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50 via-white to-amber-50 px-4 py-4 sm:px-6">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 ring-1 ring-amber-200">{{ $ico('calc') }}</span>
+                <div class="min-w-0">
+                    <h2 class="text-base font-bold tracking-tight text-slate-900 sm:text-lg">How expenses affect the pool</h2>
+                    <p class="mt-0.5 text-xs text-slate-500 sm:text-sm">Running costs reduce profit. Goods purchases and debt repayments are not running costs and are left out.</p>
+                </div>
+            </div>
+
+            <dl class="divide-y divide-slate-100 text-sm text-slate-700">
+                <div class="{{ $dlRow }}"><dt>Margin on money collected (all stores)</dt><dd class="shrink-0 font-semibold tabular-nums text-slate-900">{{ $naira($xs['collected_margin']) }}</dd></div>
+                <div class="{{ $dlRow }}"><dt>Running costs counted against profit</dt><dd class="shrink-0 font-semibold tabular-nums text-rose-700">− {{ $naira($xs['operating']) }}</dd></div>
+                <div class="{{ $dlRow }} bg-slate-50/60"><dt class="font-semibold">Net profit of all stores</dt><dd class="shrink-0 font-bold tabular-nums text-slate-900">{{ $naira($calculation['total_net_profit']) }}</dd></div>
+                <div class="{{ $dlRow }}"><dt>Goods purchases (not counted)</dt><dd class="shrink-0 font-semibold tabular-nums text-slate-500">{{ $naira($xs['goods_purchase']) }}</dd></div>
+                <div class="{{ $dlRow }}"><dt>Debt repayments (not counted)</dt><dd class="shrink-0 font-semibold tabular-nums text-slate-500">{{ $naira($xs['debt_repayment']) }}</dd></div>
+            </dl>
+
+            @if ($xe)
+                <p class="border-t border-slate-100 bg-amber-50/60 px-4 py-3 text-sm text-amber-950 sm:px-6">
+                    @if (bccomp($xe['pool_reduction'], '0', 2) > 0)
+                        Running costs reduced this pool by <span class="font-bold">{{ $naira($xe['pool_reduction']) }}</span>.
+                        With no running costs the pool would have been {{ $naira($xe['pool_without_expenses']) }} instead of {{ $naira($calculation['pool_amount']) }}.
+                    @elseif (bccomp($xe['operating_expenses'], '0', 2) > 0 && ($calculation['limited_by'] ?? null) === 'cap')
+                        Running costs had no effect on this pool: the return cap applied.
+                    @else
+                        Running costs did not change this pool.
+                    @endif
+                </p>
+            @endif
+
+            @if ($xCategories !== [])
+                <div class="overflow-x-auto border-t border-slate-100">
+                    <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                            <tr>
+                                <th scope="col" class="px-4 py-3 sm:px-6">Category</th>
+                                <th scope="col" class="px-4 py-3 text-right">Amount</th>
+                                <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">Of margin</th>
+                                <th scope="col" class="px-4 py-3 sm:px-6">Treatment</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 bg-white">
+                            @foreach ($xCategories as $category => $amount)
+                                @php $isNon = in_array($category, $xNon, true); @endphp
+                                <tr>
+                                    <td class="px-4 py-3 font-medium text-slate-900 sm:px-6">{{ \Illuminate\Support\Str::headline($category) }}</td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums">{{ $naira($amount) }}</td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-600">{{ $xShare($amount) }}</td>
+                                    <td class="px-4 py-3 sm:px-6">
+                                        @if ($isNon)
+                                            <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 ring-1 ring-inset ring-slate-200">Not counted</span>
+                                        @else
+                                            <span class="inline-flex rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-200">Counted</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <p class="border-t border-slate-100 px-4 py-4 text-sm text-slate-500 sm:px-6">No expenses were recorded in this cycle.</p>
+            @endif
+
+            @if (count($calculation['stores']) > 0)
+                <div class="overflow-x-auto border-t border-slate-100">
+                    <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                            <tr>
+                                <th scope="col" class="px-4 py-3 sm:px-6">Store</th>
+                                <th scope="col" class="px-4 py-3 text-right">Margin collected</th>
+                                <th scope="col" class="px-4 py-3 text-right">Running costs</th>
+                                <th scope="col" class="px-4 py-3 text-right">Net profit</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 bg-white">
+                            @foreach ($calculation['stores'] as $xRow)
+                                <tr>
+                                    <td class="px-4 py-3 font-medium text-slate-900 sm:px-6">{{ $xRow['store_name'] }}</td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums">{{ $naira($xRow['collected_margin']) }}</td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-rose-700">{{ $naira($xRow['operating_expenses']) }}</td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums {{ bccomp($xRow['net_profit'], '0', 2) < 0 ? 'text-rose-700' : 'text-slate-900' }}">{{ $naira($xRow['net_profit']) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </section>
+    @endisset
+
     @if ($cycle['unclosed_in_span'] !== [])
         <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 sm:p-5">
             <p class="flex items-center gap-2 font-bold">{{ $ico('alert', 'h-4 w-4 text-amber-600') }}Store days still open</p>

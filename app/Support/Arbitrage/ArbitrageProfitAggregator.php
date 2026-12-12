@@ -47,6 +47,14 @@ class ArbitrageProfitAggregator
 
         $rows = [];
         $total = '0.00';
+        $summary = [
+            'collected_margin' => '0.00',
+            'total' => '0.00',
+            'operating' => '0.00',
+            'goods_purchase' => '0.00',
+            'debt_repayment' => '0.00',
+            'by_category' => [],
+        ];
 
         foreach ($closedDays as $entry) {
             $store = $stores[$entry->store_id];
@@ -54,6 +62,15 @@ class ArbitrageProfitAggregator
             $profit = $this->resolver
                 ? ($this->resolver)($store, $from, $to)
                 : StoreNetProfit::forRange($store, $from, $to);
+
+            $exp = $profit['expenses'] ?? [];
+            $expenses = [
+                'total' => (string) ($exp['total'] ?? $profit['operating_expenses']),
+                'operating' => (string) $profit['operating_expenses'],
+                'goods_purchase' => (string) ($exp['goods_purchase'] ?? '0.00'),
+                'debt_repayment' => (string) ($exp['debt_repayment'] ?? '0.00'),
+                'by_category' => $exp['by_category'] ?? [],
+            ];
 
             $rows[] = [
                 'store_id' => (int) $store->id,
@@ -63,10 +80,21 @@ class ArbitrageProfitAggregator
                 'collections' => $profit['collections'],
                 'collected_margin' => $profit['collected_margin'],
                 'operating_expenses' => $profit['operating_expenses'],
+                'expenses' => $expenses,
                 'net_profit' => $profit['net_profit'],
             ];
 
             $total = bcadd($total, $profit['net_profit'], 2);
+
+            $summary['collected_margin'] = bcadd($summary['collected_margin'], (string) $profit['collected_margin'], 2);
+
+            foreach (['total', 'operating', 'goods_purchase', 'debt_repayment'] as $key) {
+                $summary[$key] = bcadd($summary[$key], $expenses[$key], 2);
+            }
+
+            foreach ($expenses['by_category'] as $category => $amount) {
+                $summary['by_category'][$category] = bcadd($summary['by_category'][$category] ?? '0.00', (string) $amount, 2);
+            }
         }
 
         $rate = number_format((float) config('arbitrage.pool_rate', 0.05), 4, '.', '');
@@ -84,6 +112,7 @@ class ArbitrageProfitAggregator
             'days' => $this->cycle['days'],
             'stores' => $rows,
             'total_net_profit' => $total,
+            'expense_summary' => $summary,
             'rate' => $rate,
             'pool_amount' => $pool,
             'hold_reasons' => $holds,
