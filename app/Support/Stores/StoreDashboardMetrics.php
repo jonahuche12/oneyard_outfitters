@@ -174,6 +174,38 @@ class StoreDashboardMetrics
             ];
         }
 
+        $returnsValue = '0.00';
+        $returnsCost = '0.00';
+        $returnRows = DB::table('stock_sale_returns as r')
+            ->join('stock_items as it', 'it.id', '=', 'r.stock_item_id')
+            ->where('r.store_id', $this->store->id)
+            ->whereBetween('r.created_at', [$this->fromUtc, $this->toUtc])
+            ->get(['r.created_at', 'r.return_value', 'r.quantity', 'r.unit_cost', 'it.unit']);
+
+        foreach ($returnRows as $ret) {
+            $value = self::money($ret->return_value);
+            $cost = bcround(bcmul((string) $ret->quantity, (string) $ret->unit_cost, 8), 2);
+            $revenue = bcsub($revenue, $value, 2);
+            $day = $this->lagosDate($ret->created_at);
+            $revenueByDay[$day] = bcsub($revenueByDay[$day] ?? '0.00', $value, 2);
+            $totalCostedRevenue = bcsub($totalCostedRevenue, $value, 2);
+            $totalCost = bcsub($totalCost, $cost, 2);
+            $returnsValue = bcadd($returnsValue, $value, 2);
+            $returnsCost = bcadd($returnsCost, $cost, 2);
+
+            $unitName = $ret->unit ?: 'unspecified';
+            foreach ($unitsByType as &$unitRow) {
+                if ($unitRow['unit'] === $unitName) {
+                    $unitRow['quantity'] = bcsub($unitRow['quantity'], self::quantity($ret->quantity), 3);
+                    $unitRow['revenue'] = bcsub($unitRow['revenue'], $value, 2);
+                    $unitRow['cost'] = bcsub($unitRow['cost'], $cost, 2);
+                    $unitRow['margin'] = bcsub($unitRow['margin'], bcsub($value, $cost, 2), 2);
+                    break;
+                }
+            }
+            unset($unitRow);
+        }
+
         $grossMargin = bcsub($totalCostedRevenue, $totalCost, 2);
         $marginPercent = bccomp($totalCostedRevenue, '0', 2) > 0
             ? round(((float) $grossMargin / (float) $totalCostedRevenue) * 100, 1)
@@ -193,6 +225,8 @@ class StoreDashboardMetrics
             'gross_margin' => $grossMargin,
             'margin_percent' => $marginPercent,
             'uncosted_lines' => $uncostedLines,
+            'returns_value' => $returnsValue,
+            'returns_cost' => $returnsCost,
             'receivables' => $this->receivables(),
             'expenses' => $this->expenses(),
             'top_items' => $this->topItems(),
@@ -202,6 +236,8 @@ class StoreDashboardMetrics
     /** Current unpaid sale balances for the store (not limited to the period). Tips never reduce a balance. */
     public function receivables(): array
     {
+        $applied = StoreSaleBalance::appliedBySale($this->store->id);
+
         $paid = DB::table('stock_sale_payments as p')
             ->join('stock_sales as s', 's.id', '=', 'p.stock_sale_id')
             ->where('s.store_id', $this->store->id)
@@ -228,7 +264,7 @@ class StoreDashboardMetrics
         foreach ($sales as $sale) {
             $balance = bcsub(
                 self::money($sale->total_amount),
-                self::money($paid[$sale->id] ?? 0),
+                bcadd(self::money($paid[$sale->id] ?? 0), self::money($applied[$sale->id] ?? 0), 2),
                 2
             );
 
@@ -363,6 +399,10 @@ class StoreDashboardMetrics
         'consignment_return_out' => ['Returned out', 'out'],
         'consignment_return_in' => ['Return received', 'in'],
         'sale_out' => ['Sold', 'out'],
+        'sale_return_in' => ['Returned by customer', 'in'],
+        'sale_return_quarantine' => ['Returned damaged (quarantined)', 'hold'],
+        'sale_return_release' => ['Returned stock released to sale', 'in'],
+        'sale_return_write_off' => ['Returned stock written off', 'out'],
     ];
 
     private function localTime(string $utc): string

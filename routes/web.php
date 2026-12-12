@@ -114,6 +114,8 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::get('/stores/{store}/dashboard', [\App\Http\Controllers\StoreDashboardController::class, 'show'])
         ->name('stores.dashboard');
+    Route::get('/stores/{store}/dashboard/pdf', [\App\Http\Controllers\StoreDashboardController::class, 'pdf'])
+        ->name('stores.dashboard.pdf');
 
     Route::get('/stores/{store}/pool', [\App\Http\Controllers\StorePoolController::class, 'show'])
         ->name('stores.pool.show');
@@ -184,11 +186,20 @@ Route::get('/my-store', [\App\Http\Controllers\StoreController::class, 'mine'])
             ->name('payments.store');
         Route::get('/outstanding', [\App\Http\Controllers\StoreSalesController::class, 'outstanding'])
             ->name('outstanding');
+        Route::get('/outstanding/pdf', [\App\Http\Controllers\StoreSalesController::class, 'outstandingPdf'])
+            ->name('outstanding.pdf');
+        Route::get('/report/pdf', [\App\Http\Controllers\StoreSalesController::class, 'salesReportPdf'])
+            ->name('report.pdf');
+        Route::post('/returns', [\App\Http\Controllers\StoreSaleReturnController::class, 'store'])
+            ->name('returns.store');
+        Route::post('/returns/dispose', [\App\Http\Controllers\StoreSaleReturnController::class, 'dispose'])
+            ->name('returns.dispose');
     });
 
     Route::prefix('stores/{store}/expenses')->name('stores.expenses.')->group(function () {
     Route::get('/', [\App\Http\Controllers\StoreExpensesController::class, 'index'])->name('index');
     Route::post('/', [\App\Http\Controllers\StoreExpensesController::class, 'store'])->name('store');
+    Route::patch('/{expense}', [\App\Http\Controllers\StoreExpensesController::class, 'update'])->name('update');
 });
 
 Route::prefix('stores/{store}/remittances')->name('stores.remittances.')->group(function () {
@@ -198,6 +209,13 @@ Route::prefix('stores/{store}/remittances')->name('stores.remittances.')->group(
 
 Route::get('/store-remittances', [\App\Http\Controllers\StoreRemittanceController::class, 'queue'])
     ->name('store-remittances.index');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/store-reserves', [\App\Http\Controllers\StoreDailyReserveController::class, 'index'])
+        ->name('store-reserves.index');
+    Route::post('/store-reserves/{reserve}/confirm', [\App\Http\Controllers\StoreDailyReserveController::class, 'confirm'])
+        ->name('store-reserves.confirm');
+});
 Route::post('/store-remittances/{remittance}/confirm', [\App\Http\Controllers\StoreRemittanceController::class, 'confirm'])
     ->name('store-remittances.confirm');
 Route::post('/store-remittances/{remittance}/reject', [\App\Http\Controllers\StoreRemittanceController::class, 'reject'])

@@ -103,6 +103,9 @@ class StoreSalesController extends Controller
             ->paginate(20)
             ->withQueryString();
 
+        $returnsApplied = \App\Support\Stores\StoreSaleBalance::appliedBySale($store->id);
+        $sales->getCollection()->each(fn ($s) => $s->setAttribute('returns_applied', $returnsApplied[$s->id] ?? 0));
+
         if ($request->ajax()) {
             return response()
                 ->view('stores.sales.partials.results', [
@@ -126,6 +129,9 @@ class StoreSalesController extends Controller
                 'salesProfit' => $request->user()->can('viewProfit', $store)
                     ? \App\Support\Stores\SalesProfitData::forStore($store, $request->integer('chart_days') ?: null)
                     : null,
+                'dailyReserve' => $request->user()->can('viewStore', [\App\Models\StoreDailyReserve::class, $store])
+                    ? \App\Support\Stores\StoreDailyReserveData::forStore($store)
+                    : null,
                 'salesFilters' => $salesFilters,
             ])
             ->header('Vary', 'X-Requested-With', false);
@@ -146,6 +152,10 @@ class StoreSalesController extends Controller
                     select coalesce(sum(stock_sale_payments.amount), 0)
                     from stock_sale_payments
                     where stock_sale_payments.stock_sale_id = stock_sales.id
+                ) + (
+                    select coalesce(sum(stock_sale_returns.balance_applied), 0)
+                    from stock_sale_returns
+                    where stock_sale_returns.stock_sale_id = stock_sales.id
                 )'
             )
             ->with([
@@ -159,6 +169,9 @@ class StoreSalesController extends Controller
             ->latest('id')
             ->paginate(20)
             ->withQueryString();
+
+        $returnsApplied = \App\Support\Stores\StoreSaleBalance::appliedBySale($store->id);
+        $sales->getCollection()->each(fn ($s) => $s->setAttribute('returns_applied', $returnsApplied[$s->id] ?? 0));
 
         if ($request->ajax()) {
             return response()
@@ -183,9 +196,50 @@ class StoreSalesController extends Controller
                 'salesProfit' => $request->user()->can('viewProfit', $store)
                     ? \App\Support\Stores\SalesProfitData::forStore($store, $request->integer('chart_days') ?: null)
                     : null,
+                'dailyReserve' => $request->user()->can('viewStore', [\App\Models\StoreDailyReserve::class, $store])
+                    ? \App\Support\Stores\StoreDailyReserveData::forStore($store)
+                    : null,
                 'salesFilters' => $salesFilters,
             ])
             ->header('Vary', 'X-Requested-With', false);
+    }
+
+    public function outstandingPdf(Request $request, Store $store)
+    {
+        $this->authorizeStoreAccess($request, $store);
+        $filters = $this->validatedSalesFilters($request);
+        $tz = config('stores.timezone', 'Africa/Lagos');
+        $report = \App\Support\Stores\StoreOutstandingSalesReport::forStore($store, $filters);
+
+        $label = null;
+        if (filled($filters['sales_date'] ?? null)) {
+            $label = 'Sales on '.$filters['sales_date'];
+        } elseif (filled($filters['sales_from'] ?? null)) {
+            $label = 'Sales from '.$filters['sales_from'].' to '.$filters['sales_to'];
+        }
+
+        $generated = now($tz);
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('stores.sales.pdf.outstanding', [
+            'store' => $store, 'report' => $report,
+            'generatedAt' => $generated->format('d M Y, h:i A'), 'filterLabel' => $label,
+        ])->setPaper('a4', 'landscape');
+
+        return $pdf->download('outstanding-sales-'.\Illuminate\Support\Str::slug($store->name).'-'.$generated->format('Ymd-His').'.pdf');
+    }
+
+    public function salesReportPdf(Request $request, Store $store)
+    {
+        $this->authorizeStoreAccess($request, $store);
+        $filters = $this->validatedSalesFilters($request);
+        $withProfit = \Illuminate\Support\Facades\Gate::forUser($request->user())->allows('viewProfit', $store);
+        $report = \App\Support\Stores\StoreSalesReport::forStore($store, $filters, $withProfit);
+        $generated = now(config('stores.timezone', 'Africa/Lagos'));
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('stores.sales.pdf.sales', [
+            'store' => $store, 'report' => $report, 'generatedAt' => $generated->format('d M Y, h:i A'),
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->download('sales-report-'.\Illuminate\Support\Str::slug($store->name).'-'.$generated->format('Ymd-His').'.pdf');
     }
 
     public function payment(

@@ -147,6 +147,18 @@
                         >Outstanding</a>
                     </nav>
 
+                    @if ($outstandingOnly)
+                        <a href="{{ route('stores.sales.outstanding.pdf', array_merge(['store' => $store], request()->only(['sales_date', 'sales_from', 'sales_to']))) }}"
+                           class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-xs font-bold text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/40 sm:w-auto sm:text-sm">
+                            Download PDF
+                        </a>
+                    @endif
+
+                    <a href="{{ route('stores.sales.report.pdf', array_merge(['store' => $store], request()->only(['sales_date', 'sales_from', 'sales_to']))) }}"
+                       class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-xs font-bold text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/40 sm:w-auto sm:text-sm">
+                        Sales report PDF
+                    </a>
+
                     @if ($canRecordSales)
                         <a href="{{ route('stores.sales.create', $store) }}"
                            class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-xs font-bold text-emerald-950 shadow-sm transition hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-200 sm:w-auto sm:text-sm">
@@ -175,13 +187,16 @@
         </div>
     @endif
 
-    @if ($errors->any() && ! old('_sale'))
+    @if ($errors->any() && ! old('_sale') && ! old('_quick') && ! old('_dispose'))
         <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
             @foreach ($errors->all() as $error)
                 <p>{{ $error }}</p>
             @endforeach
         </div>
     @endif
+
+    @include('stores.sales.partials.quick-return')
+    @include('stores.sales.partials.dispose-returned')
 
     {{-- Sales dashboard --}}
     <section aria-label="Sales dashboard" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -199,6 +214,8 @@
             </div>
             <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">Store performance</span>
         </div>
+
+        @include('stores.sales.partials.reserve-card')
 
         <details class="group">
             <summary class="flex cursor-pointer list-none items-center justify-between gap-3 border-y border-slate-100 bg-slate-50/70 px-4 py-3 sm:px-6">

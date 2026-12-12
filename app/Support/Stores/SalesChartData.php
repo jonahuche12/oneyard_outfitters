@@ -67,7 +67,7 @@ class SalesChartData
         $open = DB::table('stock_sales as s')
             ->where('s.store_id', $store->id)
             ->whereRaw('s.total_amount > COALESCE((SELECT SUM(p.amount) FROM stock_sale_payments p WHERE p.stock_sale_id = s.id), 0)')
-            ->selectRaw('s.sold_at, s.total_amount - COALESCE((SELECT SUM(p.amount) FROM stock_sale_payments p WHERE p.stock_sale_id = s.id), 0) AS balance')
+            ->selectRaw('s.sold_at, s.total_amount - COALESCE((SELECT SUM(p.amount) FROM stock_sale_payments p WHERE p.stock_sale_id = s.id), 0) - COALESCE((SELECT SUM(r.balance_applied) FROM stock_sale_returns r WHERE r.stock_sale_id = s.id), 0) AS balance')
             ->get();
         $buckets = ['0-7 days' => 0.0, '8-30 days' => 0.0, '31-60 days' => 0.0, 'Over 60 days' => 0.0];
         foreach ($open as $r) {

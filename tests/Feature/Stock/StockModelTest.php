@@ -178,6 +178,10 @@ class StockModelTest extends TestCase
             'consignment_return_out',
             'consignment_return_in',
             'sale_out',
+            'sale_return_in',
+            'sale_return_quarantine',
+            'sale_return_release',
+            'sale_return_write_off',
         ], StockMovement::TYPES);
     }
 

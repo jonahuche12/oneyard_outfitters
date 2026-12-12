@@ -19,11 +19,11 @@ class StoreStockAccountability
 {
     private const OPENING = ['opening_stock'];
     private const ADDED = ['manual_addition', 'intake', 'processing_in'];
-    private const RECEIVED = ['consignment_release', 'consignment_return_in'];
+    private const RECEIVED = ['consignment_release', 'consignment_return_in', 'sale_return_in', 'sale_return_release'];
     private const SOLD = ['sale_out'];
     private const SENT_OUT = ['consignment_out', 'consignment_return_out', 'processing_out'];
-    private const QUARANTINE_IN = ['consignment_in'];
-    private const QUARANTINE_OUT = ['consignment_release', 'consignment_shortage', 'consignment_write_off'];
+    private const QUARANTINE_IN = ['consignment_in', 'sale_return_quarantine'];
+    private const QUARANTINE_OUT = ['consignment_release', 'consignment_shortage', 'consignment_write_off', 'sale_return_release', 'sale_return_write_off'];
 
     public function __construct(private readonly Store $store)
     {

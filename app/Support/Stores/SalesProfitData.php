@@ -62,6 +62,29 @@ class SalesProfitData
             $byItem[$r->item_id]['profit'] = bcadd($byItem[$r->item_id]['profit'], $lineProfit, 2);
         }
 
+        // Returns reduce revenue, cost and profit exactly as the store dashboard does.
+        $returnRows = DB::table('stock_sale_returns as r')
+            ->join('stock_items as it', 'it.id', '=', 'r.stock_item_id')
+            ->where('r.store_id', $store->id)
+            ->whereBetween('r.created_at', [$fromUtc, $toUtc])
+            ->get(['r.created_at', 'r.return_value', 'r.quantity', 'r.unit_cost', 'it.id as item_id', 'it.name']);
+
+        foreach ($returnRows as $ret) {
+            $value = $m($ret->return_value);
+            $retCost = bcround(bcmul(number_format((float) $ret->quantity, 3, '.', ''), (string) ($ret->unit_cost ?? '0'), 8), 2);
+            $retProfit = bcsub($value, $retCost, 2);
+
+            $revenue = bcsub($revenue, $value, 2);
+            $costedRevenue = bcsub($costedRevenue, $value, 2);
+            $cost = bcsub($cost, $retCost, 2);
+
+            $day = Carbon::parse($ret->created_at, 'UTC')->setTimezone($tz)->format('Y-m-d');
+            $byDay[$day] = bcsub($byDay[$day] ?? '0.00', $retProfit, 2);
+
+            $byItem[$ret->item_id] ??= ['name' => $ret->name, 'profit' => '0.00'];
+            $byItem[$ret->item_id]['profit'] = bcsub($byItem[$ret->item_id]['profit'], $retProfit, 2);
+        }
+
         $profit = bcsub($costedRevenue, $cost, 2);
         // bcdiv truncates, so work to three decimals and round half up to one.
         $margin = bccomp($costedRevenue, '0', 2) > 0

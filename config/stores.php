@@ -31,6 +31,15 @@ return [
     'pool_rate' => (float) env('STORE_POOL_RATE', 0.05),
     'pool_cap' => (float) env('STORE_POOL_CAP', 15000),
     'pool_reserve_share' => (float) env('STORE_POOL_RESERVE_SHARE', 0.30),
+    // Daily reserve: every sale adds this share of its total (0.01 = 1%, so each 1,000 adds 10),
+    // for finance to transfer and confirm after the day is closed. Days before the start
+    // date (Y-m-d, null = no filter) never create a reserve.
+    'daily_reserve_rate' => (float) env('STORE_DAILY_RESERVE_RATE', 0.01),
+    'daily_reserve_start_date' => env('STORE_DAILY_RESERVE_START_DATE'),
+    // A quick return (no sale on record) above this value must be recorded by the coordinator.
+    'quick_return_assistant_limit' => env('STORE_QUICK_RETURN_ASSISTANT_LIMIT', 20000),
+    // Account the daily reserve is normally transferred to; pre-filled in the confirm dialog.
+    'reserve_default_account' => env('STORE_RESERVE_DEFAULT_ACCOUNT', 'PocketApp 9775194938'),
     'pool_coordinator_weight' => (float) env('STORE_POOL_COORDINATOR_WEIGHT', 1.5),
     'pool_coordinator_ceiling' => (float) env('STORE_POOL_COORDINATOR_CEILING', 0.40),
     'pool_assistant_cap' => (float) env('STORE_POOL_ASSISTANT_CAP', 0.90),

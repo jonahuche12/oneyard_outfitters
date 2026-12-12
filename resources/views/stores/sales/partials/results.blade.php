@@ -32,7 +32,8 @@
     $summaries = $sales->getCollection()->mapWithKeys(function ($sale) {
         $total = number_format((float) $sale->total_amount, 2, '.', '');
         $paid = number_format((float) ($sale->payments_sum_amount ?? 0), 2, '.', '');
-        $balance = bcsub($total, $paid, 2);
+        $applied = number_format((float) ($sale->returns_applied ?? 0), 2, '.', '');
+        $balance = bcsub(bcsub($total, $paid, 2), $applied, 2);
 
         if (bccomp($balance, '0', 2) <= 0) {
             $balance = '0.00';
@@ -340,13 +341,16 @@
 @foreach ($sales as $sale)
     @php
         $s = $summaries[$sale->id];
-        $paymentFailed = $errors->any() && (int) old('_sale') === $sale->id;
+        $returnLine = (int) old('_return');
+        $saleFailed = $errors->any() && (int) old('_sale') === $sale->id;
+        $paymentFailed = $saleFailed && ! $returnLine;
+        $returnFailed = $saleFailed && $returnLine > 0;
     @endphp
 
     <dialog
         id="sale-{{ $sale->id }}"
         data-sale-dialog
-        @if ($paymentFailed) data-open-on-load @endif
+        @if ($paymentFailed || $returnFailed) data-open-on-load @endif
         aria-labelledby="sale-{{ $sale->id }}-title"
         class="m-auto w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/60"
     >
@@ -634,6 +638,92 @@
                     <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-600">
                         View-only access. Payments can only be recorded by assigned store staff.
                     </div>
+                @endif
+
+                {{-- Return items: one sale line per submit --}}
+                @if ($canRecordPayments && $sale->items->isNotEmpty())
+                    <section class="rounded-2xl border border-rose-100 bg-gradient-to-br from-rose-50 to-white p-3 sm:p-5" data-return-section>
+                        <h3 class="text-sm font-bold tracking-tight text-slate-950 sm:text-base">Return items</h3>
+                        <p class="mt-1 text-xs text-slate-600 sm:text-sm">Pick the line the customer is bringing back. Money not refunded now is recorded as owed to the customer.</p>
+
+                        <div class="mt-3 space-y-3">
+                            @foreach ($sale->items as $line)
+                                @php $lineFailed = $returnFailed && $returnLine === $line->id; @endphp
+                                <details class="rounded-xl border border-rose-100 bg-white p-3" @if ($lineFailed) open @endif>
+                                    <summary class="cursor-pointer text-sm font-semibold text-slate-900">
+                                        {{ $line->stockItem?->name ?? 'Stock item' }} <span class="font-normal text-slate-500">(sold {{ $qty($line->quantity) }})</span>
+                                    </summary>
+
+                                    <form method="POST"
+                                          action="{{ route('stores.sales.returns.store', $store) }}"
+                                          class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"
+                                          data-submit-spinner>
+                                        @csrf
+                                        <input type="hidden" name="_sale" value="{{ $sale->id }}">
+                                        <input type="hidden" name="_return" value="{{ $line->id }}">
+                                        <input type="hidden" name="stock_sale_item_id" value="{{ $line->id }}">
+
+                                        @if ($lineFailed)
+                                            <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 sm:col-span-2 sm:text-sm">
+                                                @foreach ($errors->all() as $error)
+                                                    <p>{{ $error }}</p>
+                                                @endforeach
+                                            </div>
+                                        @endif
+
+                                        <div>
+                                            <label class="mb-1 block text-xs font-semibold text-slate-700">Quantity returned</label>
+                                            <input name="quantity" type="number" step="0.001" min="0.001" max="{{ $line->quantity }}" required inputmode="decimal"
+                                                   value="{{ $lineFailed ? old('quantity') : '' }}" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-rose-500 focus:ring-2 focus:ring-rose-100">
+                                        </div>
+
+                                        <div>
+                                            <label class="mb-1 block text-xs font-semibold text-slate-700">Condition</label>
+                                            <select name="condition" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-rose-500 focus:ring-2 focus:ring-rose-100">
+                                                <option value="restock" @selected(! $lineFailed || old('condition') !== 'damaged')>Good, put back in stock</option>
+                                                <option value="damaged" @selected($lineFailed && old('condition') === 'damaged')>Damaged, quarantine</option>
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label class="mb-1 block text-xs font-semibold text-slate-700">Refund now (&#8358;) <span class="font-normal text-slate-400">(optional)</span></label>
+                                            <input name="refund_amount" type="number" step="0.01" min="0" inputmode="decimal"
+                                                   value="{{ $lineFailed ? old('refund_amount') : '' }}" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-rose-500 focus:ring-2 focus:ring-rose-100">
+                                        </div>
+
+                                        <div>
+                                            <label class="mb-1 block text-xs font-semibold text-slate-700">Refund method</label>
+                                            <select name="refund_method" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-rose-500 focus:ring-2 focus:ring-rose-100">
+                                                <option value="">None</option>
+                                                <option value="cash" @selected($lineFailed && old('refund_method') === 'cash')>Cash</option>
+                                                <option value="bank" @selected($lineFailed && old('refund_method') === 'bank')>Bank</option>
+                                            </select>
+                                        </div>
+
+                                        @unless ($sale->customer_name)
+                                            <div>
+                                                <label class="mb-1 block text-xs font-semibold text-slate-700">Customer name <span class="font-normal text-slate-400">(needed if money is owed)</span></label>
+                                                <input name="customer_name" maxlength="120" value="{{ $lineFailed ? old('customer_name') : '' }}" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-rose-500 focus:ring-2 focus:ring-rose-100">
+                                            </div>
+                                            <div>
+                                                <label class="mb-1 block text-xs font-semibold text-slate-700">Customer phone</label>
+                                                <input name="customer_phone" maxlength="30" value="{{ $lineFailed ? old('customer_phone') : '' }}" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-rose-500 focus:ring-2 focus:ring-rose-100">
+                                            </div>
+                                        @endunless
+
+                                        <div class="sm:col-span-2">
+                                            <label class="mb-1 block text-xs font-semibold text-slate-700">Reason</label>
+                                            <input name="reason" required minlength="5" maxlength="500" value="{{ $lineFailed ? old('reason') : '' }}" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-rose-500 focus:ring-2 focus:ring-rose-100">
+                                        </div>
+
+                                        <div class="border-t border-rose-100 pt-3 sm:col-span-2 sm:flex sm:justify-end">
+                                            <button type="submit" data-loading-text="Recording&hellip;" class="oy-btn oy-btn-primary min-h-10 w-full sm:w-auto">Record return</button>
+                                        </div>
+                                    </form>
+                                </details>
+                            @endforeach
+                        </div>
+                    </section>
                 @endif
             </div>
         </div>

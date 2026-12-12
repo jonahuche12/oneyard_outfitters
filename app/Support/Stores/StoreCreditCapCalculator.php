@@ -33,14 +33,14 @@ class StoreCreditCapCalculator
             ->where('store_id', $storeId)
             ->whereRaw(
                 'total_amount > COALESCE((SELECT SUM(amount) FROM stock_sale_payments '
-                .'WHERE stock_sale_payments.stock_sale_id = stock_sales.id), 0)'
+                .'WHERE stock_sale_payments.stock_sale_id = stock_sales.id), 0) + COALESCE((SELECT SUM(balance_applied) FROM stock_sale_returns WHERE stock_sale_returns.stock_sale_id = stock_sales.id), 0)'
             )
             ->withSum('payments', 'amount')
             ->get();
 
         $total = '0.00';
         foreach ($sales as $sale) {
-            $paid = $this->money($sale->payments_sum_amount ?? 0);
+            $paid = bcadd($this->money($sale->payments_sum_amount ?? 0), $this->money(StoreSaleBalance::applied($sale->id)), 2);
             $total = bcadd($total, bcsub($this->money($sale->total_amount), $paid, 2), 2);
         }
 

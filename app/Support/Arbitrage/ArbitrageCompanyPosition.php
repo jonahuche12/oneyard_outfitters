@@ -74,13 +74,13 @@ class ArbitrageCompanyPosition
         $rows = DB::table('stock_sales as s')
             ->leftJoin('stock_sale_payments as p', 'p.stock_sale_id', '=', 's.id')
             ->groupBy('s.id', 's.total_amount')
-            ->havingRaw('s.total_amount > COALESCE(SUM(p.amount), 0)')
-            ->get(['s.id', 's.total_amount', DB::raw('COALESCE(SUM(p.amount), 0) AS paid')]);
+            ->havingRaw('s.total_amount > COALESCE(SUM(p.amount), 0) + COALESCE((SELECT SUM(r.balance_applied) FROM stock_sale_returns r WHERE r.stock_sale_id = s.id), 0)')
+            ->get(['s.id', 's.total_amount', DB::raw('COALESCE(SUM(p.amount), 0) AS paid'), DB::raw('COALESCE((SELECT SUM(r.balance_applied) FROM stock_sale_returns r WHERE r.stock_sale_id = s.id), 0) AS applied')]);
 
         $total = '0.00';
 
         foreach ($rows as $row) {
-            $left = bcsub(self::money($row->total_amount), self::money($row->paid), 2);
+            $left = bcsub(self::money($row->total_amount), bcadd(self::money($row->paid), self::money($row->applied), 2), 2);
 
             if (bccomp($left, '0', 2) > 0) {
                 $total = bcadd($total, $left, 2);

@@ -109,6 +109,17 @@ class StoreCashMetrics
             $expenses[$rid][$bucket] = self::add($expenses[$rid][$bucket] ?? '0.00', $expense->amount);
         }
 
+        $saleRefunds = [];
+        foreach (DB::table('stock_sale_returns')
+            ->where('store_id', $this->store->id)
+            ->whereIn('store_daily_cash_record_id', $ids)
+            ->where('refunded_amount', '>', 0)
+            ->get(['store_daily_cash_record_id', 'refund_method', 'refunded_amount']) as $refund) {
+            $rid = $refund->store_daily_cash_record_id;
+            $bucket = self::bucket($refund->refund_method);
+            $saleRefunds[$rid][$bucket] = self::add($saleRefunds[$rid][$bucket] ?? '0.00', $refund->refunded_amount);
+        }
+
         $creditRepayments = [];
         foreach (DB::table('store_credit_repayments')
             ->where('store_id', $this->store->id)
@@ -161,8 +172,11 @@ class StoreCashMetrics
             $creditCash = $creditRepayments[$rid]['cash'] ?? '0.00';
             $creditBank = $creditRepayments[$rid]['bank'] ?? '0.00';
 
-            $expectedCash = bcsub(bcadd(bcadd(bcadd($openingCash, $collectedCash, 2), $creditCash, 2), $fundsCash, 2), $expenseCash, 2);
-            $expectedBank = bcsub(bcadd(bcadd(bcadd($openingBank, $collectedBank, 2), $creditBank, 2), $fundsBank, 2), $expenseBank, 2);
+            $refundCash = $saleRefunds[$rid]['cash'] ?? '0.00';
+            $refundBank = $saleRefunds[$rid]['bank'] ?? '0.00';
+
+            $expectedCash = bcsub(bcsub(bcadd(bcadd(bcadd($openingCash, $collectedCash, 2), $creditCash, 2), $fundsCash, 2), $expenseCash, 2), $refundCash, 2);
+            $expectedBank = bcsub(bcsub(bcadd(bcadd(bcadd($openingBank, $collectedBank, 2), $creditBank, 2), $fundsBank, 2), $expenseBank, 2), $refundBank, 2);
             $expectedTotal = bcadd($expectedCash, $expectedBank, 2);
 
             $closed = $record->closed_by !== null
@@ -179,6 +193,8 @@ class StoreCashMetrics
                 'collected_bank' => $collectedBank,
                 'credit_repayments_cash' => $creditCash,
                 'credit_repayments_bank' => $creditBank,
+                'sale_refunds_cash' => $refundCash,
+                'sale_refunds_bank' => $refundBank,
                 'funds_after_opening_cash' => $fundsCash,
                 'funds_after_opening_bank' => $fundsBank,
                 'expenses_cash' => $expenseCash,

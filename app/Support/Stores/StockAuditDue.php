@@ -32,6 +32,8 @@ class StockAuditDue
         'processing_in',
         'consignment_release',
         'consignment_return_in',
+        'sale_return_in',
+        'sale_return_release',
     ];
 
     private const SOLD = ['sale_out'];

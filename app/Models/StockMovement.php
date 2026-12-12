@@ -38,6 +38,10 @@ class StockMovement extends Model
     public const TYPE_CONSIGNMENT_RETURN_OUT = 'consignment_return_out';
     public const TYPE_CONSIGNMENT_RETURN_IN = 'consignment_return_in';
     public const TYPE_SALE_OUT = 'sale_out';
+    public const TYPE_SALE_RETURN_IN = 'sale_return_in';
+    public const TYPE_SALE_RETURN_QUARANTINE = 'sale_return_quarantine';
+    public const TYPE_SALE_RETURN_RELEASE = 'sale_return_release';
+    public const TYPE_SALE_RETURN_WRITE_OFF = 'sale_return_write_off';
 
     public const TYPES = [
         self::TYPE_OPENING_STOCK,
@@ -52,6 +56,10 @@ class StockMovement extends Model
         self::TYPE_CONSIGNMENT_RETURN_OUT,
         self::TYPE_CONSIGNMENT_RETURN_IN,
         self::TYPE_SALE_OUT,
+        self::TYPE_SALE_RETURN_IN,
+        self::TYPE_SALE_RETURN_QUARANTINE,
+        self::TYPE_SALE_RETURN_RELEASE,
+        self::TYPE_SALE_RETURN_WRITE_OFF,
     ];
 
     protected static function booted(): void
