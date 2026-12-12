@@ -113,9 +113,9 @@ class StoreSalesReportTest extends TestCase
         [$store, $user] = $this->soldAndReturned();
         [, $outsider] = $this->world();
 
-        $this->actingAs($user)->get(route('stores.sales.report.pdf', $store))
+        $this->actingAs($user)->post(route('stores.sales.report.pdf', $store), ['pdf_password' => 'secret12', 'pdf_password_confirmation' => 'secret12'])
             ->assertOk()->assertHeader('content-type', 'application/pdf');
 
-        $this->actingAs($outsider)->get(route('stores.sales.report.pdf', $store))->assertForbidden();
+        $this->actingAs($outsider)->post(route('stores.sales.report.pdf', $store), ['pdf_password' => 'secret12', 'pdf_password_confirmation' => 'secret12'])->assertForbidden();
     }
 }

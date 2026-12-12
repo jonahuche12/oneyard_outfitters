@@ -254,7 +254,7 @@ class StoreDailyCashTest extends TestCase
             ->assertSee('Daily cash and bank balances')
             ->assertSee('Daily history')
             ->assertSee('1,250.50')
-            ->assertSee('Opening cash:')
+            ->assertSee('Opening cash')
             ->assertSee('Close business day');
     }
 

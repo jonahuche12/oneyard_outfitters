@@ -147,13 +147,14 @@
                         >Outstanding</a>
                     </nav>
 
+                    <div class="flex items-stretch gap-2" data-sales-actions>
                     @if ($outstandingOnly)
-                        <button type="button" onclick="document.getElementById('pdf-range-outstanding').showModal()" class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-xs font-bold text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/40 sm:w-auto sm:text-sm">Download PDF</button>
+                        <button type="button" onclick="document.getElementById('pdf-range-outstanding').showModal()" title="Download outstanding sales PDF" aria-label="Download outstanding sales PDF" class="inline-flex min-h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-amber-300 transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/40"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v5M9.5 13.5 12 16l2.5-2.5"/></svg></button>
 @include('stores.sales.partials.pdf-range', ['dialogId' => 'pdf-range-outstanding', 'action' => route('stores.sales.outstanding.pdf', $store), 'title' => 'Outstanding sales PDF', 'allUrl' => route('stores.sales.outstanding.pdf', $store)])
 
                     @endif
 
-                    <button type="button" onclick="document.getElementById('pdf-range-sales').showModal()" class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-xs font-bold text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/40 sm:w-auto sm:text-sm">Sales report PDF</button>
+                    <button type="button" onclick="document.getElementById('pdf-range-sales').showModal()" title="Download sales report PDF" aria-label="Download sales report PDF" class="inline-flex min-h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-cyan-300 transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/40"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v5M9.5 13.5 12 16l2.5-2.5"/></svg></button>
 @include('stores.sales.partials.pdf-range', ['dialogId' => 'pdf-range-sales', 'action' => route('stores.sales.report.pdf', $store), 'title' => 'Sales report PDF'])
 
 
@@ -173,6 +174,7 @@
                             Record sale
                         </span>
                     @endif
+                    </div>
                 </div>
             </div>
         </div>

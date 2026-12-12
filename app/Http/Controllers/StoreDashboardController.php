@@ -94,6 +94,9 @@ class StoreDashboardController extends Controller
     public function pdf(Request $request, Store $store)
     {
         Gate::authorize('viewDashboard', $store);
+        if ($bad = \App\Support\Pdf\LockedPdf::reject($request)) {
+            return $bad;
+        }
 
         $validated = $request->validate([
             'from' => ['nullable', 'date_format:Y-m-d'],
@@ -130,9 +133,9 @@ class StoreDashboardController extends Controller
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('stores.pdf.dashboard', [
             'store' => $store, 'from' => $from, 'to' => $to, 'performance' => $performance,
-            'inventory' => $metrics->inventory(), 'canViewProfit' => $canViewProfit, 'generatedAt' => $generated->format('d M Y, h:i A'),
+            'inventory' => $metrics->inventory(), 'charts' => \App\Support\Pdf\DashboardPdfCharts::build($performance, $canViewProfit), 'canViewProfit' => $canViewProfit, 'generatedAt' => $generated->format('d M Y, h:i A'),
         ])->setPaper('a4', 'portrait');
 
-        return $pdf->download('dashboard-report-'.\Illuminate\Support\Str::slug($store->name).'-'.$generated->format('Ymd-His').'.pdf');
+        return \App\Support\Pdf\LockedPdf::download($pdf, (string) $request->input('pdf_password'), 'dashboard-report-'.\Illuminate\Support\Str::slug($store->name).'-'.$generated->format('Ymd-His').'.pdf');
     }
 }

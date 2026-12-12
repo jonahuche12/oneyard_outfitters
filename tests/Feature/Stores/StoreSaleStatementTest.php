@@ -69,10 +69,10 @@ class StoreSaleStatementTest extends TestCase
         [, $outsider] = $this->world();
         [$otherStore, , $otherSale] = $this->world();
 
-        $this->actingAs($user)->get(route('stores.sales.sale.pdf', [$store, $sale]))
+        $this->actingAs($user)->post(route('stores.sales.sale.pdf', [$store, $sale]), ['pdf_password' => 'secret12', 'pdf_password_confirmation' => 'secret12'])
             ->assertOk()->assertHeader('content-type', 'application/pdf');
-        $this->actingAs($outsider)->get(route('stores.sales.sale.pdf', [$store, $sale]))->assertForbidden();
-        $this->actingAs($user)->get(route('stores.sales.sale.pdf', [$store, $otherSale]))->assertNotFound();
+        $this->actingAs($outsider)->post(route('stores.sales.sale.pdf', [$store, $sale]), ['pdf_password' => 'secret12', 'pdf_password_confirmation' => 'secret12'])->assertForbidden();
+        $this->actingAs($user)->post(route('stores.sales.sale.pdf', [$store, $otherSale]), ['pdf_password' => 'secret12', 'pdf_password_confirmation' => 'secret12'])->assertNotFound();
     }
 
     public function test_the_report_pdfs_accept_a_chosen_range_and_need_both_dates(): void
@@ -80,9 +80,9 @@ class StoreSaleStatementTest extends TestCase
         [$store, $user] = $this->world();
         $range = ['store' => $store, 'sales_from' => '2026-12-01', 'sales_to' => '2026-12-12'];
 
-        $this->actingAs($user)->get(route('stores.sales.report.pdf', $range))->assertOk()->assertHeader('content-type', 'application/pdf');
-        $this->actingAs($user)->get(route('stores.sales.outstanding.pdf', $range))->assertOk()->assertHeader('content-type', 'application/pdf');
-        $this->actingAs($user)->get(route('stores.sales.report.pdf', ['store' => $store, 'sales_from' => '2026-12-01']))->assertSessionHasErrors('sales_to');
+        $this->actingAs($user)->post(route('stores.sales.report.pdf', $range), ['pdf_password' => 'secret12', 'pdf_password_confirmation' => 'secret12'])->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->actingAs($user)->post(route('stores.sales.outstanding.pdf', $range), ['pdf_password' => 'secret12', 'pdf_password_confirmation' => 'secret12'])->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->actingAs($user)->post(route('stores.sales.report.pdf', ['store' => $store, 'sales_from' => '2026-12-01']), ['pdf_password' => 'secret12', 'pdf_password_confirmation' => 'secret12'])->assertSessionHasErrors('sales_to');
     }
 
     public function test_the_sales_page_has_both_range_dialogs(): void

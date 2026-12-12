@@ -27,10 +27,10 @@ class StoreDashboardPdfTest extends TestCase
         [$store, $coordinator] = $this->store();
         [, $outsider] = $this->store();
 
-        $this->actingAs($coordinator)->get(route('stores.dashboard.pdf', $store))
+        $this->actingAs($coordinator)->post(route('stores.dashboard.pdf', $store), ['pdf_password' => 'secret12', 'pdf_password_confirmation' => 'secret12'])
             ->assertOk()->assertHeader('content-type', 'application/pdf');
 
-        $this->actingAs($outsider)->get(route('stores.dashboard.pdf', $store))->assertForbidden();
+        $this->actingAs($outsider)->post(route('stores.dashboard.pdf', $store), ['pdf_password' => 'secret12', 'pdf_password_confirmation' => 'secret12'])->assertForbidden();
     }
 
     public function test_an_invalid_range_is_rejected(): void
@@ -38,7 +38,7 @@ class StoreDashboardPdfTest extends TestCase
         [$store, $coordinator] = $this->store();
 
         $this->actingAs($coordinator)
-            ->get(route('stores.dashboard.pdf', ['store' => $store, 'from' => '2026-12-10', 'to' => '2026-12-01']))
+            ->post(route('stores.dashboard.pdf', ['store' => $store, 'from' => '2026-12-10', 'to' => '2026-12-01']), ['pdf_password' => 'secret12', 'pdf_password_confirmation' => 'secret12'])
             ->assertSessionHasErrors('to');
     }
 

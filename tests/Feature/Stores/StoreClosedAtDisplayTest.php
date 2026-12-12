@@ -53,6 +53,6 @@ class StoreClosedAtDisplayTest extends TestCase
         $this->actingAs($coordinator)
             ->get(route('stores.show', $store))
             ->assertOk()
-            ->assertSee('at 12:30 PM');
+            ->assertSee('06 Dec, 12:30 PM');
     }
 }

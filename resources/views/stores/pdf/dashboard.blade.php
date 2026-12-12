@@ -181,7 +181,20 @@
         @endforeach
     </table>
 
-    @isset($inventory)
+        @php($charts = $charts ?? [])
+    @if (count(array_filter($charts)) > 0)
+        <h2>Charts</h2>
+        @foreach ($charts as $title => $uri)
+            @if ($uri)
+                <div style="page-break-inside: avoid; margin-bottom: 8px">
+                    <div class="muted">{{ $title }}</div>
+                    <img src="{{ $uri }}" style="width: 100%">
+                </div>
+            @endif
+        @endforeach
+    @endif
+
+@isset($inventory)
         <h2 class="sec-sky">Stock position (now)</h2>
         <table class="data">
             <tr><td>Inventory value at cost</td><td class="val">&#8358;{{ $n($inventory['value'] ?? 0) }}</td></tr>

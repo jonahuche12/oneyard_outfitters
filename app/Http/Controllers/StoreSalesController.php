@@ -207,6 +207,9 @@ class StoreSalesController extends Controller
     public function outstandingPdf(Request $request, Store $store)
     {
         $this->authorizeStoreAccess($request, $store);
+        if ($bad = \App\Support\Pdf\LockedPdf::reject($request)) {
+            return $bad;
+        }
         $filters = $this->validatedSalesFilters($request);
         $tz = config('stores.timezone', 'Africa/Lagos');
         $report = \App\Support\Stores\StoreOutstandingSalesReport::forStore($store, $filters);
@@ -224,12 +227,15 @@ class StoreSalesController extends Controller
             'generatedAt' => $generated->format('d M Y, h:i A'), 'filterLabel' => $label,
         ])->setPaper('a4', 'landscape');
 
-        return $pdf->download('outstanding-sales-'.\Illuminate\Support\Str::slug($store->name).'-'.$generated->format('Ymd-His').'.pdf');
+        return \App\Support\Pdf\LockedPdf::download($pdf, (string) $request->input('pdf_password'), 'outstanding-sales-'.\Illuminate\Support\Str::slug($store->name).'-'.$generated->format('Ymd-His').'.pdf');
     }
 
     public function salesReportPdf(Request $request, Store $store)
     {
         $this->authorizeStoreAccess($request, $store);
+        if ($bad = \App\Support\Pdf\LockedPdf::reject($request)) {
+            return $bad;
+        }
         $filters = $this->validatedSalesFilters($request);
         $withProfit = \Illuminate\Support\Facades\Gate::forUser($request->user())->allows('viewProfit', $store);
         $report = \App\Support\Stores\StoreSalesReport::forStore($store, $filters, $withProfit);
@@ -239,12 +245,15 @@ class StoreSalesController extends Controller
             'store' => $store, 'report' => $report, 'generatedAt' => $generated->format('d M Y, h:i A'),
         ])->setPaper('a4', 'portrait');
 
-        return $pdf->download('sales-report-'.\Illuminate\Support\Str::slug($store->name).'-'.$generated->format('Ymd-His').'.pdf');
+        return \App\Support\Pdf\LockedPdf::download($pdf, (string) $request->input('pdf_password'), 'sales-report-'.\Illuminate\Support\Str::slug($store->name).'-'.$generated->format('Ymd-His').'.pdf');
     }
 
     public function salePdf(Request $request, Store $store, StockSale $sale)
     {
         $this->authorizeStoreAccess($request, $store);
+        if ($bad = \App\Support\Pdf\LockedPdf::reject($request)) {
+            return $bad;
+        }
         abort_unless((int) $sale->store_id === (int) $store->id, 404);
 
         $statement = \App\Support\Stores\StoreSaleStatement::forSale($sale);
@@ -254,7 +263,7 @@ class StoreSalesController extends Controller
             'store' => $store, 's' => $statement, 'generatedAt' => $generated->format('d M Y, h:i A'),
         ])->setPaper('a4', 'portrait');
 
-        return $pdf->download('sale-'.\Illuminate\Support\Str::slug($sale->sale_number).'-'.$generated->format('Ymd-His').'.pdf');
+        return \App\Support\Pdf\LockedPdf::download($pdf, (string) $request->input('pdf_password'), 'sale-'.\Illuminate\Support\Str::slug($sale->sale_number).'-'.$generated->format('Ymd-His').'.pdf');
     }
 
     public function payment(

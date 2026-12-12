@@ -312,27 +312,31 @@
                             </div>
                         </dialog>
                     @else
-                        <div class="mt-4 grid gap-3 sm:mt-5 sm:grid-cols-2">
-                            <div class="rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-3 shadow-sm sm:p-4">
-                                <p class="flex items-center gap-1.5 text-xs font-bold text-emerald-700"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6H15a3 3 0 0 1 0 6H7"/></svg>Opening cash:</p>
-                                <p class="mt-2 text-lg font-bold tracking-tight text-emerald-950 sm:text-xl">
-                                    ₦{{ number_format((float) $dailyCashToday->opening_cash, 2) }}
-                                </p>
+                        @php
+                            $closedDay = $dailyCashToday->closed_by !== null;
+                            $tz = config('stores.timezone', 'Africa/Lagos');
+                            $closedAt = ($dailyCashToday->closed_at ?? $dailyCashToday->updated_at)->timezone($tz);
+                            $chip = 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset';
+                        @endphp
+                        <div class="mt-3 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-3 sm:px-4" id="end-of-day-reconciliation">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="{{ $chip }} bg-emerald-50 text-emerald-800 ring-emerald-200"><x-ui.icon name="wallet" class="h-3.5 w-3.5" /> Opening cash &#8358;{{ number_format((float) $dailyCashToday->opening_cash, 2) }}</span>
+                                <span class="{{ $chip }} bg-blue-50 text-blue-800 ring-blue-200"><x-ui.icon name="building" class="h-3.5 w-3.5" /> Opening bank &#8358;{{ number_format((float) $dailyCashToday->opening_bank, 2) }}</span>
+                                @if ($closedDay)
+                                    <span class="{{ $chip }} bg-rose-50 text-rose-800 ring-rose-200"><x-ui.icon name="wallet" class="h-3.5 w-3.5" /> Closing cash &#8358;{{ number_format((float) $dailyCashToday->closing_cash, 2) }}</span>
+                                    <span class="{{ $chip }} bg-indigo-50 text-indigo-800 ring-indigo-200"><x-ui.icon name="building" class="h-3.5 w-3.5" /> Closing bank &#8358;{{ number_format((float) $dailyCashToday->closing_bank, 2) }}</span>
+                                    <span class="oy-badge oy-badge-success"><x-ui.icon name="check" class="h-3.5 w-3.5" /> Day closed</span>
+                                @else
+                                    <span class="{{ $chip }} bg-slate-100 text-slate-600 ring-slate-200"><x-ui.icon name="clock" class="h-3.5 w-3.5" /> Closing pending</span>
+                                @endif
                             </div>
-                            <div class="rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50 to-white p-3 shadow-sm sm:p-4">
-                                <p class="flex items-center gap-1.5 text-xs font-bold text-blue-700"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h10M7 14h5"/></svg>Opening bank</p>
-                                <p class="mt-2 text-lg font-bold tracking-tight text-blue-950 sm:text-xl">
-                                    ₦{{ number_format((float) $dailyCashToday->opening_bank, 2) }}
-                                </p>
-                            </div>
+                            <p class="mt-2 text-xs text-slate-500">
+                                Opened by <span class="font-medium text-slate-700">{{ $dailyCashToday->openedBy?->name ?? 'Unknown' }}</span>, {{ $dailyCashToday->created_at->timezone($tz)->format('d M, h:i A') }}
+                                @if ($closedDay)
+                                    &middot; Closed by <span class="font-medium text-slate-700">{{ $dailyCashToday->closedBy?->name ?? 'Unknown' }}</span>, {{ $closedAt->format('d M, h:i A') }}
+                                @endif
+                            </p>
                         </div>
-
-                        <p class="mt-3 text-xs text-slate-500">
-                            Opened by
-                            <span class="font-medium text-slate-700">{{ $dailyCashToday->openedBy?->name ?? 'Unknown' }}</span>
-                            on {{ $dailyCashToday->created_at->format('d M Y') }}
-                            at {{ $dailyCashToday->created_at->format('h:i A') }}.
-                        </p>
 
                         @if ($canOperateStock && $dailyCashToday->closed_by === null)
                             <div class="mt-4 flex flex-col gap-3 rounded-xl border border-rose-100 bg-white p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-4">
@@ -731,45 +735,6 @@
             </section>
         @endif
 
-        @if ($canOperateStock && $dailyCashToday && $dailyCashToday->closed_by !== null)
-            <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                <div class="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-rose-50 via-white to-amber-50 pb-4">
-                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700 ring-1 ring-rose-200"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/><path d="m16 16 2 2 3-4"/></svg></span>
-                    <div><h2 class="text-base font-bold text-slate-900 sm:text-lg">End-of-day reconciliation</h2><p class="mt-1 text-xs text-slate-500 sm:text-sm">Record and confirm the cash and bank balances after today's operations.</p></div>
-                </div>
-
-                <div class="pt-1">
-                        @if ($dailyCashToday->closed_by !== null)
-                            <div class="mt-5 overflow-hidden rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-sm">
-                                <div class="flex items-center justify-between gap-3">
-                                    <h4 class="flex items-center gap-2 text-sm font-bold text-emerald-900"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6H15a3 3 0 0 1 0 6H7"/></svg></span>Closing balances</h4>
-                                    <span class="text-xs font-medium text-emerald-700">Finalised</span>
-                                </div>
-                                <div class="mt-3 grid gap-3 sm:grid-cols-2">
-                                    <div class="rounded-lg border border-emerald-100 bg-white/80 p-3">
-                                        <p class="text-xs font-bold text-emerald-700">Closing cash</p>
-                                        <p class="mt-1 text-base font-semibold text-emerald-950 sm:text-lg">
-                                            ₦{{ number_format((float) $dailyCashToday->closing_cash, 2) }}
-                                        </p>
-                                    </div>
-                                    <div class="rounded-lg border border-blue-100 bg-white/80 p-3">
-                                        <p class="text-xs font-bold text-blue-700">Closing bank</p>
-                                        <p class="mt-1 text-base font-semibold text-blue-950 sm:text-lg">
-                                            ₦{{ number_format((float) $dailyCashToday->closing_bank, 2) }}
-                                        </p>
-                                    </div>
-                                </div>
-                                <p class="mt-3 border-t border-emerald-200 pt-3 text-xs text-emerald-800">
-                                    Closed by
-                                    <span class="font-medium">{{ $dailyCashToday->closedBy?->name ?? 'Unknown' }}</span>
-                                    on {{ ($dailyCashToday->closed_at ?? $dailyCashToday->updated_at)->timezone(config('stores.timezone', 'Africa/Lagos'))->format('d M Y') }}
-                                    at {{ ($dailyCashToday->closed_at ?? $dailyCashToday->updated_at)->timezone(config('stores.timezone', 'Africa/Lagos'))->format('h:i A') }}.
-                                </p>
-                            </div>
-                        @endif
-                </div>
-            </section>
-        @endif
 
         {{-- Reopen today's closed business day --}}
         @if (($canReopenDay ?? false) && $dailyCashToday && $dailyCashToday->closed_by !== null)

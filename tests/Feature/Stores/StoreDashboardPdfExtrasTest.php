@@ -20,7 +20,7 @@ class StoreDashboardPdfExtrasTest extends TestCase
         StoreStaff::query()->create(['store_id' => $store->id, 'user_id' => $user->id, 'role' => StoreStaff::ROLE_COORDINATOR, 'starts_at' => now(), 'assigned_by' => $user->id]);
 
         $this->actingAs($user)->get(route('stores.dashboard', ['store' => $store, 'from' => '2026-12-01', 'to' => '2026-12-05']))
-            ->assertOk()->assertSee('Download PDF')->assertSee('dashboard/pdf?from=2026-12-01&amp;to=2026-12-05', false);
+            ->assertOk()->assertSee('Download dashboard PDF')->assertSee('pdf-lock-dashboard', false);
     }
 
     public function test_the_pdf_view_lists_top_items_and_stock(): void

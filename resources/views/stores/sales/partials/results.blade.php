@@ -193,11 +193,12 @@
                                 </p>
                             </div>
 
-                            <a href="{{ route('stores.sales.sale.pdf', ['store' => $store, 'sale' => $sale]) }}" target="_blank" rel="noopener" data-sale-pdf-link class="col-span-2 inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1">Statement (PDF)</a>
+                            <div class="col-span-2 flex items-stretch gap-2" data-sale-card-actions>
+<button type="button" data-sale-pdf-link onclick="document.getElementById('pdf-lock-sale-{{ $sale->id }}').showModal()" title="Download sale statement PDF" aria-label="Download sale statement PDF" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-rose-600 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v5M9.5 13.5 12 16l2.5-2.5"/></svg></button>
                             <button
                                 type="button"
                                 data-sale-open="{{ $sale->id }}"
-                                class="col-span-2 inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1"
+                                class="min-w-0 flex-1 inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1"
                             >
                                 <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                     <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
@@ -205,6 +206,7 @@
                                 </svg>
                                 View details / payment
                             </button>
+</div>
                         </div>
                     </article>
                 @endforeach
@@ -323,7 +325,7 @@
                                         <span class="h-1.5 w-1.5 rounded-full {{ $statusStyles[$s['status']][2] }}"></span>
                                         {{ $statusStyles[$s['status']][0] }}
                                     </span>
-                                    <a href="{{ route('stores.sales.sale.pdf', ['store' => $store, 'sale' => $sale]) }}" target="_blank" rel="noopener" data-sale-pdf-link class="mt-1 block text-xs font-semibold text-indigo-700 hover:underline">PDF</a>
+                                    <button type="button" data-sale-pdf-link onclick="document.getElementById('pdf-lock-sale-{{ $sale->id }}').showModal()" title="Download sale statement PDF" aria-label="Download sale statement PDF" class="mt-1 ml-2 align-middle inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-rose-600 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v5M9.5 13.5 12 16l2.5-2.5"/></svg></button>
                                 </td>
                             </tr>
                         @endforeach
@@ -348,6 +350,7 @@
         $paymentFailed = $saleFailed && ! $returnLine;
         $returnFailed = $saleFailed && $returnLine > 0;
     @endphp
+    @include('stores.sales.partials.pdf-range', ['dialogId' => 'pdf-lock-sale-'.$sale->id, 'action' => route('stores.sales.sale.pdf', ['store' => $store, 'sale' => $sale]), 'title' => 'Sale '.$sale->sale_number.' PDF', 'showRange' => false])
 
     <dialog
         id="sale-{{ $sale->id }}"
@@ -486,7 +489,7 @@
                 </dl>
 
                 <div class="flex justify-end">
-                    <a href="{{ route('stores.sales.sale.pdf', ['store' => $store, 'sale' => $sale]) }}" target="_blank" rel="noopener" data-sale-pdf-link class="text-xs font-semibold text-indigo-700 hover:underline">Statement (PDF)</a>
+                    <button type="button" data-sale-pdf-link onclick="document.getElementById('pdf-lock-sale-{{ $sale->id }}').showModal()" title="Download sale statement PDF" aria-label="Download sale statement PDF" class="mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-rose-600 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v5M9.5 13.5 12 16l2.5-2.5"/></svg></button>
                 </div>
                 {{-- Payment history --}}
                 <section>

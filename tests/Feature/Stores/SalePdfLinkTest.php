@@ -10,7 +10,8 @@ class SalePdfLinkTest extends TestCase
     {
         $view = file_get_contents(resource_path('views/stores/sales/partials/results.blade.php'));
 
-        $this->assertSame(3, substr_count($view, "route('stores.sales.sale.pdf'"));
+        // The three sale buttons open one shared range dialog; the route is named once, in that include.
+        $this->assertSame(1, substr_count($view, "route('stores.sales.sale.pdf'"));
         $this->assertSame(3, substr_count($view, 'data-sale-pdf-link'));
         $this->assertStringContainsString("'store' => \$store, 'sale' => \$sale", $view);
     }

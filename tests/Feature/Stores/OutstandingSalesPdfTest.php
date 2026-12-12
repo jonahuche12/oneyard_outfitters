@@ -35,7 +35,7 @@ class OutstandingSalesPdfTest extends TestCase
         $store = $this->store();
         $outsider = User::factory()->create(['is_active' => true]);
 
-        $this->actingAs($outsider)->get(route('stores.sales.outstanding.pdf', $store))->assertForbidden();
+        $this->actingAs($outsider)->post(route('stores.sales.outstanding.pdf', $store), ['pdf_password' => 'secret12', 'pdf_password_confirmation' => 'secret12'])->assertForbidden();
     }
 
     public function test_an_operator_downloads_a_pdf_and_an_empty_store_has_no_rows(): void
@@ -47,7 +47,7 @@ class OutstandingSalesPdfTest extends TestCase
             'starts_at' => now(), 'assigned_by' => $u->id,
         ]);
 
-        $res = $this->actingAs($u)->get(route('stores.sales.outstanding.pdf', $store));
+        $res = $this->actingAs($u)->post(route('stores.sales.outstanding.pdf', $store), ['pdf_password' => 'secret12', 'pdf_password_confirmation' => 'secret12']);
         $res->assertOk();
         $res->assertHeader('content-disposition');
         $this->assertStringContainsString('application/pdf', (string) $res->headers->get('content-type'));

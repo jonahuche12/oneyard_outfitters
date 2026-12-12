@@ -114,7 +114,7 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::get('/stores/{store}/dashboard', [\App\Http\Controllers\StoreDashboardController::class, 'show'])
         ->name('stores.dashboard');
-    Route::get('/stores/{store}/dashboard/pdf', [\App\Http\Controllers\StoreDashboardController::class, 'pdf'])
+    Route::post('/stores/{store}/dashboard/pdf', [\App\Http\Controllers\StoreDashboardController::class, 'pdf'])
         ->name('stores.dashboard.pdf');
 
     Route::get('/stores/{store}/pool', [\App\Http\Controllers\StorePoolController::class, 'show'])
@@ -186,11 +186,11 @@ Route::get('/my-store', [\App\Http\Controllers\StoreController::class, 'mine'])
             ->name('payments.store');
         Route::get('/outstanding', [\App\Http\Controllers\StoreSalesController::class, 'outstanding'])
             ->name('outstanding');
-        Route::get('/outstanding/pdf', [\App\Http\Controllers\StoreSalesController::class, 'outstandingPdf'])
+        Route::post('/outstanding/pdf', [\App\Http\Controllers\StoreSalesController::class, 'outstandingPdf'])
             ->name('outstanding.pdf');
-        Route::get('/report/pdf', [\App\Http\Controllers\StoreSalesController::class, 'salesReportPdf'])
+        Route::post('/report/pdf', [\App\Http\Controllers\StoreSalesController::class, 'salesReportPdf'])
             ->name('report.pdf');
-        Route::get('/{sale}/pdf', [\App\Http\Controllers\StoreSalesController::class, 'salePdf'])
+        Route::post('/{sale}/pdf', [\App\Http\Controllers\StoreSalesController::class, 'salePdf'])
             ->whereNumber('sale')->name('sale.pdf');
         Route::post('/returns', [\App\Http\Controllers\StoreSaleReturnController::class, 'store'])
             ->name('returns.store');

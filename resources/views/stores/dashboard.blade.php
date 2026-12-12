@@ -123,7 +123,7 @@
                 <label for="to" class="block text-sm font-semibold text-indigo-800">To</label>
                 <input id="to" name="to" type="date" value="{{ $to }}" class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
             </div>
-            <div class="flex flex-col gap-2 sm:flex-row"><button type="submit" class="oy-btn oy-btn-primary w-full justify-center sm:w-auto">Apply</button><a href="{{ route('stores.dashboard.pdf', ['store' => $store, 'from' => $from, 'to' => $to]) }}" class="oy-btn oy-btn-secondary w-full justify-center sm:w-auto">Download PDF</a></div>
+            <div class="flex items-stretch gap-2"><button type="submit" class="oy-btn oy-btn-primary min-w-0 flex-1 justify-center sm:flex-none">Apply</button><button type="button" onclick="document.getElementById('pdf-lock-dashboard').showModal()" title="Download dashboard PDF" aria-label="Download dashboard PDF" class="inline-flex min-h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-rose-600 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v5M9.5 13.5 12 16l2.5-2.5"/></svg></button></div>
         </form>
     </section>
 
@@ -658,4 +658,5 @@
         [data-desktop-table] { display: block !important; }
     }
 </style>
+@include('stores.sales.partials.pdf-range', ['dialogId' => 'pdf-lock-dashboard', 'action' => route('stores.dashboard.pdf', $store), 'title' => 'Dashboard report PDF', 'showRange' => false, 'hidden' => ['from' => $from, 'to' => $to]])
 @endsection
