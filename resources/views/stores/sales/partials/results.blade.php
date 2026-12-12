@@ -193,6 +193,7 @@
                                 </p>
                             </div>
 
+                            <a href="{{ route('stores.sales.sale.pdf', ['store' => $store, 'sale' => $sale]) }}" target="_blank" rel="noopener" data-sale-pdf-link class="col-span-2 inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1">Statement (PDF)</a>
                             <button
                                 type="button"
                                 data-sale-open="{{ $sale->id }}"
@@ -322,6 +323,7 @@
                                         <span class="h-1.5 w-1.5 rounded-full {{ $statusStyles[$s['status']][2] }}"></span>
                                         {{ $statusStyles[$s['status']][0] }}
                                     </span>
+                                    <a href="{{ route('stores.sales.sale.pdf', ['store' => $store, 'sale' => $sale]) }}" target="_blank" rel="noopener" data-sale-pdf-link class="mt-1 block text-xs font-semibold text-indigo-700 hover:underline">PDF</a>
                                 </td>
                             </tr>
                         @endforeach
@@ -483,6 +485,9 @@
                     </div>
                 </dl>
 
+                <div class="flex justify-end">
+                    <a href="{{ route('stores.sales.sale.pdf', ['store' => $store, 'sale' => $sale]) }}" target="_blank" rel="noopener" data-sale-pdf-link class="text-xs font-semibold text-indigo-700 hover:underline">Statement (PDF)</a>
+                </div>
                 {{-- Payment history --}}
                 <section>
                     <div class="flex items-center gap-2">

@@ -107,14 +107,15 @@ class OutstandingSalesReportDataTest extends TestCase
         ])['count']);
     }
 
-    public function test_the_button_shows_on_the_outstanding_tab_with_filters_only(): void
+    public function test_the_outstanding_pdf_dialog_shows_on_the_outstanding_tab_only(): void
     {
         [$store, $user] = $this->world();
 
         $this->actingAs($user)->get(route('stores.sales.outstanding', ['store' => $store, 'sales_date' => '2026-01-05']))
-            ->assertOk()->assertSee('Download PDF')->assertSee('sales_date=2026-01-05', false);
+            ->assertOk()->assertSee('pdf-range-outstanding', false)->assertSee('pdf-range-sales', false)
+            ->assertSee('sales_date=2026-01-05', false);
 
         $this->actingAs($user)->get(route('stores.sales.index', $store))
-            ->assertOk()->assertDontSee('Download PDF');
+            ->assertOk()->assertDontSee('pdf-range-outstanding', false)->assertSee('pdf-range-sales', false);
     }
 }

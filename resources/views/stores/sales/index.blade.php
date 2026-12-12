@@ -148,16 +148,14 @@
                     </nav>
 
                     @if ($outstandingOnly)
-                        <a href="{{ route('stores.sales.outstanding.pdf', array_merge(['store' => $store], request()->only(['sales_date', 'sales_from', 'sales_to']))) }}"
-                           class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-xs font-bold text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/40 sm:w-auto sm:text-sm">
-                            Download PDF
-                        </a>
+                        <button type="button" onclick="document.getElementById('pdf-range-outstanding').showModal()" class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-xs font-bold text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/40 sm:w-auto sm:text-sm">Download PDF</button>
+@include('stores.sales.partials.pdf-range', ['dialogId' => 'pdf-range-outstanding', 'action' => route('stores.sales.outstanding.pdf', $store), 'title' => 'Outstanding sales PDF', 'allUrl' => route('stores.sales.outstanding.pdf', $store)])
+
                     @endif
 
-                    <a href="{{ route('stores.sales.report.pdf', array_merge(['store' => $store], request()->only(['sales_date', 'sales_from', 'sales_to']))) }}"
-                       class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-xs font-bold text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/40 sm:w-auto sm:text-sm">
-                        Sales report PDF
-                    </a>
+                    <button type="button" onclick="document.getElementById('pdf-range-sales').showModal()" class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-xs font-bold text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/40 sm:w-auto sm:text-sm">Sales report PDF</button>
+@include('stores.sales.partials.pdf-range', ['dialogId' => 'pdf-range-sales', 'action' => route('stores.sales.report.pdf', $store), 'title' => 'Sales report PDF'])
+
 
                     @if ($canRecordSales)
                         <a href="{{ route('stores.sales.create', $store) }}"

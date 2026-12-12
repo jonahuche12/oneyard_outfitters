@@ -242,6 +242,21 @@ class StoreSalesController extends Controller
         return $pdf->download('sales-report-'.\Illuminate\Support\Str::slug($store->name).'-'.$generated->format('Ymd-His').'.pdf');
     }
 
+    public function salePdf(Request $request, Store $store, StockSale $sale)
+    {
+        $this->authorizeStoreAccess($request, $store);
+        abort_unless((int) $sale->store_id === (int) $store->id, 404);
+
+        $statement = \App\Support\Stores\StoreSaleStatement::forSale($sale);
+        $generated = now(config('stores.timezone', 'Africa/Lagos'));
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('stores.sales.pdf.sale', [
+            'store' => $store, 's' => $statement, 'generatedAt' => $generated->format('d M Y, h:i A'),
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->download('sale-'.\Illuminate\Support\Str::slug($sale->sale_number).'-'.$generated->format('Ymd-His').'.pdf');
+    }
+
     public function payment(
         Request $request,
         Store $store,
