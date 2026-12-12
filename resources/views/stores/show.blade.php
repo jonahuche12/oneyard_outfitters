@@ -7,7 +7,7 @@
         <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div class="bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 px-4 py-5 text-white sm:px-6 sm:py-7">
                 @can('viewAny', App\Models\Store::class)
-                    <a href="{{ route('stores.index') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 transition hover:text-white sm:text-sm">
+                    <a data-nav-spinner href="{{ route('stores.index') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 transition hover:text-white sm:text-sm">
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/><path d="M20 12H9"/></svg>
                         Stores
                     </a>
@@ -31,18 +31,18 @@
 
                     {{-- Primary actions: compact icon-first controls on mobile --}}
                     <div class="grid w-full grid-cols-2 gap-2 sm:w-auto sm:min-w-[480px] sm:grid-cols-4 sm:gap-3">
-                        <a href="{{ route('stock.index', ['store_id' => $store->id]) }}" class="group flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2 py-2 text-center transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/60 sm:min-h-12 sm:flex-row sm:gap-2 sm:px-4 sm:py-3">
+                        <a data-nav-spinner href="{{ route('stock.index', ['store_id' => $store->id]) }}" class="group flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2 py-2 text-center transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/60 sm:min-h-12 sm:flex-row sm:gap-2 sm:px-4 sm:py-3">
                             <svg class="h-5 w-5 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 7.5 9-4.5 9 4.5v9L12 21l-9-4.5v-9Z"/><path d="m3.5 7.7 8.5 4.5 8.5-4.5M12 12.2V21"/></svg>
                             <span class="text-[10px] font-bold leading-tight text-white sm:text-xs">View stock</span>
                         </a>
 
-                        <a href="{{ route('stores.sales.index', $store) }}" class="group flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2 py-2 text-center transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/60 sm:min-h-12 sm:flex-row sm:gap-2 sm:px-4 sm:py-3">
+                        <a data-nav-spinner href="{{ route('stores.sales.index', $store) }}" class="group flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2 py-2 text-center transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/60 sm:min-h-12 sm:flex-row sm:gap-2 sm:px-4 sm:py-3">
                             <svg class="h-5 w-5 text-rose-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/><path d="M7 3v4M17 3v4"/></svg>
                             <span class="text-[10px] font-bold leading-tight text-white sm:text-xs">View sales</span>
                         </a>
 
                         @if ($dailyCashToday && $dailyCashToday->closed_by === null)
-                            <a href="{{ route('stores.sales.create', $store) }}" class="group flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-2 py-2 text-center text-emerald-950 shadow-sm transition hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-200 sm:min-h-12 sm:flex-row sm:gap-2 sm:px-4 sm:py-3">
+                            <a data-nav-spinner href="{{ route('stores.sales.create', $store) }}" class="group flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-2 py-2 text-center text-emerald-950 shadow-sm transition hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-200 sm:min-h-12 sm:flex-row sm:gap-2 sm:px-4 sm:py-3">
                                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h2l2.2 11h9.5l2-7H7"/><circle cx="10" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>
                                 <span class="text-[10px] font-bold leading-tight sm:text-xs">Record sale</span>
                             </a>
@@ -54,7 +54,7 @@
                         @endif
 
                         @if ($canOperateStock && $dailyCashToday && $dailyCashToday->closed_by === null)
-                            <a href="{{ route('stores.expenses.index', $store) }}" class="group flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2 py-2 text-center transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/60 sm:min-h-12 sm:flex-row sm:gap-2 sm:px-4 sm:py-3">
+                            <a data-nav-spinner href="{{ route('stores.expenses.index', $store) }}" class="group flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2 py-2 text-center transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/60 sm:min-h-12 sm:flex-row sm:gap-2 sm:px-4 sm:py-3">
                                 <svg class="h-5 w-5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6H15a3 3 0 0 1 0 6H7"/></svg>
                                 <span class="text-[10px] font-bold leading-tight text-white sm:text-xs">Expenses</span>
                             </a>
@@ -85,21 +85,21 @@
                     </div>
                     <div class="mt-3 grid grid-cols-2 gap-2">
                         @can('viewDashboard', $store)
-                            <a href="{{ route('stores.dashboard', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 text-xs font-semibold text-indigo-800 transition hover:bg-indigo-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/></svg>Dashboard</a>
+                            <a data-nav-spinner href="{{ route('stores.dashboard', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 text-xs font-semibold text-indigo-800 transition hover:bg-indigo-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/></svg>Dashboard</a>
                         @endcan
                         @can('view', [\App\Models\StorePool::class, $store])
-                            <a href="{{ route('stores.pool.show', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M16 7.5c0-1.4-1.8-2.5-4-2.5s-4 1.1-4 2.5S9.8 10 12 10s4 1.1 4 2.5-1.8 2.5-4 2.5-4-1.1-4-2.5"/></svg>Pool</a>
+                            <a data-nav-spinner href="{{ route('stores.pool.show', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M16 7.5c0-1.4-1.8-2.5-4-2.5s-4 1.1-4 2.5S9.8 10 12 10s4 1.1 4 2.5-1.8 2.5-4 2.5-4-1.1-4-2.5"/></svg>Pool</a>
                         @endcan
                         @can('viewStore', [\App\Models\StoreRemittance::class, $store])
-                            <a href="{{ route('stores.remittances.manage', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-cyan-50 px-2.5 text-xs font-semibold text-cyan-800 transition hover:bg-cyan-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/></svg>Remittances</a>
+                            <a data-nav-spinner href="{{ route('stores.remittances.manage', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-cyan-50 px-2.5 text-xs font-semibold text-cyan-800 transition hover:bg-cyan-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/></svg>Remittances</a>
                         @endcan
                         @can('viewStore', [\App\Models\StoreCreditOffer::class, $store])
-                            <a href="{{ route('stores.credit.index', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-amber-50 px-2.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M12 9v6M9.5 10.5c0-.8 1.1-1.5 2.5-1.5s2.5.7 2.5 1.5-1.1 1.5-2.5 1.5-2.5.7-2.5 1.5 1.1 1.5 2.5 1.5"/></svg>Credit</a>
+                            <a data-nav-spinner href="{{ route('stores.credit.index', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-amber-50 px-2.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M12 9v6M9.5 10.5c0-.8 1.1-1.5 2.5-1.5s2.5.7 2.5 1.5-1.1 1.5-2.5 1.5-2.5.7-2.5 1.5 1.1 1.5 2.5 1.5"/></svg>Credit</a>
                         @endcan
                         @can('viewStore', [\App\Models\StoreDebt::class, $store])
-                            <a href="{{ route('stores.debts.index', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-rose-50 px-2.5 text-xs font-semibold text-rose-800 transition hover:bg-rose-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Debts</a>
+                            <a data-nav-spinner href="{{ route('stores.debts.index', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-rose-50 px-2.5 text-xs font-semibold text-rose-800 transition hover:bg-rose-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Debts</a>
                             @can('view', [\App\Models\StockAudit::class, $store])
-                            <a href="{{ route('stores.audits.index', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 text-xs font-semibold text-indigo-800 transition hover:bg-indigo-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Audits</a>
+                            <a data-nav-spinner href="{{ route('stores.audits.index', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 text-xs font-semibold text-indigo-800 transition hover:bg-indigo-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Audits</a>
                             @endcan
                         @endcan
                     </div>
@@ -112,10 +112,10 @@
                     </div>
                     <div class="mt-3 grid grid-cols-2 gap-2">
                         @can('viewStore', [\App\Models\StoreFundAssignment::class, $store])
-                            <a href="{{ route('stores.fund-assignments.index', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6H15a3 3 0 0 1 0 6H7"/></svg>Assigned funds</a>
+                            <a data-nav-spinner href="{{ route('stores.fund-assignments.index', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6H15a3 3 0 0 1 0 6H7"/></svg>Assigned funds</a>
                         @endcan
                         @can('createDirect', [\App\Models\StoreFundAssignment::class, $store])
-                            <a href="{{ route('stores.fund-assignments.index', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Assign Funds</a>
+                            <a data-nav-spinner href="{{ route('stores.fund-assignments.index', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Assign Funds</a>
                         @endcan
                     </div>
                 </div>
@@ -129,7 +129,7 @@
                         </div>
                         <div class="mt-3 grid grid-cols-2 gap-2">
                             @can('update', $store)
-                                <a href="{{ route('stores.edit', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-slate-100 px-2.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-200"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 4 4 4L9 19H5v-4L16 4Z"/><path d="m14 6 4 4"/></svg>Edit Store</a>
+                                <a data-nav-spinner href="{{ route('stores.edit', $store) }}" class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-slate-100 px-2.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-200"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 4 4 4L9 19H5v-4L16 4Z"/><path d="m14 6 4 4"/></svg>Edit Store</a>
                             @endcan
                             @can('toggleActive', $store)
                                 @if (! $store->is_active)
@@ -666,7 +666,7 @@
                             <h2 class="text-base font-bold tracking-tight text-slate-900 sm:text-lg">Stock operations</h2>
                             <p class="mt-1 text-xs text-slate-600 sm:text-sm">Manage inventory, processing, transfers, sales and customer records for {{ $store->name }}.</p>
                         </div>
-                        <a href="{{ route('stock.index', ['store_id' => $store->id]) }}" class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-indigo-700 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-800 sm:px-4 sm:text-sm">
+                        <a data-nav-spinner href="{{ route('stock.index', ['store_id' => $store->id]) }}" class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-indigo-700 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-800 sm:px-4 sm:text-sm">
                             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v14H4zM8 9h8M8 13h8M8 17h4"/></svg><span>View stock</span>
                         </a>
                     </div>
@@ -692,7 +692,7 @@
                                         <p class="mt-1 text-xs text-slate-600">From {{ $incomingConsignment->sourceStore->name }}</p>
                                         <p class="mt-1 text-[11px] leading-relaxed text-slate-500 sm:text-xs">Dispatched {{ $incomingConsignment->dispatched_at->format('d M Y, h:i A') }} · {{ $incomingConsignment->pending_line_count }} outstanding line{{ $incomingConsignment->pending_line_count === 1 ? '' : 's' }} · {{ number_format((float) $incomingConsignment->pending_quantity, 3) }} units remaining</p>
                                     </div>
-                                    <a href="{{ route('stock.consignments.acknowledgements.create', $incomingConsignment) }}" class="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-amber-600 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-700 sm:mt-0 sm:w-auto sm:shrink-0 sm:text-sm">
+                                    <a data-nav-spinner href="{{ route('stock.consignments.acknowledgements.create', $incomingConsignment) }}" class="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-amber-600 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-700 sm:mt-0 sm:w-auto sm:shrink-0 sm:text-sm">
                                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg> Acknowledge receipt
                                     </a>
                                 </div>
@@ -705,24 +705,24 @@
                     <p class="mb-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Inventory & store activity</p>
                     <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
                         @if (auth()->user()->activeStoreAssignment?->role === \App\Models\StoreStaff::ROLE_COORDINATOR)
-                            <a href="{{ route('stock.items.create') }}" class="group rounded-xl border border-emerald-100 bg-emerald-50/60 p-3 transition hover:border-emerald-300 hover:bg-emerald-50 sm:p-4">
+                            <a data-nav-spinner href="{{ route('stock.items.create') }}" class="group rounded-xl border border-emerald-100 bg-emerald-50/60 p-3 transition hover:border-emerald-300 hover:bg-emerald-50 sm:p-4">
                                 <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></span>
                                 <span class="mt-2 block text-xs font-bold text-slate-900 sm:text-sm">Register stock</span><span class="mt-1 block text-[10px] leading-relaxed text-slate-600 sm:text-xs">Add item, opening quantity, cost and photos</span>
                             </a>
                         @endif
-                        <a href="{{ route('stock.processings.create') }}" class="group rounded-xl border border-violet-100 bg-violet-50/60 p-3 transition hover:border-violet-300 hover:bg-violet-50 sm:p-4">
+                        <a data-nav-spinner href="{{ route('stock.processings.create') }}" class="group rounded-xl border border-violet-100 bg-violet-50/60 p-3 transition hover:border-violet-300 hover:bg-violet-50 sm:p-4">
                             <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-100 text-violet-700"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3h7v7M21 3l-9 9"/><path d="M5 7a7 7 0 0 0 0 10l2 2a7 7 0 0 0 10 0"/></svg></span>
                             <span class="mt-2 block text-xs font-bold text-slate-900 sm:text-sm">Stock processing</span><span class="mt-1 block text-[10px] leading-relaxed text-slate-600 sm:text-xs">Record raw materials and processed output</span>
                         </a>
-                        <a href="{{ route('stock.consignments.create') }}" class="group rounded-xl border border-sky-100 bg-sky-50/60 p-3 transition hover:border-sky-300 hover:bg-sky-50 sm:p-4">
+                        <a data-nav-spinner href="{{ route('stock.consignments.create') }}" class="group rounded-xl border border-sky-100 bg-sky-50/60 p-3 transition hover:border-sky-300 hover:bg-sky-50 sm:p-4">
                             <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-100 text-sky-700"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="18" r="1.5"/><circle cx="18" cy="18" r="1.5"/></svg></span>
                             <span class="mt-2 block text-xs font-bold text-slate-900 sm:text-sm">Dispatch consignment</span><span class="mt-1 block text-[10px] leading-relaxed text-slate-600 sm:text-xs">Transfer stock to another store</span>
                         </a>
-                        <a href="{{ route('stores.sales.index', $store) }}" class="group rounded-xl border border-rose-100 bg-rose-50/60 p-3 transition hover:border-rose-300 hover:bg-rose-50 sm:p-4">
+                        <a data-nav-spinner href="{{ route('stores.sales.index', $store) }}" class="group rounded-xl border border-rose-100 bg-rose-50/60 p-3 transition hover:border-rose-300 hover:bg-rose-50 sm:p-4">
                             <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-100 text-rose-700"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/><path d="M7 3v4M17 3v4"/></svg></span>
                             <span class="mt-2 block text-xs font-bold text-slate-900 sm:text-sm">Sales</span><span class="mt-1 block text-[10px] leading-relaxed text-slate-600 sm:text-xs">Review sales, records and payments</span>
                         </a>
-                        <a href="{{ route('stores.customers.index', $store) }}" class="group rounded-xl border border-cyan-100 bg-cyan-50/60 p-3 transition hover:border-cyan-300 hover:bg-cyan-50 sm:p-4">
+                        <a data-nav-spinner href="{{ route('stores.customers.index', $store) }}" class="group rounded-xl border border-cyan-100 bg-cyan-50/60 p-3 transition hover:border-cyan-300 hover:bg-cyan-50 sm:p-4">
                             <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-cyan-100 text-cyan-700"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5a3 3 0 0 1 0 6M18 14a4 4 0 0 1 3 4v2"/></svg></span>
                             <span class="mt-2 block text-xs font-bold text-slate-900 sm:text-sm">Customers</span><span class="mt-1 block text-[10px] leading-relaxed text-slate-600 sm:text-xs">Manage store customer records</span>
                         </a>
