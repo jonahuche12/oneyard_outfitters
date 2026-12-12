@@ -7,6 +7,7 @@ window.jQuery = $;
 import './quotations';
 import './ajax-list';
 import './submit-spinner';
+import './link-spinner';
 import './quotation-send';
 import './order-coordinator';
 import './measurement-eligibility';
