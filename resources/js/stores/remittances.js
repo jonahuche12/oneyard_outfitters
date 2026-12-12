@@ -100,6 +100,8 @@ import $ from 'jquery';
         const $submit = $('#remittance-submit-button');
 
         const submitDialog = document.getElementById('remittance-submit-dialog');
+        const formDialog = document.getElementById('remittance-form-dialog');
+        const $pageFeedback = $('#remittance-page-feedback');
         const $dialogFeedback = $('#remittance-dialog-feedback');
         const $dialogConfirm = $('#remittance-dialog-confirm');
 
@@ -224,7 +226,8 @@ import $ from 'jquery';
                 .done(() => {
                     closeDialog(submitDialog);
                     pendingSubmission = null;
-                    feedback($formFeedback, 'Remittance submitted successfully.', 'success');
+                    closeDialog(formDialog);
+                    feedback($pageFeedback, 'Remittance submitted successfully.', 'success');
                     $form[0].reset();
                     loadHistory();
                 })
@@ -268,6 +271,15 @@ import $ from 'jquery';
             if (submitting) event.preventDefault();
         });
 
+        $('[data-open-remittance-form]').on('click', () => {
+            clearFeedback($formFeedback);
+            openDialog(formDialog);
+        });
+
+        $('[data-close-remittance-form]').on('click', () => {
+            if (!submitting) closeDialog(formDialog);
+        });
+
         $('#remittance-history-refresh').on('click', loadHistory);
 
         loadHistory();
@@ -291,6 +303,7 @@ import $ from 'jquery';
         const $dialogReason = $('#remittance-review-dialog-reason');
 
         let pendingDecision = null;
+        let queueRecords = {};
         let decisionInProgress = false;
 
         function loadQueue() {
@@ -300,6 +313,9 @@ import $ from 'jquery';
                 .done(response => {
                     const records = rowsFrom(response);
                     $queueCount.text(`${records.length} pending`);
+
+                    queueRecords = {};
+                    records.forEach(record => { queueRecords[Number(record.id)] = record; });
 
                     if (!records.length) {
                         $list.html(`
@@ -499,17 +515,12 @@ import $ from 'jquery';
                 return;
             }
 
-            const $card = $button.closest('[data-remittance-id]');
-            const record = {
-                id,
-                store_id: $card.find('h3').text(),
-                store: { name: $card.find('h3').text() },
-                business_date: $card.find('dt').filter((_, element) => $(element).text().trim() === 'Cash amount').length
-                    ? $card.find('.text-sm.text-slate-500').first().text().replace('Business date: ', '')
-                    : '',
-                amount_cash: $card.find('dl.grid dd').eq(0).text(),
-                amount_bank: $card.find('dl.grid dd').eq(1).text(),
-            };
+            const record = queueRecords[id];
+
+            if (!record) {
+                feedback($feedback, 'This remittance is no longer in the queue. Refresh the queue and try again.');
+                return;
+            }
 
             openDecisionDialog(action, record, $button);
         });

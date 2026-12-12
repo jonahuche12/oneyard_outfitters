@@ -68,8 +68,16 @@
                 </div>
             </div>
 
-            {{-- Secondary shortcuts grouped by purpose --}}
-            <div class="grid gap-3 bg-slate-50 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
+            {{-- Secondary shortcuts grouped by purpose, collapsed by default --}}
+            <details class="group border-t border-slate-200 bg-slate-50" data-store-actions-group @if ($errors->has('is_active')) open @endif>
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-300 sm:px-6 [&::-webkit-details-marker]:hidden">
+                    <span class="flex items-center gap-2">
+                        <svg class="h-4 w-4 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/></svg>
+                        Store operations, finance and management
+                    </span>
+                    <svg class="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </summary>
+                <div class="grid gap-3 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
                 <div class="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
                     <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
                         <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v5H3zM5 8v13h14V8M9 12h6M9 16h6"/></svg></span>
@@ -125,21 +133,42 @@
                             @endcan
                             @can('toggleActive', $store)
                                 @if (! $store->is_active)
-                                    <form method="POST" action="{{ route('stores.activate', $store) }}" class="min-w-0">
-                                        @csrf @method('PATCH')
-                                        <button type="submit" class="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg>Activate</button>
-                                    </form>
+                                    <div class="min-w-0">
+                                        <button type="button" data-open-dialog="store-activate-dialog" class="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg>Activate</button>
+                                        <dialog id="store-activate-dialog" class="m-auto max-h-[90vh] w-[calc(100vw-1.5rem)] max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/50">
+                                            <form method="POST" action="{{ route('stores.activate', $store) }}" data-submit-spinner data-loading-text="Saving…" class="p-5">
+                                                @csrf @method('PATCH')
+                                                <h3 class="text-base font-bold text-slate-900">Activate this store?</h3>
+                                                <p class="mt-2 text-sm text-slate-600">The store becomes available for operations again.</p>
+                                                <div class="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                                                    <button type="button" data-close-dialog class="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:w-auto">Cancel</button>
+                                                    <button type="submit" class="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-emerald-700 hover:bg-emerald-800 px-5 py-2 text-sm font-bold text-white sm:w-auto">Yes, activate</button>
+                                                </div>
+                                            </form>
+                                        </dialog>
+                                    </div>
                                 @elseif (! $store->isWarehouse())
-                                    <form method="POST" action="{{ route('stores.deactivate', $store) }}" class="min-w-0">
-                                        @csrf @method('PATCH')
-                                        <button type="submit" class="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-rose-50 px-2.5 text-xs font-semibold text-rose-800 transition hover:bg-rose-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>Deactivate</button>
-                                    </form>
+                                    <div class="min-w-0">
+                                        <button type="button" data-open-dialog="store-deactivate-dialog" class="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-rose-50 px-2.5 text-xs font-semibold text-rose-800 transition hover:bg-rose-100"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>Deactivate</button>
+                                        <dialog id="store-deactivate-dialog" class="m-auto max-h-[90vh] w-[calc(100vw-1.5rem)] max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/50">
+                                            <form method="POST" action="{{ route('stores.deactivate', $store) }}" data-submit-spinner data-loading-text="Saving…" class="p-5">
+                                                @csrf @method('PATCH')
+                                                <h3 class="text-base font-bold text-slate-900">Deactivate this store?</h3>
+                                                <p class="mt-2 text-sm text-slate-600">Staff will not be able to operate this store until it is activated again.</p>
+                                                <div class="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                                                    <button type="button" data-close-dialog class="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:w-auto">Cancel</button>
+                                                    <button type="submit" class="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-rose-700 hover:bg-rose-800 px-5 py-2 text-sm font-bold text-white sm:w-auto">Yes, deactivate</button>
+                                                </div>
+                                            </form>
+                                        </dialog>
+                                    </div>
                                 @endif
                             @endcan
                         </div>
                     </div>
                 @endcanany
-            </div>
+                </div>
+            </details>
         </section>
 
         {{-- Feedback --}}
@@ -156,8 +185,8 @@
         @endif
 
         {{-- Store details --}}
-        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div class="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50 via-white to-indigo-50 px-4 py-4 sm:px-6">
+        <details class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" data-store-details>
+            <summary class="flex cursor-pointer list-none items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50 via-white to-indigo-50 px-4 py-4 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-300 sm:px-6 [&::-webkit-details-marker]:hidden">
                 <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 ring-1 ring-indigo-200">
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/><path d="M9 9h.01M15 9h.01"/></svg>
                 </span>
@@ -165,7 +194,8 @@
                     <h2 class="text-base font-bold text-slate-900">Store details</h2>
                     <p class="mt-0.5 text-xs text-slate-500">Contact and record information</p>
                 </div>
-            </div>
+                <svg class="ml-auto h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
             <dl class="grid gap-3 p-3 sm:grid-cols-2 sm:gap-4 sm:p-5">
                 <div class="flex min-w-0 items-start gap-3 rounded-xl border border-sky-100 bg-sky-50/70 p-3 sm:p-4">
                     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-700"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h14v18H5zM8 7h8M8 11h8"/><path d="M8 15h3"/></svg></span>
@@ -182,7 +212,7 @@
                     </div>
                 @endcan
             </dl>
-        </section>
+        </details>
 
         {{-- Daily opening and closing balances --}}
         <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -219,7 +249,13 @@
                     </div>
 
                     @if (! $dailyCashToday)
-                        <div class="mt-4 rounded-xl border border-emerald-100 bg-white p-3 shadow-sm sm:mt-5 sm:p-5">
+                        <div class="mt-4 flex flex-col gap-3 rounded-xl border border-emerald-100 bg-white p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-4">
+                            <p class="text-xs text-slate-500 sm:text-sm">Enter the cash and bank balances available at the start of the business day.</p>
+                            <button type="button" data-open-dialog="store-open-day-dialog" class="oy-btn oy-btn-primary w-full justify-center sm:w-auto">Record opening balances</button>
+                        </div>
+                        <dialog id="store-open-day-dialog" @if ($errors->has('opening_cash') || $errors->has('opening_bank')) data-reopen @endif
+                                class="m-auto max-h-[90vh] w-[calc(100vw-1.5rem)] max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/50">
+                            <div class="p-4 sm:p-6">
                             <h4 class="flex items-center gap-2 text-sm font-bold text-slate-900"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6H15a3 3 0 0 1 0 6H7"/></svg></span>Opening balances</h4>
                             <p class="mt-1 text-xs text-slate-500 sm:text-sm">
                                 Enter the cash and bank balances available at the start of the business day.
@@ -272,7 +308,9 @@
                                     </button>
                                 </div>
                             </form>
-                        </div>
+                                <div class="mt-3 flex justify-end"><button type="button" data-close-dialog class="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:w-auto">Cancel</button></div>
+                            </div>
+                        </dialog>
                     @else
                         <div class="mt-4 grid gap-3 sm:mt-5 sm:grid-cols-2">
                             <div class="rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-3 shadow-sm sm:p-4">
@@ -295,6 +333,71 @@
                             on {{ $dailyCashToday->created_at->format('d M Y') }}
                             at {{ $dailyCashToday->created_at->format('h:i A') }}.
                         </p>
+
+                        @if ($canOperateStock && $dailyCashToday->closed_by === null)
+                            <div class="mt-4 flex flex-col gap-3 rounded-xl border border-rose-100 bg-white p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-4">
+                                <p class="text-xs text-slate-500 sm:text-sm">Enter the cash and bank balances at the end of the business day. Closing the day locks this record.</p>
+                                <button type="button" data-open-dialog="store-close-day-dialog" class="oy-btn oy-btn-primary w-full justify-center sm:w-auto">Close business day</button>
+                            </div>
+                            <dialog id="store-close-day-dialog" @if (($errors->has('closing_cash') || $errors->has('closing_bank')) && ! old('_record')) data-reopen @endif
+                                    class="m-auto max-h-[90vh] w-[calc(100vw-1.5rem)] max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/50">
+                                <div class="p-4 sm:p-6">
+                                <h4 class="flex items-center gap-2 text-sm font-bold text-slate-900"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-100 text-rose-700"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6H15a3 3 0 0 1 0 6H7"/></svg></span>Closing balances</h4>
+                                <p class="mt-1 text-xs text-slate-500 sm:text-sm">
+                                    Enter the cash and bank balances at the end of the business day.
+                                </p>
+
+                                <form method="POST" action="{{ route('stores.daily-cash.close', $store) }}"
+                                      class="mt-4 grid gap-3 sm:mt-5 sm:grid-cols-2 sm:gap-4">
+                                    @csrf
+
+                                    <div>
+                                        <label for="closing_cash" class="block text-sm font-semibold text-rose-800">
+                                            Closing cash
+                                        </label>
+                                        <div class="relative mt-1.5">
+                                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-slate-500">₦</span>
+                                            <input id="closing_cash" name="closing_cash" type="number"
+                                                   min="0" step="0.01" inputmode="decimal"
+                                                   value="{{ old('closing_cash') }}" required
+                                                   aria-invalid="{{ $errors->has('closing_cash') ? 'true' : 'false' }}"
+                                                   class="block w-full rounded-lg border {{ $errors->has('closing_cash') ? 'border-red-300' : 'border-slate-300' }} bg-white py-2.5 pl-8 pr-3 text-sm text-slate-900 shadow-sm focus:border-rose-500 focus:outline-none focus:ring-1 focus:ring-rose-500">
+                                        </div>
+                                        @error('closing_cash')
+                                            <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+
+                                    <div>
+                                        <label for="closing_bank" class="block text-sm font-semibold text-blue-800">
+                                            Closing bank balance
+                                        </label>
+                                        <div class="relative mt-1.5">
+                                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-slate-500">₦</span>
+                                            <input id="closing_bank" name="closing_bank" type="number"
+                                                   min="0" step="0.01" inputmode="decimal"
+                                                   value="{{ old('closing_bank') }}" required
+                                                   aria-invalid="{{ $errors->has('closing_bank') ? 'true' : 'false' }}"
+                                                   class="block w-full rounded-lg border {{ $errors->has('closing_bank') ? 'border-red-300' : 'border-slate-300' }} bg-white py-2.5 pl-8 pr-3 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                        </div>
+                                        @error('closing_bank')
+                                            <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+
+                                    <div class="flex flex-col gap-3 border-t border-slate-100 pt-4 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
+                                        <p class="text-xs text-slate-500">
+                                            Closing the day locks this record from further changes.
+                                        </p>
+                                        <button type="submit" class="oy-btn oy-btn-primary w-full justify-center sm:w-auto">
+                                            Close business day
+                                        </button>
+                                    </div>
+                                </form>
+                                    <div class="mt-3 flex justify-end"><button type="button" data-close-dialog class="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:w-auto">Cancel</button></div>
+                                </div>
+                            </dialog>
+                        @endif
 
                     @endif
                 </div>
@@ -323,62 +426,65 @@
                         These days were opened but never closed. Count the cash and bank balances for each day and close it. The record will be marked as a late close.
                     </p>
 
-                    <div class="mt-4 space-y-4">
+                    <div class="mt-4 space-y-3">
                         @foreach ($unclosedEarlierDays as $unclosed)
-                            @php $isThis = (string) old('_record') === (string) $unclosed->id; @endphp
-                            <form method="POST" action="{{ route('stores.daily-cash.close-past', [$store, $unclosed]) }}"
-                                  data-submit-spinner
-                                  class="rounded-xl border border-amber-200 bg-white p-3 shadow-sm sm:p-5">
-                                @csrf
-                                <input type="hidden" name="_record" value="{{ $unclosed->id }}">
-
-                                <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3 shadow-sm">
+                                <div>
                                     <p class="text-sm font-bold text-slate-900">{{ $unclosed->business_date->format('l, d M Y') }}</p>
-                                    <p class="text-xs text-slate-500">
-                                        Opened with ₦{{ number_format((float) $unclosed->opening_cash, 2) }} cash and ₦{{ number_format((float) $unclosed->opening_bank, 2) }} bank
-                                    </p>
+                                    <p class="text-xs text-slate-500">Opened with ₦{{ number_format((float) $unclosed->opening_cash, 2) }} cash and ₦{{ number_format((float) $unclosed->opening_bank, 2) }} bank</p>
                                 </div>
-
-                                <div class="mt-3 grid gap-3 sm:grid-cols-2 sm:gap-4">
-                                    <div>
-                                        <label for="late_close_cash_{{ $unclosed->id }}" class="block text-sm font-semibold text-emerald-800">Counted cash</label>
-                                        <div class="relative mt-1.5">
-                                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-slate-500">₦</span>
-                                            <input id="late_close_cash_{{ $unclosed->id }}" name="closing_cash" type="number" min="0" step="0.01" inputmode="decimal" required
-                                                   value="{{ $isThis ? old('closing_cash') : '' }}"
-                                                   class="block w-full rounded-lg border {{ $isThis && $errors->has('closing_cash') ? 'border-red-300' : 'border-slate-300' }} bg-white py-2.5 pl-8 pr-3 text-sm text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500">
-                                        </div>
-                                        @if ($isThis) @error('closing_cash')<p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>@enderror @endif
-                                    </div>
-
-                                    <div>
-                                        <label for="late_close_bank_{{ $unclosed->id }}" class="block text-sm font-semibold text-blue-800">Counted bank balance</label>
-                                        <div class="relative mt-1.5">
-                                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-slate-500">₦</span>
-                                            <input id="late_close_bank_{{ $unclosed->id }}" name="closing_bank" type="number" min="0" step="0.01" inputmode="decimal" required
-                                                   value="{{ $isThis ? old('closing_bank') : '' }}"
-                                                   class="block w-full rounded-lg border {{ $isThis && $errors->has('closing_bank') ? 'border-red-300' : 'border-slate-300' }} bg-white py-2.5 pl-8 pr-3 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
-                                        </div>
-                                        @if ($isThis) @error('closing_bank')<p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>@enderror @endif
-                                    </div>
-
-                                    <div class="sm:col-span-2">
-                                        <label for="late_close_reason_{{ $unclosed->id }}" class="block text-sm font-semibold text-slate-800">Why was this day not closed?</label>
-                                        <textarea id="late_close_reason_{{ $unclosed->id }}" name="reason" rows="2" maxlength="500" required
-                                                  placeholder="At least 10 characters"
-                                                  class="mt-1.5 block w-full rounded-lg border {{ $isThis && $errors->has('reason') ? 'border-red-300' : 'border-slate-300' }} bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500">{{ $isThis ? old('reason') : '' }}</textarea>
-                                        @if ($isThis) @error('reason')<p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>@enderror @endif
-                                    </div>
-                                </div>
-
-                                <div class="mt-4 flex justify-end border-t border-slate-100 pt-4">
-                                    <button type="submit" data-loading-text="Closing..." class="oy-btn oy-btn-primary w-full justify-center sm:w-auto">
-                                        Close this day
-                                    </button>
-                                </div>
-                            </form>
+                                <button type="button" data-late-close-open
+                                        data-action="{{ route('stores.daily-cash.close-past', [$store, $unclosed]) }}"
+                                        data-id="{{ $unclosed->id }}"
+                                        data-date="{{ $unclosed->business_date->format('l, d M Y') }}"
+                                        data-opened="Opened with ₦{{ number_format((float) $unclosed->opening_cash, 2) }} cash and ₦{{ number_format((float) $unclosed->opening_bank, 2) }} bank"
+                                        class="oy-btn oy-btn-primary w-full justify-center sm:w-auto">Close this day</button>
+                            </div>
                         @endforeach
                     </div>
+
+                    @php $lateRec = $unclosedEarlierDays->firstWhere('id', (int) old('_record')); @endphp
+                    <dialog id="late-close-dialog" @if ($lateRec) data-reopen @endif
+                            class="m-auto max-h-[90vh] w-[calc(100vw-1.5rem)] max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/50">
+                        <form id="late-close-form" method="POST"
+                              action="{{ $lateRec ? route('stores.daily-cash.close-past', [$store, $lateRec]) : '#' }}"
+                              data-submit-spinner data-loading-text="Closing..." class="p-4 sm:p-6">
+                            @csrf
+                            <input type="hidden" name="_record" id="late-close-record" value="{{ $lateRec?->id }}">
+                            <h3 class="text-base font-bold text-slate-900">Close earlier day</h3>
+                            <p id="late-close-date" class="mt-1 text-sm font-semibold text-amber-900">{{ $lateRec?->business_date->format('l, d M Y') }}</p>
+                            <p id="late-close-opened" class="text-xs text-slate-500">@if ($lateRec) Opened with ₦{{ number_format((float) $lateRec->opening_cash, 2) }} cash and ₦{{ number_format((float) $lateRec->opening_bank, 2) }} bank @endif</p>
+                            <p class="mt-2 text-xs text-slate-600">Count the cash and bank balances for this day. The record will be marked as a late close.</p>
+
+                            <div class="mt-4 grid gap-3 sm:grid-cols-2 sm:gap-4">
+                                <div>
+                                    <label for="late-close-cash" class="block text-sm font-semibold text-emerald-800">Counted cash</label>
+                                    <input id="late-close-cash" name="closing_cash" type="number" min="0" step="0.01" inputmode="decimal" required
+                                           value="{{ $lateRec ? old('closing_cash') : '' }}"
+                                           class="mt-1.5 block w-full rounded-lg border {{ $lateRec && $errors->has('closing_cash') ? 'border-red-300' : 'border-slate-300' }} bg-white px-3 py-2.5 text-sm shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                                    @if ($lateRec) @error('closing_cash')<p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>@enderror @endif
+                                </div>
+                                <div>
+                                    <label for="late-close-bank" class="block text-sm font-semibold text-blue-800">Counted bank balance</label>
+                                    <input id="late-close-bank" name="closing_bank" type="number" min="0" step="0.01" inputmode="decimal" required
+                                           value="{{ $lateRec ? old('closing_bank') : '' }}"
+                                           class="mt-1.5 block w-full rounded-lg border {{ $lateRec && $errors->has('closing_bank') ? 'border-red-300' : 'border-slate-300' }} bg-white px-3 py-2.5 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                    @if ($lateRec) @error('closing_bank')<p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>@enderror @endif
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label for="late-close-reason" class="block text-sm font-semibold text-slate-800">Why was this day not closed?</label>
+                                    <textarea id="late-close-reason" name="reason" rows="2" maxlength="500" required placeholder="At least 10 characters"
+                                              class="mt-1.5 block w-full rounded-lg border {{ $lateRec && $errors->has('reason') ? 'border-red-300' : 'border-slate-300' }} bg-white px-3 py-2 text-sm shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500">{{ $lateRec ? old('reason') : '' }}</textarea>
+                                    @if ($lateRec) @error('reason')<p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>@enderror @endif
+                                </div>
+                            </div>
+
+                            <div class="mt-4 flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+                                <button type="button" data-close-dialog class="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:w-auto">Cancel</button>
+                                <button type="submit" class="oy-btn oy-btn-primary w-full justify-center sm:w-auto">Close this day</button>
+                            </div>
+                        </form>
+                    </dialog>
                 </div>
             @endif
 
@@ -625,7 +731,7 @@
             </section>
         @endif
 
-        @if ($canOperateStock && $dailyCashToday)
+        @if ($canOperateStock && $dailyCashToday && $dailyCashToday->closed_by !== null)
             <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                 <div class="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-rose-50 via-white to-amber-50 pb-4">
                     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700 ring-1 ring-rose-200"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/><path d="m16 16 2 2 3-4"/></svg></span>
@@ -633,62 +739,7 @@
                 </div>
 
                 <div class="pt-1">
-                        @if ($dailyCashToday->closed_by === null)
-                            <div class="mt-4 rounded-xl border border-rose-100 bg-white p-3 shadow-sm sm:mt-5 sm:p-5">
-                                <h4 class="flex items-center gap-2 text-sm font-bold text-slate-900"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-100 text-rose-700"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6H15a3 3 0 0 1 0 6H7"/></svg></span>Closing balances</h4>
-                                <p class="mt-1 text-xs text-slate-500 sm:text-sm">
-                                    Enter the cash and bank balances at the end of the business day.
-                                </p>
-
-                                <form method="POST" action="{{ route('stores.daily-cash.close', $store) }}"
-                                      class="mt-4 grid gap-3 sm:mt-5 sm:grid-cols-2 sm:gap-4">
-                                    @csrf
-
-                                    <div>
-                                        <label for="closing_cash" class="block text-sm font-semibold text-rose-800">
-                                            Closing cash
-                                        </label>
-                                        <div class="relative mt-1.5">
-                                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-slate-500">₦</span>
-                                            <input id="closing_cash" name="closing_cash" type="number"
-                                                   min="0" step="0.01" inputmode="decimal"
-                                                   value="{{ old('closing_cash') }}" required
-                                                   aria-invalid="{{ $errors->has('closing_cash') ? 'true' : 'false' }}"
-                                                   class="block w-full rounded-lg border {{ $errors->has('closing_cash') ? 'border-red-300' : 'border-slate-300' }} bg-white py-2.5 pl-8 pr-3 text-sm text-slate-900 shadow-sm focus:border-rose-500 focus:outline-none focus:ring-1 focus:ring-rose-500">
-                                        </div>
-                                        @error('closing_cash')
-                                            <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
-                                        @enderror
-                                    </div>
-
-                                    <div>
-                                        <label for="closing_bank" class="block text-sm font-semibold text-blue-800">
-                                            Closing bank balance
-                                        </label>
-                                        <div class="relative mt-1.5">
-                                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-slate-500">₦</span>
-                                            <input id="closing_bank" name="closing_bank" type="number"
-                                                   min="0" step="0.01" inputmode="decimal"
-                                                   value="{{ old('closing_bank') }}" required
-                                                   aria-invalid="{{ $errors->has('closing_bank') ? 'true' : 'false' }}"
-                                                   class="block w-full rounded-lg border {{ $errors->has('closing_bank') ? 'border-red-300' : 'border-slate-300' }} bg-white py-2.5 pl-8 pr-3 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
-                                        </div>
-                                        @error('closing_bank')
-                                            <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
-                                        @enderror
-                                    </div>
-
-                                    <div class="flex flex-col gap-3 border-t border-slate-100 pt-4 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
-                                        <p class="text-xs text-slate-500">
-                                            Closing the day locks this record from further changes.
-                                        </p>
-                                        <button type="submit" class="oy-btn oy-btn-primary w-full justify-center sm:w-auto">
-                                            Close business day
-                                        </button>
-                                    </div>
-                                </form>
-                            </div>
-                        @else
+                        @if ($dailyCashToday->closed_by !== null)
                             <div class="mt-5 overflow-hidden rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-sm">
                                 <div class="flex items-center justify-between gap-3">
                                     <h4 class="flex items-center gap-2 text-sm font-bold text-emerald-900"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6H15a3 3 0 0 1 0 6H7"/></svg></span>Closing balances</h4>
@@ -732,12 +783,14 @@
                     </div>
                 </div>
 
-                <details class="mt-4 rounded-xl border border-amber-200 bg-white p-4" @if ($errors->has('reopen') || $errors->has('reason')) open @endif>
-                    <summary class="cursor-pointer text-sm font-bold text-amber-800">Reopen today's day</summary>
+                <button type="button" data-open-dialog="reopen-day-dialog" class="oy-btn oy-btn-primary mt-4 w-full justify-center sm:w-auto">Reopen today's day</button>
 
+                <dialog id="reopen-day-dialog" @if ($errors->has('reopen') || $errors->has('reason')) data-reopen @endif
+                        class="m-auto max-h-[90vh] w-[calc(100vw-1.5rem)] max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/50">
                     <form method="POST" action="{{ route('stores.daily-cash.reopen', [$store, $dailyCashToday]) }}"
-                          data-submit-spinner data-loading-text="Reopening…" class="mt-4 space-y-3">
+                          data-submit-spinner data-loading-text="Reopening…" class="space-y-3 p-4 sm:p-6">
                         @csrf
+                        <h3 class="text-base font-bold text-slate-900">Reopen today's business day</h3>
 
                         @error('reopen')
                             <p class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ $message }}</p>
@@ -753,13 +806,19 @@
                             <p class="mt-1 text-xs text-slate-500">At least 10 characters.</p>
                         </div>
 
-                        <button type="submit" class="oy-btn oy-btn-primary w-full justify-center sm:w-auto" data-loading-text="Reopening…">
-                            Reopen business day
-                        </button>
+                        <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+                            <button type="button" data-close-dialog class="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:w-auto">Cancel</button>
+                            <button type="submit" class="oy-btn oy-btn-primary w-full justify-center sm:w-auto" data-loading-text="Reopening…">Reopen business day</button>
+                        </div>
                     </form>
-                </details>
+                </dialog>
             </section>
         @endif
+
+        {{-- Daily reserve --}}
+        @can('viewStore', [\App\Models\StoreDailyReserve::class, $store])
+            @include('stores.partials.reserve-panel')
+        @endcan
 
         {{-- Staff --}}
         @include('stores.partials.staff-panel')

@@ -85,7 +85,10 @@ class NotificationFeed
             self::partnerItems($user),
             self::unapprovedPartnerItems($user),
             self::withdrawalItems($user),
-            self::depositItems($user)
+            self::depositItems($user),
+            self::dailyReserveItems($user),
+            self::storePoolItems($user, $assignment),
+            self::arbitragePoolItems($user)
         );
 
         return $items;
@@ -443,6 +446,147 @@ class NotificationFeed
             $n.' partner '.($n === 1 ? 'deposit is' : 'deposits are').' waiting to be confirmed or rejected.',
             self::url('arbitrage.deposits.index'),
             'warn'
+        )];
+    }
+
+    /**
+     * Store pool cycles that are complete. Finalizers see every store; a store
+     * coordinator sees their own. Ready is cached for two minutes and shared.
+     */
+    /** Closed days whose daily reserve is waiting for finance to transfer and confirm. */
+    private static function dailyReserveItems(User $user): array
+    {
+        if (! $user->hasPermission(\App\Actions\Stores\ConfirmStoreDailyReserve::PERMISSION)) {
+            return [];
+        }
+
+        // The confirm action refuses people who work in the store, so do not count those days.
+        $rows = \App\Models\StoreDailyReserve::query()
+            ->where('status', \App\Models\StoreDailyReserve::STATUS_PENDING)
+            ->get(['id', 'store_id', 'amount'])
+            ->reject(fn ($r) => \App\Actions\Stores\SpendStoreReserve::isStoreStaff((int) $r->store_id, (int) $user->id));
+
+        $days = $rows->count();
+        $total = $rows->reduce(fn ($c, $r) => bcadd($c, (string) $r->amount, 2), '0.00');
+
+        if ($days === 0) {
+            return [];
+        }
+
+        return [self::item(
+            'daily-reserves-pending',
+            'Daily reserves waiting for transfer',
+            $days.' '.($days === 1 ? 'day has' : 'days have').' ₦'.number_format((float) $total, 2).' waiting to be transferred and confirmed.',
+            self::url('store-reserves.index'),
+            'warn'
+        )];
+    }
+
+    private static function storePoolItems(User $user, ?StoreStaff $assignment): array
+    {
+        $canFinalize = $user->hasPermission(\App\Policies\StorePoolPolicy::FINALIZE_PERMISSION);
+        $isCoordinator = $assignment !== null && $assignment->role === StoreStaff::ROLE_COORDINATOR;
+
+        if (! $canFinalize && ! $isCoordinator) {
+            return [];
+        }
+
+        $ready = Cache::remember('notif.store-pools.ready', 120, function () {
+            $out = [];
+
+            foreach (\App\Models\Store::query()->where('is_active', true)->orderBy('name')->get() as $store) {
+                $cycle = (new \App\Support\Stores\StorePoolCycleBuilder($store))->next();
+
+                if (! empty($cycle['ready'])) {
+                    $out[(int) $store->id] = (string) $store->name;
+                }
+            }
+
+            return $out;
+        });
+
+        if ($ready === []) {
+            return [];
+        }
+
+        if ($canFinalize) {
+            $shown = array_slice($ready, 0, 5, true);
+            $rest = array_slice($ready, 5, null, true);
+            $items = [];
+
+            foreach ($shown as $storeId => $name) {
+                $items[] = self::item(
+                    'store-pool-ready-'.$storeId,
+                    'Store pool ready to finalize',
+                    $name.': the pool cycle is complete and ready to be finalized.',
+                    self::url('stores.pool.show', ['store' => $storeId]),
+                    'warn'
+                );
+            }
+
+            if ($rest !== []) {
+                $items[] = self::item(
+                    'store-pool-ready-more',
+                    'More store pools ready',
+                    count($rest).' more '.(count($rest) === 1 ? 'store has a pool' : 'stores have pools').' ready to finalize.',
+                    self::url('stores.pool.show', ['store' => array_key_first($rest)]),
+                    'warn'
+                );
+            }
+
+            return $items;
+        }
+
+        $storeId = (int) $assignment->store_id;
+
+        if (! isset($ready[$storeId])) {
+            return [];
+        }
+
+        return [self::item(
+            'store-pool-ready-'.$storeId,
+            'Your store pool is ready',
+            'The pool cycle for '.$ready[$storeId].' is complete. Finance will review and finalize it.',
+            self::url('stores.pool.show', ['store' => $storeId]),
+            'info'
+        )];
+    }
+
+    /** The arbitrage cycle, once it is complete. Finalizers act on it; viewers (admin) are told it is waiting. */
+    private static function arbitragePoolItems(User $user): array
+    {
+        $canFinalize = $user->hasPermission(\App\Policies\ArbitragePoolPolicy::FINALIZE);
+        $canView = $user->hasPermission(\App\Policies\ArbitragePoolPolicy::VIEW);
+
+        if (! $canFinalize && ! $canView) {
+            return [];
+        }
+
+        $cycle = Cache::remember('notif.arbitrage-pool.ready', 120, function () {
+            $next = (new \App\Support\Arbitrage\ArbitrageCycleBuilder())->next();
+
+            return [
+                'ready' => (bool) ($next['ready'] ?? false),
+                'open_days' => count($next['unclosed_in_span'] ?? []),
+            ];
+        });
+
+        if (! $cycle['ready']) {
+            return [];
+        }
+
+        $hold = $cycle['open_days'] > 0
+            ? ' It is on hold: '.$cycle['open_days'].' store '.($cycle['open_days'] === 1 ? 'day is' : 'days are').' still open.'
+            : '';
+
+        return [self::item(
+            'arbitrage-pool-ready',
+            $canFinalize ? 'Arbitrage pool ready to finalize' : 'Arbitrage pool ready',
+            ($canFinalize
+                ? 'The arbitrage cycle is complete and ready to be finalized.'
+                : 'The arbitrage cycle is complete and waiting for finance to finalize it.').$hold,
+            self::url('arbitrage.pools.index'),
+            $canFinalize ? 'warn' : 'info'
         )];
     }
 

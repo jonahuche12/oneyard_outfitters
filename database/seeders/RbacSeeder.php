@@ -294,6 +294,11 @@ class RbacSeeder extends Seeder
                 'description' => 'Finalize store finance pool cycles',
             ],
             [
+                'name' => 'Confirm daily store reserve transfers',
+                'slug' => 'stores.reserve.confirm',
+                'description' => 'Confirm that a store\'s daily reserve has been transferred to the right account.',
+            ],
+            [
                 'name' => 'Spend store reserve',
                 'slug' => 'stores.reserve.spend',
                 'description' => 'Record spends from a store finance-pool reserve and reverse them.',
@@ -651,6 +656,7 @@ class RbacSeeder extends Seeder
 
                     'stores.manage',
                     'stores.remittances.review',
+                    'stores.reserve.confirm',
                     'stores.pools.finalize',
                     'arbitrage.partners.manage',
                     'arbitrage.deposits.confirm',
@@ -845,6 +851,7 @@ class RbacSeeder extends Seeder
                     'earnings.pools.finalize',
                     'earnings.adjustments.create',
                     'stores.remittances.review',
+                    'stores.reserve.confirm',
                     'stores.pools.finalize',
                     'arbitrage.deposits.confirm',
                     'arbitrage.kyc.review',

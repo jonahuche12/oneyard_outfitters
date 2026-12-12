@@ -46,6 +46,20 @@
         </div>
 
         <div class="p-4 sm:p-6">
+            <div id="remittance-page-feedback"
+                 class="mb-4 hidden rounded-lg border px-4 py-3 text-sm"
+                 role="status" aria-live="polite"></div>
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <p class="text-sm text-slate-500">Choose a closed day, enter the cash and bank amounts, then review before submitting.</p>
+                <button type="button" data-open-remittance-form class="oy-btn oy-btn-primary w-full justify-center sm:w-auto">Submit a remittance</button>
+            </div>
+        </div>
+
+        <dialog id="remittance-form-dialog"
+                aria-labelledby="remittance-form-dialog-title"
+                class="m-auto max-h-[90vh] w-[calc(100vw-1.5rem)] max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/50">
+        <div class="p-4 sm:p-6">
+            <h3 id="remittance-form-dialog-title" class="mb-4 text-base font-bold text-slate-900">Submit a remittance</h3>
             <div id="remittance-form-feedback"
                  class="mb-4 hidden rounded-lg border px-4 py-3 text-sm"
                  role="status" aria-live="polite"></div>
@@ -154,6 +168,7 @@
                 </div>
 
                 <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+                    <button type="button" data-close-remittance-form class="oy-btn oy-btn-secondary w-full justify-center sm:w-auto">Cancel</button>
                     <button type="submit"
                             id="remittance-submit-button"
                             class="oy-btn oy-btn-primary w-full justify-center sm:w-auto">
@@ -162,6 +177,7 @@
                 </div>
             </form>
         </div>
+        </dialog>
     </section>
 
     {{-- Remittance history --}}

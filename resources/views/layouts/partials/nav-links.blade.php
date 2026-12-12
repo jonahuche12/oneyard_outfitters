@@ -21,6 +21,7 @@
             ['Staff Wallets', 'earnings.wallets.index', 'earnings.wallets.*', 'wallet', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\StaffWalletEntry::class)],
             ['Withdrawal Requests', 'earnings.withdrawals.index', 'earnings.withdrawals.*', 'download', (bool) $navUser?->hasPermission('earnings.withdrawals.manage')],
             ['Store Remittances', 'store-remittances.review', 'store-remittances.*', 'wallet', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\StoreRemittance::class)],
+            ['Daily Reserves', 'store-reserves.index', 'store-reserves.*', 'wallet', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\StoreDailyReserve::class)],
             ['Store Funds', 'store-fund-assignments.index', 'store-fund-assignments.*', 'wallet', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\StoreFundAssignment::class)],
             ['Arbitrage Deposits', 'arbitrage.deposits.index', 'arbitrage.deposits.*', 'chart', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\ArbitrageDeposit::class)],
             ['Arbitrage Pools', 'arbitrage.pools.index', 'arbitrage.pools.*', 'chart', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\ArbitragePool::class)],

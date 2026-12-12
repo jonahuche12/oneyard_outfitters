@@ -23,6 +23,7 @@ class StoreReserveEntry extends Model
         'amount',
         'store_pool_id',
         'reverses_entry_id',
+        'store_daily_reserve_id',
         'reason',
         'created_by',
     ];
@@ -75,6 +76,11 @@ class StoreReserveEntry extends Model
     public function pool(): BelongsTo
     {
         return $this->belongsTo(StorePool::class, 'store_pool_id');
+    }
+
+    public function dailyReserve(): BelongsTo
+    {
+        return $this->belongsTo(StoreDailyReserve::class, 'store_daily_reserve_id');
     }
 
     public function creator(): BelongsTo
