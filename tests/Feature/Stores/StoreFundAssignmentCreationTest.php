@@ -33,7 +33,7 @@ class StoreFundAssignmentCreationTest extends TestCase
     ): StoreDailyCashRecord {
         return StoreDailyCashRecord::create([
             'store_id' => $store->id,
-            'business_date' => today()->toDateString(),
+            'business_date' => \App\Support\Stores\StoreBusinessDay::today(),
             'opening_cash' => 1000,
             'opening_bank' => 2000,
             'opened_by' => $openedBy->id,
@@ -97,7 +97,7 @@ class StoreFundAssignmentCreationTest extends TestCase
         $this->assertTrue(
             \Illuminate\Support\Facades\DB::table('store_fund_assignments')
                 ->where('id', $assignment->id)
-                ->whereDate('business_date', today()->toDateString())
+                ->whereDate('business_date', \App\Support\Stores\StoreBusinessDay::today())
                 ->exists()
         );
 
@@ -166,7 +166,7 @@ class StoreFundAssignmentCreationTest extends TestCase
         $this->assertTrue(
             \Illuminate\Support\Facades\DB::table('store_fund_assignments')
                 ->where('id', $assignment->id)
-                ->whereDate('business_date', today()->toDateString())
+                ->whereDate('business_date', \App\Support\Stores\StoreBusinessDay::today())
                 ->exists()
         );
 

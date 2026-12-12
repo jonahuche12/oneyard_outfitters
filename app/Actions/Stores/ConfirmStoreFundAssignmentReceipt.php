@@ -53,7 +53,7 @@ class ConfirmStoreFundAssignmentReceipt
                 ->lockForUpdate()
                 ->findOrFail($assignment->store_id);
 
-            $today = today()->toDateString();
+            $today = \App\Support\Stores\StoreBusinessDay::today();
 
             $dailyCash = StoreDailyCashRecord::query()
                 ->where('store_id', $store->id)

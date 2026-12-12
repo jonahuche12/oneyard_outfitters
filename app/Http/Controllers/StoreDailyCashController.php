@@ -133,6 +133,8 @@ class StoreDailyCashController extends Controller
                 'closed_by' => $request->user()->id,
                 'closed_at' => now(),
             ]);
+
+            app(\App\Actions\Stores\CreateStoreDailyReserve::class)->execute($record);
         });
 
         return redirect()

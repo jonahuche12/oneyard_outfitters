@@ -93,25 +93,29 @@
 
     {{-- Record expense --}}
     @if ($canRecordExpenses)
-        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div class="flex items-center gap-3 border-b border-slate-100 px-4 py-4 sm:px-6 sm:py-5">
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 sm:h-10 sm:w-10">
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <rect x="3" y="5" width="18" height="14" rx="2"/>
-                        <path d="M3 10h18M7 15h4"/>
-                    </svg>
-                </span>
-                <div class="min-w-0">
-                    <h2 class="text-sm font-bold tracking-tight text-slate-950 sm:text-base">Record an expense</h2>
-                    <p class="mt-0.5 text-xs leading-5 text-slate-500 sm:mt-1 sm:text-sm">
-                        Entries are attached to today's business day and cannot be edited or deleted after saving.
-                    </p>
-                </div>
+        <section class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <p class="text-xs leading-5 text-slate-500 sm:text-sm">
+                Entries are attached to today's business day. They can be corrected until the business day is closed, and they cannot be deleted.
+            </p>
+            <button type="button" data-expense-record-open
+                    class="inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-indigo-700 px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:w-auto">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                Record expense
+            </button>
+        </section>
+
+        <dialog id="expense-record-dialog" @if ($errors->any()) data-reopen-expense-record @endif
+                aria-labelledby="expense-record-title"
+                class="m-auto max-h-[90vh] w-[calc(100vw-1.5rem)] max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/50">
+            <div class="border-b border-slate-100 bg-indigo-50/60 px-4 py-4 sm:px-6">
+                <h2 id="expense-record-title" class="text-base font-bold tracking-tight text-slate-950">Record an expense</h2>
+                <p class="mt-0.5 text-xs text-slate-600 sm:text-sm">Saved against today's open business day.</p>
             </div>
 
             <form method="POST"
                   action="{{ route('stores.expenses.store', $store) }}"
-                  class="p-4 sm:p-6">
+                  class="p-4 sm:p-6"
+                  data-submit-spinner>
                 @csrf
 
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
@@ -209,19 +213,23 @@
                 </div>
 
                 <div class="mt-5 border-t border-slate-100 pt-4 sm:mt-6 sm:pt-5">
-                    <button type="submit"
+                    <button type="submit" data-loading-text="Saving…"
                             class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-indigo-700 px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:min-h-12 sm:w-auto sm:py-3">
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path d="m5 12 4 4L19 6"/>
                         </svg>
                         Save expense
                     </button>
+                    <button type="button" data-close-dialog
+                            class="mt-2 inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:mt-0 sm:ml-2 sm:min-h-12 sm:w-auto sm:py-3">
+                        Cancel
+                    </button>
                     <p class="mt-2 text-[11px] leading-5 text-slate-500 sm:text-xs">
-                        Review the amount and details before saving. Saved entries are permanent.
+                        Review the amount and details before saving. You can correct an entry until the business day is closed; every change is kept in its history.
                     </p>
                 </div>
             </form>
-        </section>
+        </dialog>
     @else
         {{-- Recording unavailable --}}
         <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -285,6 +293,12 @@
                 <p class="mt-1 text-xs text-slate-500">
                     Saved expenses will appear here.
                 </p>
+                @if ($canRecordExpenses)
+                    <button type="button" data-expense-record-open
+                            class="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-indigo-700 px-5 py-2 text-sm font-bold text-white hover:bg-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        Record expense
+                    </button>
+                @endif
             </div>
         @else
             {{-- Mobile history cards --}}
@@ -313,12 +327,30 @@
                             <p class="mt-2 whitespace-pre-line break-words text-xs leading-5 text-slate-700">
                                 {{ $expense->description }}
                             </p>
+                            @include('stores.expenses.partials.edits', ['expense' => $expense])
                         </div>
 
                         <div class="border-t border-slate-100 px-3 py-2 text-[11px] leading-5 text-slate-500">
                             <p>Recorded by {{ $expense->recordedBy?->name ?? 'Unknown' }}</p>
                             <p>{{ $expense->created_at?->format('d M Y, g:i a') }}</p>
                         </div>
+
+                        @if ($expense->dailyCashRecord && $expense->dailyCashRecord->closed_by === null)
+                            <div class="border-t border-slate-100 px-3 py-2">
+                                <button type="button"
+                                    data-expense-edit-open
+                                    data-action="{{ route('stores.expenses.update', [$store, $expense]) }}"
+                                    data-id="{{ $expense->id }}"
+                                    data-label="{{ ucwords(str_replace('_', ' ', $expense->category)) }}"
+                                    data-amount="{{ number_format((float) $expense->amount, 2, '.', '') }}"
+                                    data-category="{{ $expense->category }}"
+                                    data-payment="{{ $expense->payment_method }}"
+                                    data-description="{{ $expense->description }}"
+                                    class="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    Edit expense
+                                </button>
+                            </div>
+                        @endif
                     </article>
                 @endforeach
             </div>
@@ -333,6 +365,7 @@
                             <th scope="col" class="px-4 py-3">Payment</th>
                             <th scope="col" class="px-4 py-3">Recorded by</th>
                             <th scope="col" class="px-4 py-3 text-right">Amount</th>
+                            <th scope="col" class="px-4 py-3"><span class="sr-only">Actions</span></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -348,6 +381,7 @@
                                     <p class="mt-1 whitespace-pre-line break-words text-sm leading-5 text-slate-600">
                                         {{ $expense->description }}
                                     </p>
+                                    @include('stores.expenses.partials.edits', ['expense' => $expense])
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3">
                                     <span class="inline-flex rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold uppercase text-blue-700">
@@ -359,6 +393,22 @@
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-slate-950">
                                     ₦{{ number_format((float) $expense->amount, 2) }}
+                                </td>
+                                <td class="whitespace-nowrap px-4 py-3 text-right">
+                                    @if ($expense->dailyCashRecord && $expense->dailyCashRecord->closed_by === null)
+                                        <button type="button"
+                                            data-expense-edit-open
+                                    data-action="{{ route('stores.expenses.update', [$store, $expense]) }}"
+                                    data-id="{{ $expense->id }}"
+                                    data-label="{{ ucwords(str_replace('_', ' ', $expense->category)) }}"
+                                    data-amount="{{ number_format((float) $expense->amount, 2, '.', '') }}"
+                                    data-category="{{ $expense->category }}"
+                                    data-payment="{{ $expense->payment_method }}"
+                                    data-description="{{ $expense->description }}"
+                                            class="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                            Edit
+                                        </button>
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach
@@ -372,5 +422,93 @@
             </div>
         @endif
     </section>
+
+    @php
+        $editErrors = $errors->getBag('edit');
+        $reopenEdit = $editErrors->any() ? (int) old('_edit_expense') : null;
+        $dlgBase = 'block min-h-10 w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 ';
+        $dlgOk = 'border-slate-300 focus:border-indigo-500 focus:ring-indigo-100';
+        $dlgErr = 'border-red-300 focus:border-red-500 focus:ring-red-100';
+        $anyEditable = $expenses->contains(fn ($e) => $e->dailyCashRecord && $e->dailyCashRecord->closed_by === null);
+    @endphp
+
+    @if ($anyEditable || $editErrors->any())
+        <dialog id="expense-edit-dialog" @if ($reopenEdit) data-reopen-expense-edit @endif
+                aria-labelledby="expense-edit-title"
+                class="m-auto w-[calc(100vw-1.5rem)] max-w-lg rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/50">
+            <form id="expense-edit-form" method="POST"
+                  action="{{ $reopenEdit ? route('stores.expenses.update', [$store, $reopenEdit]) : '#' }}"
+                  data-submit-spinner>
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="_edit_expense" id="expense-edit-id" value="{{ $reopenEdit ?? '' }}">
+
+                <div class="border-b border-slate-100 bg-indigo-50/60 px-5 py-4">
+                    <h3 id="expense-edit-title" class="text-base font-bold tracking-tight text-slate-900">Edit expense</h3>
+                    <p id="expense-edit-label" class="mt-0.5 text-sm font-semibold text-indigo-900"></p>
+                    <p class="mt-1 text-xs text-slate-600">Allowed only while the business day is open. The old and new values are kept in the expense history.</p>
+                </div>
+
+                <div class="space-y-4 p-5">
+                    @if ($editErrors->any())
+                        <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+                            <ul class="space-y-1">
+                                @foreach ($editErrors->all() as $message)
+                                    <li>{{ $message }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
+                    <div>
+                        <label for="expense-edit-amount" class="mb-1 block text-xs font-semibold text-slate-700">Amount (₦)</label>
+                        <input id="expense-edit-amount" name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required
+                               value="{{ $reopenEdit ? old('amount') : '' }}"
+                               class="{{ $dlgBase }}{{ $editErrors->has('amount') ? $dlgErr : $dlgOk }}">
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                            <label for="expense-edit-category" class="mb-1 block text-xs font-semibold text-slate-700">Category</label>
+                            <select id="expense-edit-category" name="category" required
+                                    class="{{ $dlgBase }}{{ $editErrors->has('category') ? $dlgErr : $dlgOk }}">
+                                @foreach ($categories as $category)
+                                    <option value="{{ $category }}" @selected($reopenEdit && old('category') === $category)>{{ ucwords(str_replace('_', ' ', $category)) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label for="expense-edit-payment" class="mb-1 block text-xs font-semibold text-slate-700">Payment method</label>
+                            <select id="expense-edit-payment" name="payment_method" required
+                                    class="{{ $dlgBase }}{{ $editErrors->has('payment_method') ? $dlgErr : $dlgOk }}">
+                                @foreach ($paymentMethods as $method)
+                                    <option value="{{ $method }}" @selected($reopenEdit && old('payment_method') === $method)>{{ strtoupper($method) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="expense-edit-description" class="mb-1 block text-xs font-semibold text-slate-700">Description</label>
+                        <textarea id="expense-edit-description" name="description" rows="3" maxlength="2000" required
+                                  class="{{ $dlgBase }}{{ $editErrors->has('description') ? $dlgErr : $dlgOk }}">{{ $reopenEdit ? old('description') : '' }}</textarea>
+                    </div>
+
+                    <div>
+                        <label for="expense-edit-reason" class="mb-1 block text-xs font-semibold text-slate-700">Why is this being changed? <span class="font-normal text-slate-500">(at least 10 characters)</span></label>
+                        <textarea id="expense-edit-reason" name="reason" rows="2" maxlength="500" required
+                                  class="{{ $dlgBase }}{{ $editErrors->has('reason') ? $dlgErr : $dlgOk }}">{{ $reopenEdit ? old('reason') : '' }}</textarea>
+                    </div>
+                </div>
+
+                <div class="flex flex-col-reverse gap-2 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:flex-row sm:justify-end">
+                    <button type="button" data-close-dialog
+                            class="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:w-auto">Cancel</button>
+                    <button type="submit" data-loading-text="Saving…"
+                            class="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-indigo-700 px-5 py-2 text-sm font-bold text-white hover:bg-indigo-800 sm:w-auto">Save changes</button>
+                </div>
+            </form>
+        </dialog>
+    @endif
 </div>
 @endsection

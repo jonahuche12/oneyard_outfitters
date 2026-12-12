@@ -5,6 +5,7 @@ namespace App\Actions\Stores;
 use App\Models\Store;
 use App\Models\StoreDailyCashRecord;
 use App\Models\StoreDailyCashReopen;
+use App\Models\StoreDailyReserve;
 use App\Models\StorePoolCycleDay;
 use App\Models\StoreRemittance;
 use App\Models\StoreStaff;
@@ -85,6 +86,17 @@ class ReopenStoreDay
                 ]);
             }
 
+            $reserveConfirmed = StoreDailyReserve::query()
+                ->where('store_daily_cash_record_id', $locked->id)
+                ->where('status', StoreDailyReserve::STATUS_CONFIRMED)
+                ->exists();
+
+            if ($reserveConfirmed) {
+                throw ValidationException::withMessages([
+                    'reopen' => 'This day\'s reserve has already been confirmed by finance, so it cannot be reopened.',
+                ]);
+            }
+
             StoreDailyCashReopen::query()->create([
                 'store_daily_cash_record_id' => $locked->id,
                 'store_id' => $store->id,
@@ -106,6 +118,13 @@ class ReopenStoreDay
                 'closed_late' => false,
                 'close_note' => null,
             ]);
+
+            // The pending reserve is recalculated when the day is closed again.
+            StoreDailyReserve::query()
+                ->where('store_daily_cash_record_id', $locked->id)
+                ->where('status', StoreDailyReserve::STATUS_PENDING)
+                ->get()
+                ->each->delete();
 
             return $locked;
         });

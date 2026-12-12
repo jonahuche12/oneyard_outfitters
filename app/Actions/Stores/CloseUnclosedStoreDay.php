@@ -65,6 +65,8 @@ class CloseUnclosedStoreDay
                 'close_note' => $data['reason'],
             ]);
 
+            app(\App\Actions\Stores\CreateStoreDailyReserve::class)->execute($locked);
+
             return $locked;
         });
     }

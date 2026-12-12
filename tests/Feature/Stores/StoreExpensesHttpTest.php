@@ -42,7 +42,7 @@ class StoreExpensesHttpTest extends TestCase
     {
         return StoreDailyCashRecord::query()->create([
             'store_id' => $store->id,
-            'business_date' => today()->toDateString(),
+            'business_date' => \App\Support\Stores\StoreBusinessDay::today(),
             'opening_cash' => '10000.00',
             'opening_bank' => '20000.00',
             'opened_by' => $user->id,

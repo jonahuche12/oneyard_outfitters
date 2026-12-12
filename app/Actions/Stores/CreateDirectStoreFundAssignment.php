@@ -30,7 +30,7 @@ class CreateDirectStoreFundAssignment
 
             Gate::authorize('createDirect', [StoreFundAssignment::class, $lockedStore]);
 
-            $businessDate = today()->toDateString();
+            $businessDate = \App\Support\Stores\StoreBusinessDay::today();
 
             $dailyRecord = StoreDailyCashRecord::query()
                 ->where('store_id', $lockedStore->id)

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'store_id',
@@ -77,6 +78,11 @@ class StoreExpense extends Model
             self::THRESHOLD_EXCLUDED_CATEGORIES,
             true
         );
+    }
+
+    public function edits(): HasMany
+    {
+        return $this->hasMany(StoreExpenseEdit::class)->orderBy('id');
     }
 
     public function store(): BelongsTo

@@ -287,7 +287,7 @@ class StoreExpenseTest extends TestCase
         User $opener
     ): StoreDailyCashRecord {
         return $store->dailyCashRecords()->create([
-            'business_date' => today()->toDateString(),
+            'business_date' => \App\Support\Stores\StoreBusinessDay::today(),
             'opening_cash' => '1000.00',
             'opening_bank' => '5000.00',
             'opened_by' => $opener->id,

@@ -67,7 +67,7 @@
             </div>
         </div>
     @else
-        <form id="stock-sale-form" method="POST"
+        <form id="stock-sale-form" data-submit-spinner method="POST"
               action="{{ route('stores.sales.store', $store) }}"
               class="space-y-5 sm:space-y-6"
               data-draft-key="oneyard:stock-sale-draft:{{ $store->id }}:{{ auth()->id() }}"
@@ -282,7 +282,7 @@
             {{-- Actions --}}
             <div class="flex flex-col-reverse gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-end sm:px-6">
                 <button type="button" id="discard-sale-draft" class="oy-btn oy-btn-secondary w-full justify-center sm:w-auto">Discard sale</button>
-                <button type="submit" class="oy-btn oy-btn-primary w-full justify-center sm:w-auto">Record sale</button>
+                <button type="submit" data-loading-text="Recording…" class="oy-btn oy-btn-primary w-full justify-center sm:w-auto">Record sale</button>
             </div>
         </form>
     @endif

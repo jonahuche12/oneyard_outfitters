@@ -33,7 +33,7 @@ class StoreFundAssignmentConfirmationTest extends TestCase
         User $dispatcher
     ): StoreFundAssignment {
         return $store->fundAssignments()->create([
-            'business_date' => today()->toDateString(),
+            'business_date' => \App\Support\Stores\StoreBusinessDay::today(),
             'source' => StoreFundAssignment::SOURCE_STORE_REQUEST,
             'purpose' => StoreFundAssignment::PURPOSE_DAILY_TRANSACTIONS,
             'status' => StoreFundAssignment::STATUS_SENT,
@@ -111,7 +111,7 @@ class StoreFundAssignmentConfirmationTest extends TestCase
 
         // Opening excludes this sent assignment from opening allocations.
         $dailyRecord = $store->dailyCashRecords()->create([
-            'business_date' => today()->toDateString(),
+            'business_date' => \App\Support\Stores\StoreBusinessDay::today(),
             'opening_cash' => '2500.00',
             'opening_bank' => '7500.00',
             'entered_opening_cash' => '2500.00',
