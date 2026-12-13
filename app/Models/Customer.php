@@ -18,6 +18,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'address',
     'notes',
     'is_active',
+    'whatsapp_number',
+    'whatsapp_consent_at',
+    'whatsapp_consent_by',
 ])]
 class Customer extends Model
 {
@@ -27,6 +30,7 @@ class Customer extends Model
     {
         return [
             'is_active' => 'boolean',
+            'whatsapp_consent_at' => 'datetime',
         ];
     }
 
