@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\Store;
 use App\Models\StoreStaff;
 use App\Models\User;
+use App\Support\Rewards\CustomerWhatsAppConsent;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -47,7 +48,7 @@ class RegisterStoreCustomer
                 'email' => ['nullable', 'email', 'max:255'],
                 'address' => ['nullable', 'string', 'max:10000'],
                 'notes' => ['nullable', 'string', 'max:10000'],
-            ])->validate();
+            ] + CustomerWhatsAppConsent::rules())->validate();
 
             $code = null;
 
@@ -79,7 +80,7 @@ class RegisterStoreCustomer
                 'address' => $validated['address'] ?? null,
                 'notes' => $validated['notes'] ?? null,
                 'is_active' => true,
-            ]);
+            ] + CustomerWhatsAppConsent::attributes($validated, $validated['phone'], null, $actor));
         });
     }
 }

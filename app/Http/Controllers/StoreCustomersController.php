@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Stock\RegisterStoreCustomer;
+use App\Actions\Stock\UpdateStoreCustomer;
 use App\Models\Customer;
 use App\Models\Store;
 use App\Models\StoreStaff;
@@ -55,7 +56,7 @@ class StoreCustomersController extends Controller
             $request->user(),
             $store,
             $request->only([
-                'name', 'phone', 'alternate_phone', 'email', 'address', 'notes',
+                'name', 'phone', 'alternate_phone', 'email', 'address', 'notes', 'whatsapp_number',
             ])
         );
 
@@ -71,6 +72,39 @@ class StoreCustomersController extends Controller
         return redirect()
             ->route('stores.customers.index', $store)
             ->with('success', 'Customer registered successfully.');
+    }
+
+    public function edit(Request $request, Store $store, Customer $customer): View
+    {
+        $this->authorizeStoreAccess($request, $store);
+        abort_unless((int) $customer->store_id === (int) $store->id, 404);
+
+        $returnToSale = false;
+
+        return view('stores.customers.edit', compact('store', 'customer', 'returnToSale'));
+    }
+
+    public function update(
+        Request $request,
+        Store $store,
+        Customer $customer,
+        UpdateStoreCustomer $updateCustomer
+    ): RedirectResponse {
+        $this->authorizeStoreAccess($request, $store);
+        abort_unless((int) $customer->store_id === (int) $store->id, 404);
+
+        $updateCustomer->execute(
+            $request->user(),
+            $store,
+            $customer,
+            $request->only([
+                'name', 'phone', 'alternate_phone', 'email', 'address', 'notes', 'whatsapp_number',
+            ])
+        );
+
+        return redirect()
+            ->route('stores.customers.index', $store)
+            ->with('success', 'Customer updated successfully.');
     }
 
     private function authorizeStoreAccess(Request $request, Store $store): void

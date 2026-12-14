@@ -157,6 +157,14 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/store-credit/{offer}/dispatch', [\App\Http\Controllers\StoreCreditAdminController::class, 'dispatchOffer'])->name('store-credit.manage.dispatch');
     Route::get('/store-credit/{offer}/receipt', [\App\Http\Controllers\StoreCreditAdminController::class, 'receipt'])->name('store-credit.manage.receipt');
     Route::get('/store-credit/{offer}', [\App\Http\Controllers\StoreCreditAdminController::class, 'show'])->name('store-credit.manage.show');
+    Route::get('/rewards', [\App\Http\Controllers\RewardAdminController::class, 'index'])->name('rewards.manage.index');
+    Route::get('/rewards/report', [\App\Http\Controllers\RewardReportController::class, 'index'])->name('rewards.manage.report');
+    Route::get('/rewards/{reward}', [\App\Http\Controllers\RewardAdminController::class, 'show'])->whereNumber('reward')->name('rewards.manage.show');
+    Route::post('/rewards/{reward}/reviewed', [\App\Http\Controllers\RewardAdminController::class, 'markReviewed'])->whereNumber('reward')->middleware('throttle:10,1')->name('rewards.manage.reviewed');
+    Route::post('/rewards/{reward}/retry', [\App\Http\Controllers\RewardAdminController::class, 'retry'])->whereNumber('reward')->middleware('throttle:10,1')->name('rewards.manage.retry');
+    Route::get('/rewards/tiers', [\App\Http\Controllers\RewardTierController::class, 'index'])->name('rewards.tiers.index');
+    Route::post('/rewards/tiers', [\App\Http\Controllers\RewardTierController::class, 'store'])->middleware('throttle:20,1')->name('rewards.tiers.store');
+    Route::patch('/rewards/tiers/{tier}', [\App\Http\Controllers\RewardTierController::class, 'update'])->whereNumber('tier')->middleware('throttle:20,1')->name('rewards.tiers.update');
     Route::get('/my-store/credit', [\App\Http\Controllers\StoreCreditController::class, 'mine'])->name('my-store.credit');
     Route::get('/my-store/audits', [\App\Http\Controllers\StockAuditController::class, 'mine'])->name('my-store.audits');
 
@@ -239,6 +247,10 @@ Route::prefix('stores/{store}/customers')->name('stores.customers.')->group(func
             ->name('create');
         Route::post('/', [\App\Http\Controllers\StoreCustomersController::class, 'store'])
             ->name('store');
+        Route::get('/{customer}/edit', [\App\Http\Controllers\StoreCustomersController::class, 'edit'])
+            ->whereNumber('customer')->name('edit');
+        Route::put('/{customer}', [\App\Http\Controllers\StoreCustomersController::class, 'update'])
+            ->whereNumber('customer')->name('update');
     });
 
     Route::post('/stores/{store}/staff', [\App\Http\Controllers\StoreStaffController::class, 'assign'])
@@ -730,6 +742,22 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('wallet/withdrawals/{withdrawal}/cancel', [\App\Http\Controllers\WithdrawalController::class, 'cancel'])
         ->name('wallet.withdrawals.cancel');
 });
+
+// One-time reward claim (no login). The token is looked up by its hash.
+Route::get('/rewards/claim/{token}', [\App\Http\Controllers\PublicRewardClaimController::class, 'show'])
+    ->where('token', '[A-Za-z0-9]{40}')
+    ->middleware('throttle:30,1')
+    ->name('rewards.claim.show');
+Route::post('/rewards/claim/{token}', [\App\Http\Controllers\PublicRewardClaimController::class, 'store'])
+    ->where('token', '[A-Za-z0-9]{40}')
+    ->middleware('throttle:5,1')
+    ->name('rewards.claim.store');
+
+// Signed, read-only customer receipt (no login). The signature covers the sale id.
+Route::get('/receipts/{sale}', [\App\Http\Controllers\PublicReceiptController::class, 'show'])
+    ->whereNumber('sale')
+    ->middleware(['signed', 'throttle:30,1'])
+    ->name('receipts.show');
 
 // Public measurement page (read-only for now).
 Route::get('/measurements/{token}', [\App\Http\Controllers\PublicMeasurementController::class, 'show'])

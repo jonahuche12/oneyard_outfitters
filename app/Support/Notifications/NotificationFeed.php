@@ -85,6 +85,7 @@ class NotificationFeed
             self::partnerItems($user),
             self::unapprovedPartnerItems($user),
             self::withdrawalItems($user),
+            self::rewardItems($user),
             self::depositItems($user),
             self::dailyReserveItems($user),
             self::storePoolItems($user, $assignment),
@@ -419,6 +420,34 @@ class NotificationFeed
             'Withdrawals waiting',
             implode(', ', $parts).'.',
             self::url('earnings.withdrawals.index'),
+            'warn'
+        )];
+    }
+
+    /** Failed, unknown or flagged customer rewards, for people who manage rewards. */
+    private static function rewardItems(User $user): array
+    {
+        if (! $user->hasPermission('rewards.manage')) {
+            return [];
+        }
+
+        $count = (int) Cache::remember('notif.rewards.attention', 120, function () {
+            return DB::table('customer_rewards')
+                ->where(function ($q): void {
+                    $q->whereIn('status', ['failed', 'unknown'])->orWhereNotNull('needs_review_at');
+                })
+                ->count();
+        });
+
+        if ($count === 0) {
+            return [];
+        }
+
+        return [self::item(
+            'rewards-attention',
+            'Rewards need attention',
+            $count.' reward'.($count === 1 ? '' : 's').' failed, unclear or flagged for review.',
+            self::url('rewards.manage.index', ['tab' => 'attention']),
             'warn'
         )];
     }

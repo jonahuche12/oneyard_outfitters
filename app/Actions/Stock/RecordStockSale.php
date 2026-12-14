@@ -12,6 +12,7 @@ use App\Models\StockSalePayment;
 use App\Models\Store;
 use App\Models\StoreStaff;
 use App\Models\User;
+use App\Support\Rewards\SaleRewardHook;
 use App\Support\Stores\StoreBusinessDay;
 use App\Support\Stores\StoreCreditCapCalculator;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -347,6 +348,8 @@ class RecordStockSale
                     'received_by' => $lockedActor->id,
                 ]);
             }
+
+            SaleRewardHook::afterCommit((int) $sale->id);
 
             return $sale->load(['items', 'payments', 'customer']);
         });

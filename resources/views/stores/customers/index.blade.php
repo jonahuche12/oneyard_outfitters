@@ -143,6 +143,8 @@
                                 </svg>
                                 <span class="min-w-0 break-all">{{ $customer->email ?: '—' }}</span>
                             </p>
+                            <a href="{{ route('stores.customers.edit', [$store, $customer]) }}"
+                               class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">Edit</a>
                         </div>
                     </article>
                 @endforeach
@@ -157,6 +159,7 @@
                             <th scope="col" class="px-4 py-3">Phone</th>
                             <th scope="col" class="px-4 py-3">Email</th>
                             <th scope="col" class="px-4 py-3">Status</th>
+                            <th scope="col" class="px-4 py-3 text-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -180,6 +183,10 @@
                                         <span class="h-1.5 w-1.5 rounded-full {{ $customer->is_active ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
                                         {{ $customer->is_active ? 'Active' : 'Inactive' }}
                                     </span>
+                                </td>
+                                <td class="whitespace-nowrap px-4 py-3 text-right">
+                                    <a href="{{ route('stores.customers.edit', [$store, $customer]) }}"
+                                       class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">Edit</a>
                                 </td>
                             </tr>
                         @endforeach

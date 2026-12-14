@@ -37,6 +37,8 @@
     <env name="SUPER_ADMIN_EMAIL" value="admin@oneyard.test"/>
     <env name="SUPER_ADMIN_PASSWORD" value="ChangeThisDevelopmentPassword123!"/>
     <env name="ARBITRAGE_KYC_REQUIRED" value="false"/>
+    <env name="REWARDS_ENABLED" value="false"/>
+    <env name="REWARDS_VENDOR" value="fake"/>
     <env name="ARBITRAGE_MANUAL_DEPOSITS" value="false"/>
     <env name="ARBITRAGE_PUBLIC_READY" value="false"/>
     </php>

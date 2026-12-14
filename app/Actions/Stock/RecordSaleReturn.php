@@ -13,6 +13,7 @@ use App\Models\StoreDebt;
 use App\Models\StoreDebtEvent;
 use App\Models\StoreStaff;
 use App\Models\User;
+use App\Support\Rewards\SaleRewardHook;
 use App\Support\Stores\StoreBusinessDay;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -277,6 +278,10 @@ class RecordSaleReturn
                 'reason' => ($damaged ? 'Damaged stock returned to quarantine' : 'Stock returned').($sale ? ' against '.$sale->sale_number : ' (no sale on record)'),
                 'created_by' => $lockedActor->id,
             ]);
+
+            if ($return->stock_sale_id) {
+                SaleRewardHook::afterCommit((int) $return->stock_sale_id);
+            }
 
             return $return;
         });

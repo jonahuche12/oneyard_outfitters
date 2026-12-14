@@ -194,6 +194,10 @@
                                 @endforeach
                             </select>
                             @error('customer_id') <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p> @enderror
+                            @php $rewardSelected = old('customer_id', $selectedCustomerId); @endphp
+                            @if ($rewardSelected && isset($rewardStatus[(int) $rewardSelected]))
+                                <p class="mt-1.5 text-xs text-slate-600" data-reward-status>{{ $rewardStatus[(int) $rewardSelected] }}</p>
+                            @endif
                         </div>
 
                         <a href="{{ route('stores.customers.create', $store) }}?return_to=sale"

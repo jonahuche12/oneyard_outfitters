@@ -34,6 +34,7 @@
             ['Staff', 'staff.index', 'staff.*', 'users', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\User::class)],
             ['Stores', 'stores.index', 'stores.*', 'store', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\Store::class)],
             ['Store Credit', 'store-credit.manage.index', 'store-credit.manage.*', 'wallet', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\StoreCreditOffer::class)],
+            ['Rewards', 'rewards.manage.index', 'rewards.manage.*', 'wallet', \Illuminate\Support\Facades\Gate::allows('viewAny', \App\Models\CustomerReward::class)],
         ],
         'My Account' => [
             ['My Wallet', 'wallet.index', 'wallet.*', 'wallet', true],

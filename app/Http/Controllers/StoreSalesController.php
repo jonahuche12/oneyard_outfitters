@@ -53,8 +53,17 @@ class StoreSalesController extends Controller
             ? $requestedCustomerId
             : null;
 
+        $rewardStatus = $customers->mapWithKeys(function ($customer) {
+            $usable = \App\Support\WhatsAppNumber::normalize(
+                $customer->whatsapp_number ?: $customer->phone
+            ) !== null;
+
+            return [$customer->id => $usable ? 'Eligible for rewards' : 'No usable number: no reward'];
+        });
+
         return view('stores.sales.create', [
             'store' => $store,
+            'rewardStatus' => $rewardStatus,
             'stockLevels' => $stockLevels,
             'customers' => $customers,
             'selectedCustomerId' => $selectedCustomerId,

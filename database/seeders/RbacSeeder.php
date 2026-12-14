@@ -374,6 +374,21 @@ class RbacSeeder extends Seeder
                 'description' => 'View store credit offers, repayments and debts across stores.',
             ],
             [
+                'name' => 'Manage Rewards',
+                'slug' => 'rewards.manage',
+                'description' => 'Retry failed customer reward deliveries and review rewards.',
+            ],
+            [
+                'name' => 'View Rewards',
+                'slug' => 'rewards.view',
+                'description' => 'View customer rewards, their delivery status and history.',
+            ],
+            [
+                'name' => 'Manage reward tiers',
+                'slug' => 'rewards.settings',
+                'description' => 'Change the customer reward tiers (super-admin only by default).',
+            ],
+            [
                 'name' => 'View Assigned Funds',
                 'slug' => 'stores.funds.view',
                 'description' => 'View assigned-fund records and store fund requests within authorized scope.',
@@ -667,6 +682,8 @@ class RbacSeeder extends Seeder
                     'stores.funds.view',
                     'stores.funds.manage',
                     'stores.credit.manage',
+                    'rewards.manage',
+                    'rewards.view',
                     'stores.credit.view',
 
                     'quality-control.view',
@@ -863,6 +880,8 @@ class RbacSeeder extends Seeder
                     'stores.funds.view',
                     'stores.funds.review',
                     'stores.credit.view',
+                    'rewards.manage',
+                    'rewards.view',
 
                     'specifications.view',
                 ],

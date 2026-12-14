@@ -7,6 +7,7 @@ use App\Models\StockSalePayment;
 use App\Models\Store;
 use App\Models\StoreStaff;
 use App\Models\User;
+use App\Support\Rewards\SaleRewardHook;
 use App\Support\Stores\StoreBusinessDay;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -102,7 +103,7 @@ class RecordStockSalePayment
 
             $tipAmount = bcsub($grossAmount, $appliedAmount, 2);
 
-            return StockSalePayment::query()->create([
+            $payment = StockSalePayment::query()->create([
                 'stock_sale_id' => $sale->id,
                 'amount' => $appliedAmount,
                 'tip_amount' => $tipAmount,
@@ -112,6 +113,10 @@ class RecordStockSalePayment
                 'notes' => $validated['notes'] ?? null,
                 'received_by' => $actor->id,
             ]);
+
+            SaleRewardHook::afterCommit((int) $sale->id);
+
+            return $payment;
         });
     }
 }

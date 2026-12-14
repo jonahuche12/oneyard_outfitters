@@ -90,6 +90,14 @@
                 @error('address') <p class="{{ $errorClass }}">{{ $message }}</p> @enderror
             </div>
             <div class="sm:col-span-2">
+                <label for="whatsapp_number" class="{{ $labelClass }}">WhatsApp number</label>
+                <input id="whatsapp_number" name="whatsapp_number" maxlength="50"
+                       value="{{ old('whatsapp_number', $customer->whatsapp_number ?? '') }}"
+                       class="{{ $inputClass('whatsapp_number') }}">
+                <p class="mt-1 text-xs text-slate-500">Leave blank to use the phone number above.</p>
+                @error('whatsapp_number') <p class="{{ $errorClass }}">{{ $message }}</p> @enderror
+            </div>
+            <div class="sm:col-span-2">
                 <label for="notes" class="{{ $labelClass }}">Notes</label>
                 <textarea id="notes" name="notes" rows="3"
                           class="{{ $inputClass('notes') }}">{{ old('notes') }}</textarea>
