@@ -8310,3 +8310,295 @@ grep -rn "data-open-dialog" resources/views/stores/pool/show.blade.php | head -3
   B2. Return dialog in the sale detail dialog. B3. Quick-return form and returns list. B4. Disposal dialog.
   Push: stored-credential problem may still block it.
 - Design patterns: stage by name, exclude scripts/ and .bak; confirm new untracked files are referenced before committing.
+
+### 2026-12-13 - Customer Rewards: CHANGE CONTROL, STEP PLAN AND PHASE 1 FINDINGS
+- Decision (user): no customer accounts, login, Google sign-in, OTP or wallet; use the existing system. Supersedes the earlier customer-platform design.
+- Reward: store sale of 10,000 naira or more earns free airtime or data. Tiers (naira): 10000-20000 = 200; 20000-30000 = 300; 30000-40000 = 400; 40000-50000 = 400 (as stated, to confirm); 50000+ = 500 cap. Lower bound inclusive. Tiers kept in an admin-editable audited table.
+- Flow: staff record the sale against a customer who has a WhatsApp number and consent; reward created pending (unique per sale); after commit a WhatsApp message carries a signed read-only receipt link and a hashed single-use claim link; claim page needs no login; customer picks network and airtime or data; reward is delivered only to the number recorded on the customer; vendor call idempotent; unknown results requeried; failures appear in the bell and admin retries.
+- Default rules (to confirm): qualifies when the sale is fully paid, sized on total net of returns; return before claim cancels, after claim flagged for admin; caps 1 per phone per day and 5 per month across all stores (key on normalised phone); link expires in 7 days; staff cannot reward their own phone; cost in a reward ledger, never in daily cash; walk-in sales (no customer record) cannot earn a reward.
+- Phase 1 findings (user-run): customers table from migration 2026_11_19_160000, store-owned; Customer has phone and alternate_phone but NO whatsapp number or consent field, so step 2.4 is required. Sale form selects a customer (optional) and links to stores.customers.create; capture of WhatsApp number and consent moves to the customer form. Hook points: RecordStockSale, RecordStockSalePayment (caps applied amount at balance, tips separate), RecordSaleReturn (balance_applied + refundable_amount; net sale INFERRED as total minus these). SendWhatsAppTemplate sends body parameters only (links go in the body). Job pattern: SendOrderApprovedWhatsApp (enabled flag, WhatsAppNumber::normalize, permanent 4xx fails). Permission pattern: RbacSeeder stores.credit.* (lines ~368-373, 669, 865, 886). app/Support/NotificationFeed.php does not exist; real location UNKNOWN. .env.example: WHATSAPP_ENABLED=false, APP_URL localhost.
+- Not yet read: RecordStockSale after line 260, RecordSaleReturn after line 200, Customer model and migration contents, StockSale model, stock_sale_returns schema, customer views, NotificationFeed location.
+- Steps (tick when done; each step: tests, paste output, log, stop for CONTINUE; all edits by python/cat/grep/sed scripts):
+  Phase 0: [ ] 0.1 confirm tiers/caps/basis/expiry/vendor/walk-in rule; [ ] 0.2 commit in-flight PDF and returns work; [ ] 0.3 vendor account, sandbox keys, float; [ ] 0.4 submit Meta utility template; [ ] 0.5 production HTTPS domain; [ ] 0.6 lawyer consent and privacy wording. 0.3-0.6 block go-live only.
+  Phase 1: [x] 1.4 sender, job, number helper; [~] 1.1 Customer (table found, files unread); [~] 1.2 RecordStockSale; [~] 1.3 payment and return actions; [ ] 1.5 StockSale model and customer views; [ ] 1.6 NotificationFeed location.
+  Phase 2: [ ] 2.1 customer_rewards (unique sale_id); [ ] 2.2 customer_reward_events append-only; [ ] 2.3 reward_tiers plus audit, seeded; [ ] 2.4 whatsapp_number, whatsapp_consent_at, whatsapp_consent_by on customers; [ ] 2.5 models, guards, schema test, MySQL check.
+  Phase 3: [ ] 3.1 RewardTierResolver; [ ] 3.2 boundary tests (9999.99, 10000, 19999.99, 20000, 49999.99, 50000, 500000).
+  Phase 4: [ ] 4.1 CreateSaleReward (after commit, fail-safe); [ ] 4.2 hook sale and payment; [ ] 4.3 hook return; [ ] 4.4 tests and existing sales suite green.
+  Phase 5: [ ] 5.1 WhatsApp number and consent on customer create/edit forms, hint on sale form; [ ] 5.2 tests.
+  Phase 6: [ ] 6.1 signed read-only receipt page; [ ] 6.2 tamper and isolation tests.
+  Phase 7: [ ] 7.1 SendSaleRewardWhatsApp job; [ ] 7.2 template config and .env.example, flag off; [ ] 7.3 hashed single-use token; [ ] 7.4 tests with faked sender.
+  Phase 8: [ ] 8.1 throttled claim page with generic invalid state; [ ] 8.2 masked number, network, airtime or data; [ ] 8.3 locked single-use claim; [ ] 8.4 tests.
+  Phase 9: [ ] 9.1 vendor client behind an interface; [ ] 9.2 DeliverReward; [ ] 9.3 requery command; [ ] 9.4 admin retry; [ ] 9.5 tests.
+  Phase 10: [ ] 10.1 permissions and RbacTest; [ ] 10.2 list; [ ] 10.3 tier editor with audit; [ ] 10.4 bell item; [ ] 10.5 cost report; [ ] 10.6 tests.
+  Phase 11: [ ] 11.1 abuse tests; [ ] 11.2 sharded full suite; [ ] 11.3 no token, phone or key in logs or flash.
+  Phase 12: [ ] 12.1 browser walkthrough; [ ] 12.2 template approved and real send; [ ] 12.3 production .env and queue worker; [ ] 12.4 migrate, seeders, caches, float alert.
+  Phase 13 (separate): [ ] 13.1 Create order button to wa.me; [ ] 13.2 guest paid bills via Paystack (only if wanted); [ ] 13.3 care chat.
+- Incident: the first attempt pasted Python into bash, so nothing was appended; fixed by writing the script to a file with a quoted heredoc.
+- Status: PLAN ONLY. No application code changed.
+
+### 2026-12-13 - Customer Rewards: PHASE 1 (inspection) COMPLETE; Phase 2 design presented
+- Verified (user-run output): customers table is store-owned (customer_code, name, phone, alternate_phone, email, is_active, soft deletes); no whatsapp or consent field (2.4 confirmed). stock_sales snapshots customer_name/customer_phone. stock_sale_returns has return_value, balance_applied, refundable_amount. Net sale = total_amount minus return_value of linked returns. Unpaid = total - payments - balance_applied, so a return can make a sale fully paid. All three actions (RecordStockSale, RecordStockSalePayment, RecordSaleReturn) run in DB::transaction. NotificationFeed lives at app/Support/Notifications/NotificationFeed.php with NotificationFeedController. Only customer create and index views exist; no edit page.
+- Plan changes: 4.1-4.3 merged into one idempotent EvaluateSaleReward called after commit from the three hooks (create, keep or cancel); reward snapshots the phone at creation; caps key on normalised phone across stores; whatsapp_number optional (blank = use phone), consent recorded with actor and time (staff-attested, wording from lawyer); Step 5.1 now includes a customer edit page; use dateTime not timestamp in migrations (MySQL 1067 seen earlier).
+- Phase 2 proposed: migration for customer_rewards (unique stock_sale_id, status, snapshots, hashed token, vendor reference), customer_reward_events (append-only), reward_tiers, reward_tier_audits (append-only), and whatsapp_number, whatsapp_consent_at, whatsapp_consent_by on customers; models with append-only guards; idempotent tier seeder command (10000=200, 20000=300, 30000=400, 40000=400, 50000=500; run on every environment; no tiers means no reward); schema and seeder tests.
+- Default decisions carried (user did not answer 0.1): 40000-50000 stays 400; qualifies when fully paid on net total; caps 1/day and 5/month per phone; 7-day expiry; vendor VTpass; walk-in sales cannot earn a reward.
+- Steps ticked: Phase 1 [x] 1.1 [x] 1.2 [x] 1.3 [x] 1.4 [x] 1.5 [x] 1.6. Next: Phase 2 awaiting approval.
+- Status: DESIGN ONLY. No application code changed.
+
+### 2026-12-13 - Customer Rewards: PHASE 2 (schema, models, tier seeder) - SCRIPT SUPPLIED (not yet run or verified)
+- Decision: user approved Phase 2 and the six default decisions (tiers incl. 40000-50000 = 400, fully paid on net total, caps 1/day 5/month per phone, 7-day expiry, VTpass, walk-ins excluded).
+- Adds migration 2026_12_13_100000 (customers.whatsapp_number, whatsapp_consent_at, whatsapp_consent_by; customer_rewards with unique stock_sale_id, claim_token_hash and vendor_reference; customer_reward_events append-only; reward_tiers with unique min_amount; reward_tier_audits append-only), models CustomerReward, CustomerRewardEvent, RewardTier, RewardTierAudit, command rewards:seed-tiers (idempotent, audited, never overwrites), Customer fillable and cast edit (backup /tmp/Customer.php.rewards2.bak), tests in tests/Feature/Rewards (schema, append-only, seeder).
+- Not built: tier resolver, EvaluateSaleReward, hooks, forms, receipt, claim page, vendor. Nothing reads the new tables yet.
+- Deploy note: run migrate and rewards:seed-tiers on every environment; with no tiers nothing rewards.
+- Steps ticked pending test output: [ ] 2.1 [ ] 2.2 [ ] 2.3 [ ] 2.4 [ ] 2.5. Next: Phase 3 (RewardTierResolver and boundary tests).
+- Status: IMPLEMENTED, NOT VERIFIED. Update this entry with test output.
+
+### 2026-12-13 - Customer Rewards: PHASE 2 VERIFIED; PHASE 3 (tier resolver) - SCRIPT SUPPLIED (not yet run or verified)
+- Phase 2 verified (user-run): php -l clean on all new files; migration 2026_12_13_100000 ran on dev MySQL (55s); db:table customer_rewards confirmed unique keys (stock_sale_id, claim_token_hash, vendor_reference), restrict foreign keys, compound indexes; rewards:seed-tiers created 5 tiers; tests/Feature/Rewards 11 passed / 40 assertions; existing customer, sale and return tests 16 passed / 52 assertions. Customers' new columns not shown on MySQL (db:table customers pending). Ticked: [x] 2.1 [x] 2.2 [x] 2.3 [x] 2.4 [x] 2.5.
+- Phase 3 adds RewardTierResolver (resolve reads active tiers; pick is pure), config/rewards.php (max_reward 500 from REWARDS_MAX_AMOUNT, enforced even if a tier is edited higher), .env.example line, RewardTierResolverTest (12 tests: all boundaries, cap, inactive and zero tiers, truncation not rounding, invalid input, order independence, no writes).
+- Rules: lower bound inclusive; extra decimals truncated so they cannot lift a sale into a higher tier; invalid input, no tiers or a zero-reward tier means no reward.
+- Not built: EvaluateSaleReward, hooks, forms, receipt, claim page, vendor. Nothing calls the resolver yet.
+- Ticked pending test output: [ ] 3.1 [ ] 3.2. Next: Phase 4 (EvaluateSaleReward). Before it I need: the sale form for the customer hint, and a decision on a staff-phone check (the User model has a nullable phone, so it can be enforced).
+- Status: Phase 3 IMPLEMENTED, NOT VERIFIED.
+
+### 2026-12-13 - Customer Rewards: PHASE 3 (tier resolver) - VERIFIED (test level)
+- User-run: php -l clean; `php artisan test tests/Feature/Rewards` 23 passed / 87 assertions (schema 4, append-only 4, seeder 3, resolver 12). RewardTierResolver and config/rewards.php (max_reward 500, env REWARDS_MAX_AMOUNT) added; .env.example line added.
+- Verified rules: lower bound inclusive; boundaries 9999.99 none, 10000 = 200, 19999.99 = 200, 20000 = 300, 30000 = 400, 40000 = 400, 49999.99 = 400, 50000 and above = 500; cap enforced even if a tier is edited higher; inactive and zero-reward tiers ignored; extra decimals truncated; invalid input and no tiers give no reward; resolving writes nothing.
+- MySQL: customers.whatsapp_number (varchar 50), whatsapp_consent_at (datetime), whatsapp_consent_by (FK users, set null) confirmed by db:table.
+- Ticked: [x] 3.1 [x] 3.2. Phase 2 and 3 files were untracked at this point; commit staged by name (build-release.sh excluded).
+- Not built: EvaluateSaleReward, hooks, customer forms, receipt, claim page, vendor. Nothing calls the resolver yet.
+- Next: Phase 4 design awaiting approval.
+
+### 2026-12-13 - Customer Rewards: PHASE 4 (reward creation) - SCRIPT SUPPLIED (not yet run or verified)
+- Defaults applied (user sent reads without answering): caps 1 per Lagos day and 5 per rolling 30 days per normalised phone across stores, capped sales skipped with an info log; staff-phone block on; evaluation after commit inside try/catch.
+- Adds EvaluateSaleReward (idempotent, locked sale, create or lower or cancel or flag, never raises): needs a customer record, active, same store, consent; phone = whatsapp_number or phone, normalised; fully paid (total - payments - balance_applied <= 0); reward sized on net (total - return_value of linked returns); blocked when the phone matches the recording user or any user who took a payment; caps ignore cancelled/expired. Re-evaluation acts only when net falls below the tier the reward was granted under: unclaimed rewards are lowered or cancelled, claimed or later are flagged for review with no clawback; cancelled/expired never recreated; tier edits alone change nothing.
+- Adds SaleRewardHook (DB::afterCommit, try/catch, logged) gated by config rewards.enabled (env REWARDS_ENABLED, default false) so no rewards are created until send and claim exist. Hooks added to RecordStockSale (before return), RecordStockSalePayment (now stores $payment then hooks), RecordSaleReturn (when linked to a sale). Backups /tmp/*.rewards4.bak. config/rewards.php gains enabled, cap_per_day, cap_per_30_days; .env.example gains three lines.
+- Tests: tests/Feature/Rewards/EvaluateSaleRewardTest (22), SaleRewardHookTest (5), Concerns/BuildsRewardWorld fixtures trait. Results pending.
+- Deploy note: sales recorded before REWARDS_ENABLED is turned on are never rewarded; enable only at Phase 12.
+- Known limits: cap check is soft under near-simultaneous sales at two stores (unique stock_sale_id is the hard guarantee); staff-phone block only protects staff with a saved phone; capped sales leave only a log line.
+- Ticked pending test output: [ ] 4.1 [ ] 4.2 [ ] 4.3 [ ] 4.4. Next: Phase 5 (customer forms: WhatsApp number, consent, edit page).
+- Status: IMPLEMENTED, NOT VERIFIED.
+
+
+### 2026-12-13 - Customer Rewards: PHASE 4 (reward creation) - VERIFIED (test level)
+- User-run: php -l clean on all 9 files; hooks present in RecordStockSale, RecordStockSalePayment and RecordSaleReturn; config/rewards.php gains enabled, cap_per_day, cap_per_30_days; .env.example gains REWARDS_ENABLED=false, REWARDS_CAP_PER_DAY=1, REWARDS_CAP_PER_30_DAYS=5.
+- Failing test diagnosed as a fixture defect: it sold 5 x 10,000 = 50,000 exactly and returned 0.001 units, a 10.00 return value, so net 49,990 correctly fell to the 400 tier. Application behaviour was correct (an earlier note blaming 0.01 rounding was wrong). Fixed in the test only: 5 x 12,000 = 60,000. Backup /tmp/EvaluateSaleRewardTest.php.p4fix.bak.
+- `php artisan test tests/Feature/Rewards` (user-run): 50 passed / 174 assertions. SaleRewardHookTest 5 passed (flag off creates nothing; sale, final payment and full return hooks work; a failing evaluation never breaks the sale).
+- Regression (user-run): tests/Feature/Stock + Stores --filter="Sale|Return|Payment|Customer|Credit": 350 passed / 1409 assertions / 0 failed.
+- Ticked: [x] 4.1 [x] 4.2 [x] 4.3 [x] 4.4. REWARDS_ENABLED stays false until Phase 12.
+- Known limits unchanged: cap check is soft under near-simultaneous sales at two stores (unique stock_sale_id is the hard guarantee); staff-phone block only protects staff with a saved phone.
+- Not done: full suite since Phase 4; commit of Phase 2-4 files (status unconfirmed); push (credential issue).
+- Next: Phase 5 (WhatsApp number and consent on customer forms, customer edit page, sale-form hint).
+
+
+
+### 2026-12-13 - Customer Rewards: PHASE 5 (customer WhatsApp number, consent, edit page, sale hint) - VERIFIED (test level)
+- Phase 4 closed first: tests/Feature/Rewards 50 passed / 174 assertions after the fixture fix (5 x 12,000 sale).
+- Added App\Support\Rewards\CustomerWhatsAppConsent (rules and attributes), UpdateStoreCustomer action, RegisterStoreCustomer now accepts whatsapp_number and whatsapp_consent, StoreCustomersController edit and update, routes stores.customers.edit and .update, WhatsApp number and consent fields on the create form, new edit view, and a reward-status hint under the customer select on the sale form (Eligible for rewards, No WhatsApp consent, No usable number).
+- Rules: blank number means use the phone; consent needs a usable number; ticking records whatsapp_consent_at and whatsapp_consent_by; unticking clears both; editing other fields keeps an existing stamp; other-store customers are 404 or 403.
+- User-run: php -l clean; 5 customer routes registered; CustomerHttpTest 8 passed / 25; CustomerWhatsAppConsentTest + CustomerHttpTest + Stores --filter=Sale: 84 passed / 313 assertions.
+- Consent wording on the form is a DRAFT pending the lawyer.
+- Not verified: browser (hint, edit page); the hint has no render test. Edit links on the customers list applied by a separate script (see next entry).
+- Ticked: [x] 5.1 [ ] 5.2 pending browser. REWARDS_ENABLED stays false.
+- Next: Phase 6 (signed read-only receipt page).
+
+
+
+### 2026-12-13 - Customer Rewards: PHASE 5 links and PHASE 6 (signed receipt page) - VERIFIED (test level)
+- Phase 5 Edit links: CustomerHttpTest + CustomerWhatsAppConsentTest 14 passed / 47 assertions (user-run). Phase 5 browser check still pending.
+- Phase 6 added SaleReceiptUrl (URL::signedRoute, no expiry), PublicReceiptController, route receipts.show (signed + throttle 30/min, whereNumber), receipts/show view on layouts.public, SaleReceiptTest. Receipt shows store, sale number and date, items, total, returns and net, paid, balance, payments (date, method, amount); no cost, profit, staff, tips, references, notes or phone. Headers noindex, no-referrer, no-store.
+- Finding: route model binding runs before the signed middleware, so a tampered id that does not exist returns 404, not 403. Nothing leaks; the test now tampers to an existing second sale so the signature itself is proven (403). Backup /tmp/SaleReceiptTest.php.p6fix.bak.
+- Test result after fix: record from the run.
+- Not verified: browser view of the receipt (item name field description vs name unconfirmed visually); APP_URL is localhost so links are unusable on phones until the production domain (blocker 0.5).
+- Ticked: [x] 6.1 [ ] 6.2 pending rerun. REWARDS_ENABLED stays false.
+- Next: Phase 7 (SendSaleRewardWhatsApp job, template config, hashed claim token).
+
+
+
+
+### 2026-12-13 - Customer Rewards: PHASE 6 result and PHASE 7 (claim token, WhatsApp send job) - VERIFIED (test level)
+- Phase 6 result: SaleReceiptTest 6 passed / 20 assertions (user-run) after the tamper test used an existing second sale.
+- Phase 7 added RewardClaimUrl (url /rewards/claim/{token}; route arrives in Phase 8), SendSaleRewardWhatsApp (queued, ShouldBeEncrypted, tries 3, backoff 30/120; skips when WhatsApp is off, reward not pending, already sent, expired or token hash mismatch; permanent 4xx fails, 429/5xx retry; on success sets status sent, sent_at and a sent event; failed() logs and records send_failed), and EvaluateSaleReward::issueClaim (random 40-char token, only the SHA-256 hash stored, claim_expires_at = now + rewards.claim_days, job dispatched after commit; only on creation and only when rewards.enabled).
+- Config: services.whatsapp.templates.sale_reward (env WHATSAPP_TEMPLATE_SALE_REWARD, default sale_reward_v1; body variables: first name, reward amount, receipt link, claim link), rewards.claim_days (env REWARDS_CLAIM_DAYS, default 7), .env.example lines added.
+- User-run: `php artisan test tests/Feature/Rewards` 62 passed / 223 assertions.
+- Limits: the claim link is dead until Phase 8; if WhatsApp is off when a reward is created, the token exists but no message goes out and there is no resend yet (Phase 9/10 admin retry); the Meta template sale_reward_v1 is not yet created or approved (blocker 0.4). REWARDS_ENABLED stays false.
+- Ticked: [x] 7.1 [x] 7.2 [x] 7.3 [x] 7.4.
+- Next: Phase 8 (throttled claim page, network and airtime or data choice, locked single-use claim).
+
+
+
+### 2026-12-13 - Customer Rewards: PHASE 7 result and PHASE 8 (claim page) - VERIFIED (test level)
+- Phase 7 result: tests/Feature/Rewards 62 passed / 223 assertions (user-run).
+- Phase 8 added routes rewards.claim.show (GET, throttle 30/min) and rewards.claim.store (POST, throttle 5/min), token pattern [A-Za-z0-9]{40}; ClaimSaleReward (hash lookup, row lock, status pending or sent and unexpired, sets claimed, claimed_at, network, product_type, clears claim_token_hash so the link is single use, logs a claimed event); PublicRewardClaimController; views rewards/claim show, done, invalid on layouts.public; config rewards.networks (mtn, airtel, glo, 9mobile) and rewards.products (airtime only).
+- Rules: the page shows the amount and a masked phone; the reward goes only to the number on record (posted phone ignored); any unknown, used, expired or cancelled link shows one generic 404 page; headers noindex, no-referrer, no-store.
+- User-run: `php artisan test tests/Feature/Rewards` 69 passed / 257 assertions (RewardClaimTest 7).
+- Decision: airtime only for the first release; data option deferred until the vendor plan list exists (add 'data' to rewards.products then).
+- Not verified: browser; spinner label on the claim button; link usable only on a real domain (blocker 0.5). REWARDS_ENABLED stays false. A claimed reward waits for delivery (Phase 9).
+- Ticked: [x] 8.1 [x] 8.2 [x] 8.3 [x] 8.4.
+- Next: Phase 9 (vendor client behind an interface, DeliverReward, requery command, admin retry).
+
+### 2026-12-13 - Customer Rewards: PHASE 9 (9.1-9.3 applied) VERIFIED; VTPASS DOCS REVIEWED; 9.6 plan fixed
+- Verified (user-run): php -l clean on 11 files; command rewards:requery registered (plan name was rewards:requery-deliveries); tests/Feature/Rewards 77 passed / 281 assertions (69 earlier + DeliverRewardTest 8: claim queues one job, delivered settles, failed keeps reason and reference, unknown or thrown error stays unknown, second run never buys again, unclaimed not delivered, requery settles with the same reference, requery leaves fresh or still-unknown rewards alone).
+- Confirmed from reads: ClaimSaleReward dispatches DeliverSaleRewardJob after commit; config/rewards.php has vendor=fake and products=[airtime]. Not done (INFERRED): routes/console.php has no schedule; no retry action or rewards.manage permission; no delivery_attempts migration seen; fake-vendor production guard unconfirmed. Commit state of Phases 2-9 UNKNOWN.
+- VTpass docs reviewed (user-supplied link): sandbox https://sandbox.vtpass.com/api/, live https://vtpass.com/api/; live needs a support provisioning request after sandbox testing; keys from profile API Keys tab with authentication type all or API keys, public and secret keys shown once; POST needs api-key and secret-key headers, GET needs api-key and public-key; POST /pay (request_id, serviceID, amount, phone) and POST /requery (request_id); serviceIDs mtn and etisalat (9mobile) confirmed, airtel and glo UNCONFIRMED; request_id must be 12+ chars with the first 12 = YYYYMMDDHHmm in Africa/Lagos; sandbox numbers 08011111111 success, 201000000000 pending, 500000000000 unexpected, 400000000000 no response, 300000000000 timeout, others failed; response codes 027 (IP not whitelisted) and 028 (product not whitelisted) can block live; whitelist page not yet read.
+- Mapping rule (their guidance: unclear = pending, then requery): 000+delivered = delivered; 000 pending/initiated, 099, 089, 014, 083, other codes, 5xx, timeout, no or unreadable response = unknown (requery, never rebuy); 016, 091, 040 = failed (new reference allowed); definitive refusals 010 011 012 013 017 018 019 021 022 023 024 027 028 031 032 034 035 085 087 = failed with reason, 018 and 023/027/028/087 also alert admin; requery 015 = failed only after about 10 minutes. Reference generated at the delivering commit with a Lagos timestamp prefix (fresh reference before any call if the date changed). Phone 234XXXXXXXXXX sent as 0XXXXXXXXXX, non-234 numbers fail. Networks mtn, airtel (unconfirmed), glo (unconfirmed), 9mobile = etisalat. Amount sent as a whole number. No webhook in v1; poll requery every 5 minutes. Keys only in .env (VTPASS_BASE_URL, VTPASS_API_KEY, VTPASS_PUBLIC_KEY, VTPASS_SECRET_KEY).
+- Phase 9 steps: [x] 9.1 interface and fake; [x] 9.2 DeliverReward and job; [~] 9.3 requery (command exists, no schedule); [ ] 9.3b schedule every 5 minutes; [ ] 9.4 RetryRewardDelivery, delivery_attempts migration, rewards.manage, RbacTest; [ ] 9.5 tests for retry, schedule, production guard; [ ] 9.6a config and .env.example; [ ] 9.6b VtpassAirtimeVendor; [ ] 9.6c Http::fake tests for every mapping row; [ ] 9.6d rewards:vtpass-check (lists airtime services); [ ] 9.6e sandbox-only command with the documented test numbers (refuses the live URL); [ ] 9.6f go-live (live account, provisioning request, IP and product whitelisting, funded float, REWARDS_VENDOR=vtpass).
+- User actions: create sandbox account, generate keys into local .env (never in chat), read the Whitelist Products page.
+- Status: 9.1-9.3 VERIFIED at test level; 9.6 DESIGN fixed, no VTpass code written yet.
+
+### 2026-12-13 - Customer Rewards: PHASE 9.6a-c (VTpass client) - SCRIPT SUPPLIED (not yet run or verified)
+- Findings from reads (user-run): DeliverReward built references like OYR0000012-AB12CD, which VTpass would reject (first 12 chars must be the Lagos YYYYMMDDHHmm); AirtimeVendors allowed the fake vendor in every environment (customers would see delivered with no airtime in production); VendorResult had no code or details; a misconfigured vendor leaves a reward claimed forever (job tries=1, nothing re-dispatches) - to fix in 9.3c; routes/console.php has no schedule and the app has never used the scheduler, so rewards:requery needs a schedule and a server schedule:run cron; git shows only Phases 2-3 committed (1f1e66a), Phases 4-9 uncommitted.
+- Adds VendorReference (Lagos YYYYMMDDHHmm + OYR + padded id + 6 random), VtpassAirtimeVendor (POST /pay and /requery, headers api-key and secret-key, form body, 20s timeout, local phone 0803..., whole-naira amount, network map mtn/airtel/glo/9mobile=etisalat, sandboxPurchase probe that refuses a non-sandbox URL), extends VendorResult with optional code and details, AirtimeVendors gains vtpass and refuses the fake vendor and the sandbox URL in production, DeliverReward uses VendorReference and records vendor code and details in events, config/rewards.php vtpass block (VTPASS_API_KEY falling back to VTPASS_KEY, secret, public, base url, timeout, service ids), .env.example lines.
+- Safety rules: anything unclear (timeout, 5xx, unreadable body, 099, 089, 014, 083, other codes, 000 with pending/initiated) = unknown, requeried, never rebought; on a purchase the listed refusal codes (013 017 018 019 021-024 027 028 031 032 034 035 085 087 plus 010 011 012 016 091 040) = failed; on a requery ONLY 016, 091, 040 = failed, and 015 (no record) = failed only when the reference is at least 10 minutes old, so a broken requery can never lead to a second purchase.
+- Assumptions to confirm in the sandbox: form-encoded body, local phone format, airtel and glo service ids (docs confirmed mtn and etisalat only).
+- Tests written: VtpassAirtimeVendorTest (about 22), RewardReferenceTest (4). Results pending. Backups /tmp/*.vtpass1.bak.
+- Remaining Phase 9: [ ] 9.3b schedule rewards:requery every 5 minutes; [ ] 9.3c re-dispatch rewards stuck in claimed and flag unknown older than 24h; [ ] 9.4 RetryRewardDelivery, delivery_attempts migration, rewards.manage, RbacTest; [ ] 9.5 tests for these; [ ] 9.6d rewards:vtpass-check (lists airtime services); [ ] 9.6e sandbox command using the documented test numbers; [ ] 9.6f go-live (live account and provisioning request, IP and product whitelisting, funded float, REWARDS_VENDOR=vtpass, server cron for schedule:run, queue worker).
+- Status: IMPLEMENTED, NOT VERIFIED. Commit Phases 4-9 after this passes.
+
+
+### 2026-12-13 - Customer Rewards: test environment leak fixed (phpunit pin)
+- Confirmed (user-run): .env line 115 has REWARDS_ENABLED=true; phpunit.xml did not pin it. SendSaleRewardWhatsAppTest "no token or job when rewards are disabled" failed even after setting config false inside the test, because rewardSale() ran first and SaleRewardHook created the reward and token while the .env flag was true. Application behaviour is correct.
+- Fix: phpunit.xml now pins REWARDS_ENABLED=false and REWARDS_VENDOR=fake (backup /tmp/phpunit.xml.rewards.bak). Local .env is unchanged and stays true for sandbox testing.
+- Result: record from the run (expected 100 passed).
+- Still open: .env.example must hold only blank VTpass placeholders (VTPASS_KEY lines to remove); 9.3b schedule, 9.3c stuck-claimed re-dispatch, 9.4 retry, 9.6d/e/f; commit of Phases 4-9; push (credential issue).
+
+
+### 2026-12-13 - Customer Rewards: phpunit pin VERIFIED; secrets check; 9.3b schedule
+- User-run: `php artisan test tests/Feature/Rewards` 100 passed / 395 assertions after the phpunit pin (REWARDS_ENABLED=false, REWARDS_VENDOR=fake).
+- Finding: .env.example (tracked) held VTPASS_KEY, VTPASS_PUBLIC_KEY and VTPASS_SECRET_KEY lines that look like real key prefixes (masked in the terminal, unconfirmed). .env is gitignored. Script blanks them and drops the duplicate VTPASS_KEY. If git history shows the values (git log -S), the VTpass keys must be regenerated.
+- 9.3b: routes/console.php had no schedule; script adds Schedule::command('rewards:requery')->everyFiveMinutes()->withoutOverlapping()->runInBackground(). Result: record from schedule:list. Server cron for schedule:run still needed (go-live 9.6f).
+- Remaining Phase 9: [ ] 9.3c re-dispatch stuck-claimed, flag unknown older than 24h; [ ] 9.4 retry, delivery_attempts, rewards.manage; [ ] 9.5 tests; [ ] 9.6d rewards:vtpass-check; [ ] 9.6e sandbox command; [ ] 9.6f go-live.
+- Not done: commit of Phases 4-9; push (credential issue).
+
+
+### 2026-12-13 - Customer Rewards: 9.3b VERIFIED; 9.3c (stuck claims, old unknowns) - IMPLEMENTED
+- 9.3b verified (user-run): schedule:list shows */5 * * * * rewards:requery; .env.example VTpass block blanked and VTPASS_KEY duplicate removed; git log -S"PK_4" on .env.example printed nothing, so the key prefixes were never committed. Server cron for schedule:run still needed (go-live 9.6f).
+- 9.3c: RequeryRewards gains redispatchStuckClaims (claimed more than 10 minutes, cap 20 per run, delivery job again; safe because DeliverReward locks and needs claimed) and flagOldUnknowns (unknown over 24 hours, sets needs_review_at and reason, one flagged_for_review event, never fails or re-buys). rewards:requery now runs the vendor requery inside try/catch, always flags and re-dispatches, prints the three counts, and exits with failure when the vendor requery threw.
+- Tests: RewardMaintenanceTest (5). Result: record from the run (expected 105 passed). No cap test written.
+- Remaining Phase 9: [ ] 9.4 RetryRewardDelivery, delivery_attempts, rewards.manage, RbacTest; [ ] 9.5 tests; [ ] 9.6d rewards:vtpass-check; [ ] 9.6e sandbox command; [ ] 9.6f go-live.
+- Not done: commit of Phases 4-9; push (credential issue).
+
+
+### 2026-12-13 - Customer Rewards: 9.3c VERIFIED; 9.4 (admin retry action) - IMPLEMENTED
+- 9.3c verified (user-run): tests/Feature/Rewards 105 passed / 407 assertions (RewardMaintenanceTest 5).
+- 9.4 design change: no delivery_attempts table; retries are counted from retry_requested events, so there is one source of truth.
+- Added permission rewards.manage (RbacSeeder definition; granted to admin and finance; super-admin automatic; RbacTest list updated) and RetryRewardDelivery: active actor with rewards.manage, reason 10-300 chars, reward must be failed, vendor queried first with the old reference (delivered settles without rebuying; unknown or error refuses; failed proceeds), at most 3 retries, the recorder of the sale cannot retry it, old reference and failure reason archived in a retry_requested event, status back to claimed with a cleared reference, delivery job dispatched after commit.
+- Tests: RetryRewardDeliveryTest (8). Result: record from the run.
+- Deploy: run RbacSeeder on every environment.
+- Remaining Phase 9: [ ] 9.6d rewards:vtpass-check; [ ] 9.6e sandbox command; [ ] 9.6f go-live. Phase 10 (list, tier editor, retry screen, bell item, cost report) next.
+- Not done: commit of Phases 4-9; push (credential issue).
+
+
+### 2026-12-13 - Customer Rewards: 9.4 (admin retry action) - VERIFIED (test level)
+- User-run: `php artisan test tests/Feature/Rewards tests/Feature/RbacTest.php` 128 passed / 588 assertions (Rewards 113 incl. RetryRewardDeliveryTest 8; RbacTest 15).
+- Verified: failed reward retried with old reference archived in a retry_requested event; vendor "delivered" settles without rebuying; unclear vendor answer refuses; fourth retry refused; only failed rewards; short reason, missing permission, inactive actor and the sale's own recorder refused.
+- Not built: any HTTP or screen entry point (Phase 10). Run RbacSeeder on every environment so admin and finance hold rewards.manage.
+- Ticked: [x] 9.4 [x] 9.5. Remaining Phase 9: [ ] 9.6d rewards:vtpass-check; [ ] 9.6e sandbox command; [ ] 9.6f go-live.
+
+
+### 2026-12-13 - Customer Rewards: PHASE 10.1 (rewards.view, CustomerRewardPolicy) - IMPLEMENTED
+- Decision: Phase 10 builds the staff screens on the model of the store credit admin page. Build order: 10.1 permission and policy, 10.2 list, 10.3 detail and retry dialog, 10.4 tier editor, 10.5 bell item, 10.6 cost report. 9.6d to 9.6f (VTpass check, sandbox, go-live) are paused until the VTpass docs for service listing and balance are available.
+- 10.1 adds permission rewards.view (admin and finance; super-admin automatic; RbacTest list updated) and CustomerRewardPolicy: viewAny and view need rewards.view or rewards.manage and an active user; retry needs rewards.manage, a failed reward and an actor who did not record the sale; manage needs rewards.manage.
+- Tests: CustomerRewardPolicyTest (3). Result: record from the run (expected 131 passed with Rewards and RbacTest).
+- Deploy: run RbacSeeder on every environment.
+- Not built: list, detail page, retry dialog, tier editor, bell item, cost report (10.2 to 10.6).
+
+
+### 2026-12-13 - Customer Rewards: PHASE 10.1 (rewards.view, CustomerRewardPolicy) - VERIFIED (test level)
+- User-run: `php artisan test tests/Feature/Rewards tests/Feature/RbacTest.php` 131 passed / 599 assertions (CustomerRewardPolicyTest 3).
+- Ticked: [x] 10.1. Next: 10.2 rewards list (tabs, search, store filter, pagination, masked phone) and nav link.
+
+
+### 2026-12-13 - Customer Rewards: PHASE 10.2 (rewards list) - VERIFIED (test level)
+- Added route rewards.manage.index (GET /rewards), RewardAdminController@index (Gate viewAny; tabs attention, progress, delivered, closed, all with unfiltered counts; search by sale number or last 4 digits of the phone; store filter; 20 per page), view rewards/manage/index (phone masked first 4 + **** + last 3), and a "Rewards" nav link under Administration gated by viewAny.
+- User-run: `php artisan test tests/Feature/Rewards` 119 passed / 448 assertions (RewardAdminListTest 3: access needs rewards.view, tabs and masked phone, search). An earlier note expecting 106 was a miscount.
+- Not verified: browser (tabs, phone width, nav link). No detail page yet, so rows are not clickable.
+- Ticked: [x] 10.2. Next: 10.3 detail page with event timeline and Retry dialog.
+
+### 2026-12-13 - Customer Rewards: PHASE 10.4 (tier editor) - SCRIPT SUPPLIED (not yet run or verified)
+- Decisions applied by default (user sent reads but did not answer): rewards.settings for super-admin only (no role grant, so only the automatic super-admin grant); a higher tier may never pay less than a lower one (equal allowed); switching off the last active tier needs a confirmation tick. User did not report the commit checks, so Phases 4-10.3 may still be uncommitted.
+- Adds permission rewards.settings (RbacSeeder block copied from rewards.view; RbacTest list entry), CustomerRewardPolicy viewTiers (view, manage or settings) and manageTiers (settings), UpdateRewardTier action (create and update inside one transaction with all tiers locked; reward whole naira, above zero and not above rewards.max_reward; new lower bound whole naira, at least 1000, unique; lower bound never changes after creation; non-decreasing rewards across active tiers; nothing-changed refused; last active tier needs confirm_none; reason 10-300; audit row per change with action created, updated, activated or deactivated, old and new values and actor; tiers are never deleted), RewardTierController (index with a try-an-amount preview, store, update; refused changes reopen the right dialog), routes rewards.tiers.index (GET /rewards/tiers), rewards.tiers.store (POST, throttle 20/min), rewards.tiers.update (PATCH, numeric, throttle 20/min), view rewards/manage/tiers.blade.php, a Reward tiers link in the rewards list hero, tests/Feature/Rewards/RewardTierEditorTest (18).
+- Existing rewards keep their snapshot; a test proves a tier edit and a tier switch-off leave a pending reward unchanged.
+- Backups /tmp/*.tiers.bak. Deploy: run RbacSeeder on every environment.
+- Not built: Mark reviewed action for rewards flagged needs_review_at; bell item (10.5); cost report (10.6). Results pending.
+- Status: IMPLEMENTED, NOT VERIFIED.
+
+
+### 2026-12-13 - Customer Rewards: PHASE 10.3 (detail page, retry dialog) and 10.4 (tier editor) - VERIFIED (test level)
+- 10.3 was never logged separately. Added routes rewards.manage.show (GET) and rewards.manage.retry (POST, throttle 10/min), RewardAdminController show and retry, view rewards/manage/show (masked phone, vendor reference, failure and review reasons, event timeline, no token hash), a Retry dialog shown only when the retry gate passes, and sale-number links in the list. RewardAdminShowTest 5 passed.
+- 10.4 verified: RewardTierEditorTest 18 passed (audit row per change, cap enforced, whole-naira amounts, higher tier never pays less, lower bound immutable, switching off the last tier needs confirmation, existing rewards never change, preview). rewards.settings is super-admin only (no role grant).
+- User-run: `php artisan test tests/Feature/Rewards` 142 passed / 590 assertions; RewardTierEditorTest + RbacTest 33 passed / 292 assertions; routes rewards.tiers.index, .store, .update registered; view:cache clean; RbacSeeder run.
+- Ticked: [x] 10.3 [x] 10.4. Not built: Mark reviewed action for rewards flagged needs_review_at; bell item (10.5); cost report (10.6). Not verified: browser.
+- CHANGE REQUEST (user): the reward link must also be sent to the customer's email, in addition to WhatsApp. Design pending (see next entry).
+- Not done: commit of Phases 4-10; push (credential issue). Deploy: run RbacSeeder on every environment.
+
+
+### 2026-12-13 - Customer Rewards: CHANGE CONTROL - separate WhatsApp consent REMOVED (design)
+- Decision (user): no separate consent. Consent is part of recording a sale under Oneyard policy. Supersedes the Phase 4 and 5 consent rules.
+- Scope: EvaluateSaleReward no longer requires whatsapp_consent_at; consent checkbox removed from customer create and edit pages; sale-form hint no longer shows a consent state; CustomerWhatsAppConsent keeps only number validation. Columns whatsapp_consent_at and whatsapp_consent_by stay unused (no migration). Caps, staff-phone block, fully-paid rule and active-customer check are unchanged.
+- Follow-on: the reward link will also be sent by email (new queued, encrypted, rate-limited SendSaleRewardEmail using the same token), with no consent gate.
+- Note: sale terms or receipt should state that the customer may be contacted about the purchase and rewards. Wording is for the owner and lawyer.
+- Status: DESIGN ONLY. No code changed; fixture and test reads requested.
+
+
+### 2026-12-13 - Customer Rewards: separate WhatsApp consent REMOVED - IMPLEMENTED (results pending)
+- EvaluateSaleReward no longer requires consent; sale-form hint shows only Eligible or No usable number; consent checkbox removed from customer create and edit; CustomerWhatsAppConsent now validates the optional WhatsApp number only; controllers stop passing the consent flag; fixture and the no-consent test removed; CustomerWhatsAppConsentTest rewritten (5). Columns whatsapp_consent_at and whatsapp_consent_by stay unused. Backups /tmp/*.noconsent.bak.
+- Next: reward link by email (SendSaleRewardEmail, same token, queued, encrypted, rate-limited).
+
+
+### 2026-12-13 - Customer Rewards: reward link by email - VERIFIED (test level)
+- User-run: `php artisan test tests/Feature/Rewards` 147 passed / 600 assertions (SendSaleRewardEmailTest 6: both channels queued with the same token and only the hash stored; email sent once with claim and receipt links; no email address sends nothing; cancelled, expired or wrong-token rewards skipped; reward already marked sent by WhatsApp still gets its email; failure recorded as email_failed). Grep confirms no whatsapp_consent references remain except an intentional assertDontSee in the customer test.
+- Not verified: real mail delivery (Mailtrap rate limit), browser view of the email.
+- Remaining: 10.5 bell item and Mark reviewed action; 10.6 cost report; Phase 11 abuse tests and sharded full suite; Phase 12 go-live; 9.6d-f VTpass check and go-live; commit of Phases 4-10 (uncommitted); push (credential issue).
+
+
+### 2026-12-13 - Customer Rewards: consent removal VERIFIED; reward link by email - IMPLEMENTED (results pending)
+- Consent removal verified (user-run): `php artisan test tests/Feature/Rewards tests/Feature/Stores --filter="Reward|Customer|Sale"` 242 passed / 946 assertions.
+- Email channel: SendSaleRewardEmail (queued, ShouldBeEncrypted, RateLimited mail, tries 5, backoff), SaleRewardLink mailable and emails/rewards/sale-reward view; EvaluateSaleReward::issueClaim now dispatches WhatsApp and email jobs after commit with the same raw token. Email needs the customer's email, a pending or sent unexpired reward, a matching token hash and no earlier emailed event; success records an emailed event, failure an email_failed event. Channels are independent.
+- Tests: SendSaleRewardEmailTest (6). Result: record from the run.
+- Not verified: real mail delivery (Mailtrap rate limit applies), browser view of the email.
+- Remaining: Phase 10.5 bell item, Mark reviewed action, 10.6 cost report, Phase 11 abuse tests and full suite, Phase 12 go-live; 9.6d-f VTpass check and go-live; commit of Phases 4-10; push (credential issue).
+
+
+### 2026-12-13 - Customer Rewards: reward email VERIFIED; 10.5 script aborted (no change)
+- User-run: `php artisan test tests/Feature/Rewards tests/Feature/NotificationFeedTest.php` 151 passed / 608 assertions.
+- The 10.5 script (bell item, Mark reviewed) aborted at its first anchor check: the withdrawalItems merge line was not found in NotificationFeed::forUser. Nothing was written. Waiting for the forUser structure before re-issuing.
+- Remaining: 10.5 bell item and Mark reviewed; 10.6 cost report; Phase 11; Phase 12; 9.6d-f; commit of Phases 4-10 (uncommitted); push (credential issue).
+
+
+### 2026-12-13 - Customer Rewards: 10.5 (bell item) and Mark reviewed - IMPLEMENTED (results pending)
+- The first attempt aborted because NotificationFeed::forUser merges groups in one multi-line array_merge call; the anchor is now the self::withdrawalItems($user), line inside it.
+- Added NotificationFeed::rewardItems (rewards.manage holders; count of failed, unknown or flagged rewards; cached 120 seconds; links to rewards.manage.index?tab=attention), MarkRewardReviewed (rewards.manage, note 10-300 chars, flagged rewards only, the sale's recorder refused, clears needs_review_at and review_reason, review_cleared event keeps the old reason, status and delivery untouched), CustomerRewardPolicy::markReviewed, route rewards.manage.reviewed (POST, throttle 10/min), Mark reviewed dialog on the detail page.
+- Tests: MarkRewardReviewedTest (4), RewardBellItemTest (3). Result: record from the run.
+- Remaining: 10.6 cost report; Phase 11 abuse tests and sharded full suite; Phase 12 go-live; 9.6d-f VTpass check and go-live; commit of Phases 4-10 (uncommitted); push (credential issue).
+
+
+### 2026-12-13 - Customer Rewards: 10.5 applied; 157 passed / 1 failed (test fixture)
+- User-run: script applied; php -l clean; route rewards.manage.reviewed registered; `php artisan test tests/Feature/Rewards tests/Feature/NotificationFeedTest.php` 157 passed / 1 failed / 627 assertions. RewardBellItemTest and 3 of 4 MarkRewardReviewedTest tests pass.
+- Failing: MarkRewardReviewedTest "an unflagged reward cannot be reviewed...". Cause: the test created two rewards for the same customer phone, so the per-phone daily cap (correctly) returned no second reward and forceFill ran on null. Application correct; fix is test-only (distinct phone for the second customer).
+
+### 2026-12-13 - Customer Rewards: 10.5 (bell item, Mark reviewed) - 157 passed / 1 failed (test fixture)
+- User-run: php -l clean (7 files), view:cache clean, route rewards.manage.reviewed registered. `php artisan test tests/Feature/Rewards tests/Feature/NotificationFeedTest.php`: 157 passed / 1 failed / 627 assertions. RewardBellItemTest 3 passed; MarkRewardReviewedTest 3 of 4 passed.
+- Failure: "an unflagged reward cannot be reviewed..." (line 47, forceFill on null). The test makes two rewards for the same customer phone, so the per-phone daily cap correctly returns no second reward. Application correct; fix is test-only (distinct phone for the second customer).
+- Remaining: 10.6 cost report; Phase 11 abuse tests and sharded full suite; Phase 12 go-live; 9.6d-f VTpass check and go-live; commit of Phases 4-10 (uncommitted); push (credential issue).
+
+### 2026-12-13 - Customer Rewards: 10.5 (bell item, Mark reviewed) - VERIFIED (test level)
+- Fixed the MarkRewardReviewedTest fixture: each created reward now uses a unique customer phone, so the per-phone daily cap no longer returns null for the second reward. Backup /tmp/MarkRewardReviewedTest.php.phone.bak. No application change.
+- User-run: `php artisan test tests/Feature/Rewards/MarkRewardReviewedTest.php` 4 passed / 15 assertions. Earlier combined run: 157 passed / 1 failed before this fix; the failing test now passes (expected 158 passed across tests/Feature/Rewards and NotificationFeedTest; combined re-run not yet reported).
+- Verified: manager clears the flag and a review_cleared event keeps the old reason; short note refused; viewers and the sale recorder refused; unflagged reward cannot be reviewed and the button follows the flag. RewardBellItemTest 3 passed (earlier run).
+- Ticked: [x] 10.5. Not verified: browser (bell item, Mark reviewed dialog).
+- Remaining: 10.6 cost report; Phase 11 abuse tests and sharded full suite; Phase 12 go-live; 9.6d-f VTpass check and go-live; commit of Phases 4-10 (uncommitted); push (credential issue).
+
+### 2026-12-13 - Customer Rewards: PHASE 10.6 (cost report) - VERIFIED (test level)
+- Added RewardReportController (read-only, Gate viewAny, aggregate queries only), route rewards.manage.report (GET /rewards/report, registered right after the /rewards index route), view rewards/manage/report, a Cost report link beside Reward tiers on the rewards list, and RewardReportTest. Backups /tmp/web.php.report.bak and /tmp/rewards-index.report.bak.
+- Rules: Spent = delivered rewards summed on reward_amount by delivered_at; other figures (committed, pending, failed, cancelled or expired, created) counted by created_at; From and To are Lagos days converted to UTC; a missing, malformed or reversed range falls back to the last 30 days; optional store filter; tables by store and delivered by network. No phone numbers, vendor references or token data on the page.
+- User-run: php -l clean (controller, routes, test); view:cache clean; route rewards.manage.report registered; `php artisan test tests/Feature/Rewards/RewardReportTest.php` 5 passed / 16 assertions (access needs rewards.view; totals split by status; store filter; Lagos delivery-day boundary; bad range falls back and no phone shown).
+- Ticked: [x] 10.6. Phase 10 complete at test level.
+- Not verified: browser (report page, phone width, links); full Rewards folder re-run after this step.
+- Remaining: Phase 11 abuse tests and sharded full suite; Phase 12 go-live; 9.6d-f VTpass check and go-live; commit of Phases 4-10 (uncommitted); push (credential issue).
+
+### 2026-12-13 - Customer Rewards: Phases 4-10 COMMITTED (1ca630a)
+- Commit 1ca630a on wip/coordinator-check-offers (78 files, 6201 insertions): reward evaluation and hooks, receipt and claim pages, vendor interface with fake and VTpass clients, delivery and requery, retry, mark reviewed, tier editor, rewards list and detail, cost report, bell item, customer WhatsApp number and edit page, permissions, config, tests. Staged by name; git diff --cached showed no .bak, scripts, .env or migration files.
+- Left out on purpose: scripts/build-release.sh (unrelated 12-line change) and this log.
+- Not pushed (credential issue). Deploy: run RbacSeeder and rewards:seed-tiers on every environment; REWARDS_ENABLED stays false until Phase 12.
+- Next: Phase 11 abuse tests (claim link single use and tampering, posted phone ignored, cap across stores, no token/phone/key in logs or flash), then the sharded full suite on this committed tree.
+
