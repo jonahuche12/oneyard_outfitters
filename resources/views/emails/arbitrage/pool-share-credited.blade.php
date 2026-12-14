@@ -21,7 +21,10 @@
                             <h1 style="margin:0 0 20px 0;font-size:27px;line-height:1.3;color:#0f172a;font-weight:700;">Your arbitrage earnings were credited</h1>
                             <p style="margin:0 0 18px 0;font-size:15px;line-height:1.7;color:#334155;">Hello {{ $partner->name }},</p>
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;"><tr><td style="padding:18px 20px;"><span style="font-size:11px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.5px;">Credited to your wallet</span><br><strong style="font-size:22px;color:#0f172a;line-height:1.8;">₦{{ number_format((float) $share->amount, 2) }}</strong></td></tr></table>
-                            <p style="margin:0 0 18px 0;font-size:15px;line-height:1.7;color:#334155;">@if ($cycle)Cycle {{ $cycle->cycle_number }} ({{ $cycle->start_date }} to {{ $cycle->end_date }}). @endifYour principal for this cycle was ₦{{ number_format((float) $share->principal, 2) }}.</p>
+                            <p style="margin:0 0 18px 0;font-size:15px;line-height:1.7;color:#334155;">@if ($cycle)
+Cycle {{ $cycle->cycle_number }} ({{ $cycle->start_date }} to {{ $cycle->end_date }}).
+@endif
+Your principal for this cycle was ₦{{ number_format((float) $share->principal, 2) }}.</p>
 
                             <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:8px;">
                                 <tr>

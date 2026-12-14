@@ -8602,3 +8602,35 @@ grep -rn "data-open-dialog" resources/views/stores/pool/show.blade.php | head -3
 - Not pushed (credential issue). Deploy: run RbacSeeder and rewards:seed-tiers on every environment; REWARDS_ENABLED stays false until Phase 12.
 - Next: Phase 11 abuse tests (claim link single use and tampering, posted phone ignored, cap across stores, no token/phone/key in logs or flash), then the sharded full suite on this committed tree.
 
+### 2026-12-14 - Full Suite After Customer Rewards Phases 4-10: VERIFIED
+- User-run, sharded (`php -d memory_limit=1G vendor/bin/pest --shard=N/2`) on commit 1ca630a: shard 1 of 2 1402 passed / 5107 assertions (162 of 324 files); shard 2 of 2 1208 passed / 4713 assertions (162 of 324 files). Combined 2610 passed / 0 failed.
+- Queue worker output (user-run, local): many SendArbitrageMail FAIL lines (likely the Mailtrap rate limit seen on 2026-10-16; exception text not seen), one SendSaleRewardWhatsApp FAIL then DONE, and SendSaleRewardEmail DONE. Causes not yet read; queue:failed and the log tail requested.
+- Not verified: browser checks; Phase 11 abuse tests not yet written.
+- Remaining: Phase 11 abuse tests; Phase 12 go-live; 9.6d-f VTpass check and go-live; push (credential issue); log commit.
+
+### 2026-12-14 - TROUBLESHOOT: Queue Failures Diagnosed (no code change)
+- SendArbitrageMail failures (ArbitragePoolShareCredited, rows back to 2026-12-07): ParseError "unexpected end of file, expecting elseif/else/endif" from a compiled view in storage/framework/views. The template emails/arbitrage/pool-share-credited.blade.php is balanced (1 @if, 1 @endif, line 24). Cause: stale or half-written compiled view cache. An earlier guess blaming the Mailtrap rate limit was wrong for these rows.
+- Fix applied (user-run): php artisan view:clear and view:cache succeeded. Pending: queue:restart, retry one failed job by id, confirm it sends. Never queue:retry all.
+- SendSaleRewardWhatsApp failure: Meta error 132001 "Template name does not exist in the translation". Template sale_reward_v1 not yet created or approved in Meta (blocker 0.4). Email channel works (SendSaleRewardEmail DONE). Leave job b8361a67-79c4-467b-a2cf-f9ccc1d943d9 until the template exists.
+- Full suite stays valid (2610 passed on 1ca630a); tests render views fresh.
+- Remaining: Phase 11 abuse tests; Phase 12 go-live; 9.6d-f VTpass; push (credential issue); commit the log.
+
+### 2026-12-14 - Email Views: Glued-Directive Scan and Compile Test
+- User-run scan: all arbitrage email views have balanced @if/@endif counts (auto-reinvested 4/4, deposit-declared 1/1, deposit-reviewed 3/3, kyc-reviewed 1/1, kyc-submitted 0/0, partner-welcome 3/3, pool-share-credited 1/1, terms-updated 0/0). The only grep hits were valid @elseif lines in withdrawals/status-updated.blade.php (false positives). The scan covered emails/arbitrage and one directory level under emails only.
+- Added tests/Feature/EmailViewsCompileTest (compiles every file under resources/views/emails with Blade and lints the PHP) so a glued directive fails in the suite. Result and the deliberate-failure check to be recorded from the run.
+- Open: retry older SendArbitrageMail rows one at a time (b7e69e37-..., f7270c3f-..., 12-07 rows) after deciding whether each partner email is still worth sending; reward WhatsApp job b8361a67-... waits for Meta template sale_reward_v1; commit the view fix, the test and the log.
+- Remaining: Phase 11 abuse tests; Phase 12 go-live; 9.6d-f VTpass; push (credential issue).
+
+### 2026-12-14 - Email Compile Test Found a Second Broken View (fix pending)
+- User-run: tests/Feature/EmailViewsCompileTest failed on arbitrage/auto-reinvested.blade.php: compiled PHP has "unexpected token endif" at compiled line 36. The @if/@endif counts balance (4/4), so the earlier count scan could not catch it. Implication: auto-reinvested emails would fail in the queue worker like pool-share-credited did (ARBITRAGE_AUTO_REINVEST_ENABLED is true locally).
+- The test originally stopped at the first failing file; changed to list every failing file (backup /tmp/EmailViewsCompileTest.bak). Result of the full list and the view contents pending.
+- Not yet verified: whether other views also fail; the deliberate-failure check on pool-share-credited was not run.
+- Remaining: fix auto-reinvested; retry older SendArbitrageMail rows one at a time; Phase 11 abuse tests; Phase 12; 9.6d-f; push (credential issue); commit fixes, test and log.
+
+### 2026-12-14 - Email Views: Directive Fixes VERIFIED; Compile Test Proven
+- User-run: auto-reinvested.blade.php line 35 fixed with directives on their own lines (script 1 applied; the alternative inline-ternary script then aborted with anchor count 0 and changed nothing). view:clear and view:cache clean.
+- `php artisan test tests/Feature/EmailViewsCompileTest.php tests/Feature/Arbitrage`: 519 passed / 1881 assertions.
+- Deliberate-failure check (user-run): with "@endifX" planted in pool-share-credited the compile test fails and names only that file; after restoring it, the test passes (1 passed / 2 assertions). EmailViewsCompileTest now catches broken email views.
+- Open: a space may render before the comma in auto-reinvested when there is no cycle (rendered email not seen); optional switch to an inline ternary (script supplied, not yet run).
+- Remaining: retry old SendArbitrageMail rows one at a time (b7e69e37-..., f7270c3f-..., 12-07 rows) after deciding if each is still worth sending; reward WhatsApp job b8361a67-... waits for Meta template sale_reward_v1; commit the two view fixes, EmailViewsCompileTest and the log; Phase 11 abuse tests; Phase 12; 9.6d-f; push (credential issue).
+
