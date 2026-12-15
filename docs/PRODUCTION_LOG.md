@@ -8634,3 +8634,255 @@ grep -rn "data-open-dialog" resources/views/stores/pool/show.blade.php | head -3
 - Open: a space may render before the comma in auto-reinvested when there is no cycle (rendered email not seen); optional switch to an inline ternary (script supplied, not yet run).
 - Remaining: retry old SendArbitrageMail rows one at a time (b7e69e37-..., f7270c3f-..., 12-07 rows) after deciding if each is still worth sending; reward WhatsApp job b8361a67-... waits for Meta template sale_reward_v1; commit the two view fixes, EmailViewsCompileTest and the log; Phase 11 abuse tests; Phase 12; 9.6d-f; push (credential issue).
 
+### 2026-12-14 - Rewards: VTpass Sandbox Configured (user-run)
+- REWARDS_VENDOR=vtpass, VTPASS_BASE_URL=https://sandbox.vtpass.com/api/ (printed without trailing slash), config:clear and queue:restart ran. Tinker confirms vendor=vtpass and api, public and secret keys set (values not shown).
+- Open: URL path joining unverified until the first real call; one test per outcome (08011111111 delivered, 08031234567 failed, 201000000000 unknown or local refusal); paste status, failure_reason and events.
+
+
+### 2026-12-14 - TROUBLESHOOT: VTpass sandbox switch and missing reward emails
+- Requested: claims use VTpass sandbox credentials; existing customers get no email on new sales (new customers do).
+- Script scripts/use_vtpass.py supplied (REWARDS_VENDOR=vtpass, sandbox URL). Not yet run or verified.
+- Email cause not confirmed (suspect: per-phone reward caps). Read-only checks pending. No application code changed.
+
+### 2026-12-14 - Customer Rewards: TESTING DECISIONS and R-PLAN (honest claim result, admin resend) - DESIGN PRESENTED (awaiting approval)
+- Recovered from the pasted log: Phases 1-10.6 committed in 1ca630a; full suite 2610 passed / 0 failed on that commit; reward email channel and consent removal verified; email-view compile test proven; VTpass sandbox switch (scripts/use_vtpass.py) result unrecorded; WhatsApp job fails with Meta 132001 because template sale_reward_v1 is not created (blocker 0.4); log, two email view fixes and EmailViewsCompileTest uncommitted; push blocked by the credential issue.
+- User statement: while testing, two customers may share one phone number; this will be tightened later. Cause of missing emails for existing customers is most likely the per-phone cap (1 per Lagos day, 5 per 30 days across stores), which the Phase 4 code logs as "Reward skipped: phone cap reached." Testing fix needs no code: REWARDS_CAP_PER_DAY and REWARDS_CAP_PER_30_DAYS in the local .env (set to 1000, backup /tmp/.env.caps.bak). RESTORE 1 and 5 BEFORE GO-LIVE. phpunit.xml pins its own values.
+- Finding: ClaimSaleReward marks the reward claimed, clears the link and queues delivery, and the claim page shows its done message before the vendor answers, so a failed delivery looked like a success. In the VTpass sandbox every number except 08011111111 is designed to fail, which explains the observed failures.
+- User requirements: (1) a failed claim must not show a success message; (2) admin and super-admin must be able to resend the reward to that customer.
+- Design: R1 signed status page after claim (claimed/delivering: sending with refresh every 5s for up to 2 minutes; delivered: sent to masked phone; failed: could not deliver, team notified, no need to claim again; unknown or still waiting: will message you; cancelled/expired: not available); the word claimed is never a success message. R2 delivered confirmation email once per reward (event), after any delivery path including requery and admin retry; WhatsApp confirmation deferred until a template exists; nothing sent to the customer on failure. R3a Resend link for pending, sent or expired rewards (new token and 7 days, old link replaced, email and WhatsApp, reason 10-300, audit event, max 3, cancelled excluded); existing Retry delivery stays for failed rewards (max 3, vendor asked first). R3b config REWARDS_ALLOW_RECORDER_RETRY (false in code, true in local .env only) because the sale recorder is blocked from retrying their own sale. Both actions need rewards.manage.
+- Steps: R0 diagnostics and caps; R1a status route and view and redirect; R1b claim wording and tests; R2 delivered email and tests; R3a resend link; R3b recorder switch; R4 full suite, sandbox walkthrough (success with a customer phone 08011111111, failure with any other number, retry, resend link) and browser check.
+- Defaults pending user answer: status page with refresh; delivered email only; nothing on failure; resend link limit 3; recorder switch local only.
+- Status: DESIGN ONLY. No application code changed.
+### 2026-12-14 - TROUBLESHOOT: Rewards claimed but not delivered
+- Evidence (user-run): events for rewards 4, 6, 7 show delivery_started then delivery_unknown "The vendor reply could not be read" (code null). Rewards 2 and 3 delivered via the fake vendor. Cause in VtpassAirtimeVendor unconfirmed (suspect URL join or unreadable body); raw sandbox check pending.
+- R1 script applied (RewardStatusUrl, status route and view, controller redirect, RewardClaimStatusTest). RewardClaimTest 4 failures are expected (claim now redirects, not 200) and RewardClaimStatusTest had a fatal helper-name clash (put vs TestCase::put). Test-only fix scripted (scripts/rewards_r1_testfix.py, backups /tmp/*.r1fix.bak), result pending.
+- New requirement: existing customers' email and WhatsApp must reach the reward sender; reads requested.
+- Status: DIAGNOSING. No application code changed since R1.
+### 2026-12-14 - TROUBLESHOOT: R1 tests VERIFIED; VTpass sandbox returns 401
+- R1 test fix applied (scripts/rewards_r1_testfix.py): RewardClaimTest and RewardClaimStatusTest 17 passed / 74 assertions (user-run). Claim now redirects to the signed status page; helper put() renamed setReward() to avoid the TestCase::put clash. Backups /tmp/*.r1fix.bak.
+- Root cause of rewards 4, 6, 7 delivery_unknown ("vendor reply could not be read", code null): raw sandbox POST to https://sandbox.vtpass.com/api/pay returned HTTP 401 "Invalid Credentials." URL join is correct. Keys on the sandbox profile and .env do not match, or authentication type is wrong (to confirm). Our class treated the non-object body as unknown and never rebought (correct). Improvement pending: record "credentials refused" and alert admin.
+- VtpassAirtimeVendor not found at app/Support/Rewards/; real path pending (grep -rln).
+- Existing-customer email: RecordStockSale snapshots customer_email; SendSaleRewardEmail reads the customer record email. Suspected cause is an empty email on the existing customer record; check pending.
+- Status: DIAGNOSING. No application code changed.
+### 2026-12-14 - Rewards R3: resend failed rewards - DESIGN PRESENTED (awaiting answer and approval)
+- User reports the claim and delivery flow now works end to end and asks to resend failed rewards to the customer.
+- Existing: RetryRewardDelivery (rewards.manage, failed only, reason 10-300, max 3, vendor queried first, recorder blocked) and a Retry dialog on rewards/manage/show. Not built: ResendRewardLink (R3a) and the recorder switch REWARDS_ALLOW_RECORDER_RETRY (R3b).
+- Plan: A improve retry visibility and reasons, optional local-only recorder switch; B ResendRewardLink for pending, sent, expired (new token, 7 days, old link dead, both channels, link_resent event, max 3); tests; Rewards suite.
+- Reads requested: failed and unknown rewards, RetryRewardDelivery recorder logic, retry wiring in routes, controller and show view.
+- Pending: rewards:requery result, end-to-end claim test, env tidy script, caps restore to 1 and 5, R2, R4.
+- Status: DESIGN ONLY. No application code changed.
+### 2026-12-14 - Rewards R3a: Resend link for uncredited rewards - DESIGN PRESENTED (awaiting approval)
+- User decision: option B. Every reward that failed or needs attention and was not credited must be resendable by email or WhatsApp.
+- Eligibility: pending, sent, expired resend directly (new token, new 7-day window, old link dead); failed resends only after the vendor is asked about the old reference (delivered settles and refuses; unclear refuses; not delivered archives reference and reason, clears network, product and reference, status back to sent); unknown refused until requery settles it; claimed in flight, delivered and cancelled never. Phone-cap skips have no reward row.
+- Plan: ResendRewardLink action, policy rule, route, dialog, link_resent event (no raw token), max 3 per reward, channel choice, send jobs updated to look only at events after the latest link_resent, tests. Defaults: recorder not blocked from resending, WhatsApp fails until Meta template exists.
+- Reads requested: both send jobs, RetryRewardDelivery, issueClaim, policy, routes, controller, detail view.
+- Pending: rewards:requery result, end-to-end claim test, env tidy script, caps restore to 1 and 5, R2, R3b, R4.
+- Status: DESIGN ONLY. No application code changed.
+### 2026-12-14 - Rewards R3a: design checked against code (no code changed)
+- Verified (user-run): reward 11 failed with vendor code 016 after claim (sandbox designed failure for non-08011111111 numbers); email sent, WhatsApp send_failed 400 (Meta template missing, blocker 0.4).
+- Found: SendSaleRewardEmail skips when any emailed event exists; SendSaleRewardWhatsApp skips unless status pending and sent_at null, so a resend would be skipped. RetryRewardDelivery shows the vendor-check-first pattern to reuse.
+- Final design: ResendRewardLink resets status to pending and sent_at to null (failed also clears network, product, claimed_at, vendor reference after the vendor check), new token hash and 7-day expiry, link_resent event (no raw token, archived reference), max 3, channel choice, recorder not blocked; email job counts only emailed events newer than the latest link_resent; WhatsApp job unchanged. Unknown, claimed, delivered, cancelled refused.
+- Reads requested: policy, controller, show view, ClaimSaleReward, model, STATUS_EXPIRED usage, RetryRewardDeliveryTest.
+- Pending: rewards:requery result, end-to-end claim test, env tidy script, caps restore to 1 and 5, R2, R3b, R4, 401/087 "credentials refused" wording.
+- Status: DESIGN ONLY. No application code changed.
+### 2026-12-14 - Rewards R3a: Resend claim link - VERIFIED (test level)
+- User-run: php -l clean (6 files); route rewards.manage.resend registered; view:cache clean. ResendRewardLinkTest 18 passed / 66 assertions; `php artisan test tests/Feature/Rewards tests/Feature/RbacTest.php` 202 passed / 909 assertions.
+- Behaviour verified by tests: pending, sent, expired and failed rewards can be resent; failed asks the vendor first (delivered settles and sends nothing, unclear refuses); unknown, claimed, delivered, cancelled refused; new token hash and 7-day expiry, old link dead; max 3; no raw token in events; email job re-sends once per resend; recorder not blocked; permission and detail-page button and hint.
+- Not verified: browser (dialog, hint); real email send; WhatsApp resend (Meta template sale_reward_v1 missing, blocker 0.4).
+- Next: R2 delivered confirmation email (job dispatched after commit from every delivered settle point, one delivered_emailed event, no token). Reads requested: DeliverReward, SaleRewardLink mailable and view, STATUS_DELIVERED grep, requery command, SendSaleRewardEmailTest.
+- Pending: rewards:requery for rewards 4, 6, 7, 8 then resend from the new button; env tidy script; caps back to 1 and 5; R3b; R4; 401/087 wording; commit (R1, R3a, view fixes, EmailViewsCompileTest, log) and push (credential issue).
+- Status: R3a VERIFIED at test level. R2 design only. No application code changed.
+
+### 2026-12-14 - TROUBLESHOOT: Rewards resend link shows sent but email not received - DIAGNOSIS STARTED
+- User report: ResendRewardLink reports success but the email is not received; new-sale sends arrive.
+- Evidence: laravel.log (local) shows no email failures, only WhatsApp 400 "API access blocked" code 200 subcode 5258005 for rewards 12 and 9 (differs from earlier Meta 132001 template-missing note; blocker 0.4 may be wider). QUEUE_CONNECTION=database; MAIL_MAILER=smtp to sandbox.smtp.mailtrap.io.
+- Hypotheses (unconfirmed): (1) SendSaleRewardEmail skips silently (customer record email empty vs sale customer_email snapshot, or link_resent guard); (2) queue worker not running; (3) Mailtrap sandbox vs real inbox.
+- Reads requested: SendSaleRewardEmail, ResendRewardLink, queue:failed, worker process, jobs count, reward events and customer email for a resent reward. No code changed.
+- Queued (not started): delete button for expired rewards; super-admin DB-backed on/off switch for rewards (design first). R2, R3b, R4 deferred.
+
+### 2026-12-14 - TROUBLESHOOT: Rewards resend email not received - ROOT CAUSE CONFIRMED (timing), fix pending verification
+- User-run: queue worker PID 249331 started 12:45:38 local; SendSaleRewardEmail.php and ResendRewardLink.php last modified 13:04:39 (+0100). Events are UTC; resends of rewards 9 and 12 happened 16:11-16:17 UTC, after the edit.
+- Reward 9 and 12 events: each link_resent is followed only by send_failed (WhatsApp, Meta). No new emailed and no email_failed. Customer emails present on both. Mailtrap receives new-sale emails.
+- Root cause: long-running worker kept the pre-R3a SendSaleRewardEmail class in memory, whose guard skips when any emailed event exists; skip is silent and the UI confirms queuing only. Old job code not inspected (inferred part).
+- Fix (no code change): php artisan queue:restart, start worker again, resend reward 9 by email, expect a new emailed event after the latest link_resent and a Mailtrap message. For dev consider php artisan queue:listen. Result pending.
+- Optional (unapproved): log skip reasons in the job; UI wording queued vs sent.
+- Still queued: delete expired rewards button; super-admin DB-backed rewards on/off switch (design first); R2, R3b, R4; caps restore to 1 and 5; WhatsApp "API access blocked" 5258005 plus missing template sale_reward_v1 (blocker 0.4); commit and push.
+
+### 2026-12-14 - TROUBLESHOOT: Rewards resend email - worker restarted, email job now FAILS (exception pending)
+- User-run: php artisan queue:restart then queue:work --sleep=1 --tries=3 (18:32 local). SendSaleRewardWhatsApp FAIL (known Meta issue). SendSaleRewardEmail now runs on current code and FAILS on each attempt (RUNNING 18:32:38 / 18:32:54 / 18:33:29, 5-6s each, matching backoff 10s/30s). This confirms the earlier silent skip was the stale worker.
+- Exception not yet seen. Reads requested: "Reward email failed" lines in laravel.log; exception column of the latest failed_jobs rows for SendSaleRewardEmail.
+- No code changed. Pending: confirm email arrives in Mailtrap after the cause is fixed. Still queued: delete expired rewards button; super-admin DB-backed rewards on/off switch; R2, R3b, R4; caps restore to 1 and 5; Meta WhatsApp blocker 0.4; commit and push.
+
+### 2026-12-14 - TROUBLESHOOT: Rewards resend email - FAILURE CAUSE: local DNS cannot resolve Mailtrap host
+- User-run: failed_jobs exception for SendSaleRewardEmail is TransportException "Connection could not be established with host sandbox.smtp.mailtrap.io:2525 ... getaddrinfo failed: Name has no usable address". laravel.log shows the same error at 09:28 for reward 5. The 18:32 attempts are still within the job's retry window; their own exception was not seen (failed() logs only after the last try).
+- Conclusion: the silent skip was the stale worker (fixed by restart); the remaining failure is local network/DNS, intermittent (emailed events recorded at 11:03 and 16:09). Not an application bug. WhatsApp jobs at 18:32 failed after 5-10s; cause not confirmed as Meta, could also be DNS.
+- Checks requested: getent hosts sandbox.smtp.mailtrap.io, resolv.conf, ping 1.1.1.1, curl mailtrap.io, queue:failed.
+- Recovery plan: fix DNS, then queue:retry the SendSaleRewardEmail jobs (avoid spending a resend, max 3 per reward); verify an emailed event after the latest link_resent and a Mailtrap message. Result pending.
+- Possible improvement (unapproved): UI wording queued vs sent; show email status on reward detail.
+- Still queued: delete expired rewards button; super-admin DB-backed rewards on/off switch; R2, R3b, R4; caps restore to 1 and 5; Meta WhatsApp blocker 0.4; commit and push.
+
+### 2026-12-14 - TROUBLESHOOT: Rewards resend email - RESOLVED (user-reported)
+- User reports emails now send after worker restart and DNS fix. Not yet seen in events/Mailtrap by AI. Root causes: stale queue worker (old job class, silent skip) and intermittent local DNS to sandbox.smtp.mailtrap.io. No application code changed. Dev note: restart the worker after job/mail code changes (or use queue:listen).
+
+### 2026-12-14 - Rewards: delete expired rewards + super-admin on/off switch - DESIGN PRESENTED (awaiting approval)
+- New requirements: (A) button to delete rewards after expiry; (B) super admin can turn the rewards feature on/off in-app, not only via .env.
+- Proposed defaults: soft delete (deleted_at), only unclaimed expired rewards, rewards.manage + reason 10-300 + `deleted` event, per-reward and bulk delete, deleted rewards still count toward phone caps. Switch: DB setting overrides .env default, single RewardsFeature::enabled() helper at every entry point; OFF = no new rewards, no sends/resends, claim page "temporarily unavailable" without consuming the link; claimed/delivering rewards still settle, requery/retry continue; super-admin-only UI with reason and audit. Order: switch first, then delete.
+- Unknowns pending reads: how expired is determined, settings table existence, super-admin detection, FK cascades, cap query.
+- Reads requested: rewards.enabled call sites, STATUS_EXPIRED usage, CustomerReward model, policy, config/rewards.php, super admin detection, settings/reward migrations, rewards routes, cap logic in EvaluateSaleReward.
+- Pending (unchanged): R2, R3b, R4; caps restore to 1 and 5; Meta WhatsApp blocker 0.4; commit and push.
+
+### 2026-12-14 - Rewards S1a: switch foundation - CREATED (validation pending)
+- Recon: config('rewards.enabled') read in production only at EvaluateSaleReward:144 and SaleRewardHook:18 (rest are tests). No settings table existed. rewards.settings permission already guards tiers (not used for this switch). Super admin elsewhere = role slug super-admin. STATUS_EXPIRED is never assigned in app/ (grep of app only): expiry appears to be claim_expires_at in the past. Cap query EvaluateSaleReward:257 excludes cancelled/expired; D1 must use withTrashed.
+- Created: migration 2026_12_14_190000_create_reward_settings_tables (reward_settings, reward_setting_audits), models RewardSetting and RewardSettingAudit, app/Support/Rewards/RewardsFeature.php (saved value wins, .env default), tests/Feature/Rewards/RewardsFeatureTest.php (4 tests). Not wired anywhere yet; no behaviour change.
+- Validation: pending (php -l, php artisan migrate, RewardsFeatureTest). Result to be logged.
+- Next: S1b wire the two call sites plus jobs, resend and claim page; super-admin UI, audit, tests. Then D1 delete (soft delete, by claim_expires_at, cap query withTrashed).
+
+### 2026-12-14 - Rewards S1b-1: wire RewardsFeature into existing code - CREATED (validation pending)
+- S1a validation result was not received at this point; S1a status still unconfirmed.
+- Script scripts/rewards_s1b_wiring.py (all-or-nothing, backups /tmp/*.s1b.bak): EvaluateSaleReward and SaleRewardHook now call RewardsFeature::enabled(); SendSaleRewardWhatsApp and SendSaleRewardEmail return early with a Log::info when off; ResendRewardLink refuses with a validation message when off.
+- Test file tests/Feature/Rewards/RewardsSwitchWiringTest.php (3 tests): saved OFF stops claim issuing, saved ON overrides env OFF, queued email does nothing while off and sends when back on. Existing tests unchanged (they set config; helper falls back to config).
+- Behaviour decision: a queued send job that fires while OFF is consumed and skipped; pending rewards are resent with the existing Resend button after turning ON.
+- Validation: pending (php -l x6, git diff --stat, the two new test files, Rewards suite + RbacTest, queue:restart). Result to be logged.
+- Next: S1b-2 claim page "temporarily unavailable" (show and store, link not consumed), super-admin UI card + route + audit, resend-when-off test. Then D1 delete.
+
+### 2026-12-14 - Rewards S1b-1: wire RewardsFeature into existing code - CREATED (validation pending)
+- S1a validation result was not received at this point; S1a status still unconfirmed.
+- Script scripts/rewards_s1b_wiring.py (all-or-nothing, backups /tmp/*.s1b.bak): EvaluateSaleReward and SaleRewardHook now call RewardsFeature::enabled(); SendSaleRewardWhatsApp and SendSaleRewardEmail return early with a Log::info when off; ResendRewardLink refuses with a validation message when off.
+- Test file tests/Feature/Rewards/RewardsSwitchWiringTest.php (3 tests): saved OFF stops claim issuing, saved ON overrides env OFF, queued email does nothing while off and sends when back on. Existing tests unchanged (they set config; helper falls back to config).
+- Behaviour decision: a queued send job that fires while OFF is consumed and skipped; pending rewards are resent with the existing Resend button after turning ON.
+- Validation: pending (php -l x6, git diff --stat, the two new test files, Rewards suite + RbacTest, queue:restart). Result to be logged.
+- Next: S1b-2 claim page "temporarily unavailable" (show and store, link not consumed), super-admin UI card + route + audit, resend-when-off test. Then D1 delete.
+
+### 2026-12-14 - Rewards S1a + S1b-1: switch foundation and wiring - VERIFIED (test level)
+- User-run: php -l clean on the 5 edited files and the new test; RewardsFeatureTest 4 passed; RewardsSwitchWiringTest 3 passed; `php artisan test tests/Feature/Rewards tests/Feature/RbacTest.php` 209 passed / 925 assertions; queue:restart sent (worker must be started again).
+- Local DB migration of reward_settings / reward_setting_audits not confirmed in output (check: php artisan migrate:status | grep reward_setting). RewardsFeature falls back to the .env default if the table is missing.
+- git diff --stat also shows scripts/build-release.sh and earlier R1/R3a files uncommitted; build-release.sh not touched by this work, review before the pending commit.
+- Next: S1b-2 backend + claim guard (below), then S1b-3 toggle card UI, then D1 delete.
+
+### 2026-12-14 - Rewards S1b-2: switch backend and public claim guard - CREATED (validation pending)
+- New: app/Actions/Rewards/SetRewardsEnabled.php (super-admin role only, active user, reason 10-300, refuses no-change, writes reward_settings row + reward_setting_audits row in a transaction); resources/views/rewards/claim/unavailable.blade.php; tests/Feature/Rewards/RewardsSwitchBackendTest.php (6 tests); scripts/rewards_s1b2_backend.py (all-or-nothing, backups /tmp/*.s1b2.bak).
+- Modified by script: CustomerRewardPolicy::switchFeature; RewardAdminController::switchFeature (errors prefixed switch_, reopen rewards-switch, redirect to rewards.manage.index); route POST /rewards/switch (rewards.manage.switch, throttle 10/min); PublicRewardClaimController show/store return 503 unavailable page while OFF before reading or changing anything (link not consumed); status page intentionally unguarded.
+- Design notes: DeliverReward, RequeryRewards, RetryRewardDelivery and ClaimSaleReward do not read the switch, so claimed/delivering rewards still settle while OFF (confirmed by grep after validation).
+- Validation: pending (php -l x6, view:cache, route:list, RewardsSwitchBackendTest, Rewards suite + RbacTest expecting 215 passed, RewardsFeature grep, queue:restart + restart worker). Result to be logged.
+- Next: S1b-3 toggle card + dialog on rewards manage index (super admin only); then D1 delete expired rewards.
+
+### 2026-12-15 - Rewards S1b-2: switch backend and public claim guard - VERIFIED (test level)
+- User-run: scripts/rewards_s1b2_backend.py applied 4 edits (CustomerRewardPolicy::switchFeature, RewardAdminController::switchFeature, PublicRewardClaimController guard on show/store + unavailable(), route POST /rewards/switch rewards.manage.switch); tests/Feature/Rewards/RewardsSwitchBackendTest.php created (6 tests); unavailable.blade.php present. php -l clean (4 files); view:cache clean; route:list shows POST rewards/switch.
+- Tests: RewardsSwitchBackendTest 6 passed / 37 assertions; `php artisan test tests/Feature/Rewards tests/Feature/RbacTest.php` 215 passed / 962 assertions. queue:restart sent (worker must be started again).
+- Behaviour verified by tests: claim show/store return 503 unavailable while OFF and the link survives (token hash kept, no claimed event, works again when ON); resend refused while OFF; super admin can switch off/on with audit rows (old/new/actor/reason); non-super-admin and inactive super admin refused; short reason and no-change refused; route forbidden to managers, redirects for super admin, rejects bad value with 422.
+- Not verified: browser view of the unavailable page; claim flow end to end with the real worker. No UI exists yet, so the switch cannot be used from the app until S1b-3.
+- Next: S1b-3 toggle card + dialog on rewards.manage.index (super admin only), then D1 delete expired rewards. Pending (unchanged): R2, R3b, R4; caps restore to 1 and 5; Meta WhatsApp blocker 0.4; commit and push (review scripts/build-release.sh change first).
+
+### 2026-12-15 - Rewards S1b-3: super-admin switch card - VERIFIED (test level)
+- User-run: scripts/rewards_s1b3_card.py applied 2 edits (RewardAdminController::index passes canSwitch and rewardsOn; rewards/manage/index.blade.php gets state pill, super-admin Switch on/off button and dialog). RewardsSwitchCardTest created (5 tests). php -l clean; view:cache clean.
+- Tests: RewardsSwitchCardTest 5 passed / 28 assertions; `php artisan test tests/Feature/Rewards tests/Feature/RbacTest.php` 220 passed / 990 assertions.
+- Not verified: browser check (dialog open/close, pill, reopen on error), Resend and Retry dialogs, unavailable page in a browser.
+
+### 2026-12-15 - Rewards R5: no claim for a returned sale - DESIGN PRESENTED (awaiting reads and approval)
+- New requirement (user): the customer must not be able to claim a reward for a returned sale. Priority above D1 (correctness/money).
+- Suspected gaps (INFERRED): SaleRewardHook returns early while OFF so returns are not applied to existing rewards (live link survives switch ON); hook exceptions are swallowed; unknown whether ClaimSaleReward re-checks the sale.
+- Proposed: (A) claim-time re-check inside the claim transaction reusing EvaluateSaleReward's return logic (full return cancels with event and reason and shows the generic invalid page; partial lowers as today; none proceeds); (B) hook keeps processing returns for existing rewards while OFF, creating none. Claimed/delivering rewards keep the existing review-flag behaviour.
+- Reads requested: ClaimSaleReward, EvaluateSaleReward, SaleRewardHook call sites, RecordSaleReturn, SaleRewardHookTest.
+- Pending (unchanged): D1 delete expired rewards; R2, R3b, R4; caps restore to 1 and 5; Meta WhatsApp blocker 0.4; commit and push (review scripts/build-release.sh first).
+
+### 2026-12-15 - Rewards R5: no claim for a returned sale - DESIGN FINAL (reads received, awaiting approval)
+- Confirmed from code: ClaimSaleReward checks only status + expiry (never the sale or returns); SaleRewardHook exits before doing anything while OFF (sale, payment and return all enter through it: RecordStockSale:352, RecordStockSalePayment:117, RecordSaleReturn:283), so returns while OFF are never applied; hook swallows exceptions (link stays live); EvaluateSaleReward::revisit already cancels/lowers unclaimed rewards (net below tier) and only flags claimed ones.
+- Design: (A) claim-time check: probe reward by token hash without lock, run EvaluateSaleReward for its sale (lock order sale then reward, same as elsewhere, avoids deadlock), re-lock reward by id+hash, claim only if usable; cancelled reward has its hash cleared so claim returns null = generic invalid page; partial return lowers and the claim proceeds at the lowered amount; if the check errors the claim errors (nothing claimed, link intact). (B) claim page runs the same check (idempotent write on GET; drop with IMPROVE). (C) hook keeps processing sales that already have a reward while OFF, creates none. Claimed/delivering rewards stay flag-only.
+- Files: ClaimSaleReward.php, SaleRewardHook.php, PublicRewardClaimController.php, new test file (8 planned tests). Risks: existing claim tests that hand-edit tier_min_amount; unknown whether a sale can be cancelled without return rows (read pending). Out of scope: recovering already-delivered airtime.
+
+### 2026-12-15 - R6 Sale receipts (standalone, independent of rewards) - REQUIREMENT ADDED, DESIGN PRESENTED (awaiting reads and approval)
+- User requirement: receipt must still be sendable to the customer when rewards are OFF (if selected); the generated receipt also goes to the store coordinator; a Generate receipt button on every sale incl. walk-in customers; receipt downloadable as PDF with logo and letterhead like the sales report PDF.
+- Assumptions to confirm: "selected" = Send receipt to customer checkbox at sale recording; walk-ins get PDF download plus optional one-off email; coordinator copy = email with PDF to the store's active coordinators whenever a receipt is generated (skipped when the coordinator generated it); email only now (WhatsApp blocked by Meta); content follows the existing public receipt rules (no staff phone, no cost prices, masked customer phone, returns and net total).
+- Proposed: shared letterhead partial + PDF renderer (same library as sales report), Generate receipt action, queued email job + mailable, staff download and send routes, signed public PDF link, append-only receipt-sends table (sale, recipient type, masked address, sender, status). Does not read RewardsFeature. Build order R6a download + button, R6b customer + coordinator email + audit table, R6c checkbox on sale form, R6d public PDF link.
+- Reads requested: composer.json PDF library, existing PDF code, receipt routes and files, SaleReceiptUrl, logo folder, coordinator identification (models, RbacSeeder).
+- Order of work: R5, then R6, then D1 (delete expired rewards). Pending (unchanged): R2, R3b, R4; caps restore to 1 and 5; Meta WhatsApp blocker 0.4; commit and push (review scripts/build-release.sh first). S1b-3 browser check still unverified.
+
+### 2026-12-15 - Rewards R5-1: claim-time return check and hook fix - SCRIPT SUPPLIED (not yet run or verified)
+- Recon (user-run): reward_settings migration Ran (S1a confirmed). ClaimSaleReward checked only status and expiry; SaleRewardHook returned before registering while OFF, so returns during OFF were never applied. No sale void path found in grep (INFERRED: returns are the only reversal). Stray untracked a.out, do not stage; scripts/build-release.sh still modified and unreviewed.
+- scripts/rewards_r5_claim_guard.py (all-or-nothing, backups /tmp/*.r5.bak): ClaimSaleReward::recheck runs EvaluateSaleReward for the reward's sale before the claim transaction (full return cancels, partial lowers); claim page show() calls it and fails closed to the generic invalid page on error; SaleRewardHook now decides after commit and, while OFF, still evaluates sales that already have a reward (creates none).
+- Not built: R5-2 tests (fixtures read pending). Results pending.
+
+### 2026-12-15 - Rewards R5-1: claim-time return check - VERIFIED (test level); R5-2 tests - SCRIPT SUPPLIED
+- R5-1 applied (user-run): `php artisan test tests/Feature/Rewards tests/Feature/RbacTest.php` 220 passed / 990 assertions after the change (no regression). Script output and php -l were not seen. queue:restart sent (worker must be started again).
+- R5-2: tests/Feature/Rewards/RewardClaimReturnGuardTest.php (7 tests): full return missed by the hook cannot be claimed (POST and GET, reward cancelled, hash cleared, no claimed event, no delivery job); partial return claims at the lowered amount (400 to 300); return while OFF still cancels an unclaimed reward; a new sale while OFF creates no reward; a failing recheck fails closed (page invalid; POST throws, nothing claimed, link intact). A missed hook is simulated by restoring a reward snapshot after the return. Results pending (expected 227 passed).
+- Not verified: browser; a real return followed by a claim attempt with the worker running. Known limit: the claim page GET runs an idempotent evaluation write (drop with IMPROVE if unwanted). Already claimed or delivering rewards stay flag-only; delivered airtime is not recovered.
+- Housekeeping: stray untracked a.out (do not stage); scripts/build-release.sh change still unreviewed.
+
+### 2026-12-15 - Rewards R5-2: guard tests - 1 failure diagnosed (test helper), fix scripted
+- User-run: RewardClaimReturnGuardTest 6 passed / 1 failed; `tests/Feature/Rewards` + RbacTest 226 passed / 1 failed / 1011 assertions; `tests/Feature/Stores tests/Feature/Stock --filter="Return|Sale"` 174 passed / 635 assertions (no regression from the SaleRewardHook change).
+- Cause: simulateMissedEvaluation used forceFill()->save() against a stale model copy, so the restore wrote nothing. The failing sanity assertion (line 76) exposed it; tests 2 and 3 had passed vacuously (hook had already applied the return). Application behaviour not shown to be wrong.
+- Fix: scripts/rewards_r5_testfix.py (backup /tmp/RewardClaimReturnGuardTest.php.r5fix.bak): snapshot holds raw DB values, restore uses a query-builder update, and the helper asserts the restore (status, hash, amount). Result pending (expected 227 passed).
+- Not verified: browser; real return then claim attempt with the worker running.
+
+### 2026-12-15 - Rewards R5-2: second test-helper fix (amount format)
+- User-run after the first fix: RewardClaimReturnGuardTest 4 passed / 3 failed; Rewards + RbacTest 224 passed / 3 failed / 1012 assertions. The restore itself worked (status and hash assertions passed); the new amount assertion compared a raw DB value ('200') with the decimal-cast model value ('200.00').
+- Fix: scripts/rewards_r5_testfix2.py (backup /tmp/RewardClaimReturnGuardTest.php.r5fix2.bak) compares amounts with bccomp. Test-only; no application change. Result pending (expected 227 passed). Tests 2 and 3 only truly exercise the guard once this passes.
+
+### 2026-12-15 - Rewards R5: no claim for a returned sale - VERIFIED (test level)
+- User-run: RewardClaimReturnGuardTest 7 passed / 37 assertions; `php artisan test tests/Feature/Rewards tests/Feature/RbacTest.php` 227 passed / 1027 assertions; Stores and Stock --filter="Return|Sale" 174 passed / 635 assertions (earlier run, hook change).
+- Behaviour verified: a fully returned sale is refused on the claim page and the claim POST even when the hook missed the return (reward cancelled, hash cleared, no claimed event, no delivery job); a partial return claims at the lowered amount (400 to 300); a return made while rewards are OFF still cancels an unclaimed reward; a new sale while OFF creates no reward; a failing recheck fails closed (page shows invalid, POST claims nothing and keeps the link).
+- Not verified: browser; a real return then claim attempt with the worker running. Claim page GET runs an idempotent evaluation write (IMPROVE if unwanted). Claimed or delivering rewards stay flag-only; delivered airtime is not recovered.
+- Uncommitted: R1, R3a, S1a-S1b-3, R5, email view fixes, EmailViewsCompileTest, log. Stage by name; exclude a.out and scripts/build-release.sh (unreviewed).
+- Next: R6 sale receipts (reads requested).
+
+### 2026-12-15 - R6a Sale receipt PDF and Generate receipt button - SCRIPT SUPPLIED (not yet run or verified)
+- Reads (user-run) confirmed the salePdf pattern, the stores.sales.* route group, the per-sale dialog include and the details-dialog button anchor. Design approved with the defaults (walk-in email box, coordinator copy except self, staff download locked, emailed PDF unlocked).
+- scripts/r6a_receipt_pdf.py (all-or-nothing, backups /tmp/*.r6a.bak): SaleReceipt::forSale (statement data plus returned and net; no phone, no payment references); stores/sales/pdf/receipt view with the letterhead; StoreSalesController::receiptPdf (authorizeStoreAccess, lock password, store check 404); route POST stores/{store}/sales/{sale}/receipt (stores.sales.sale.receipt); Generate receipt button (data-sale-receipt-button) in the sale details dialog and a pdf-receipt-sale-{id} lock dialog per sale; tests/Feature/Stores/SaleReceiptPdfTest (8). Independent of RewardsFeature.
+- Not built: email and coordinator copy (R6b), audit table sale_receipt_events (R6b; downloads are not logged yet), sale-form checkbox (R6c), signed public PDF link (R6d). Results pending.
+- Not verified: browser (button placement at 360 px, dialog, PDF content). Test borrows Tests\Feature\Rewards\Concerns\BuildsRewardWorld.
+
+### 2026-12-15 - R6a CHANGE CONTROL: receipt is a plain download (no password) - SCRIPT SUPPLIED (not yet run or verified)
+- Decision (user): the receipt PDF needs no password; it only needs to be downloadable. Supersedes the locked-download default in the R6 design and the first R6a script. The other four PDFs stay locked. The emailed receipt (R6b) stays unlocked.
+- scripts/r6a_receipt_plain.py (all-or-nothing, backups /tmp/*.r6a2.bak; handles both states: fresh apply, or conversion if the locked version was already applied): receiptPdf now authorizeStoreAccess plus the store check (404) and downloads directly with Cache-Control no-store; route changed to GET stores/{store}/sales/{sale}/receipt (stores.sales.sale.receipt); the lock dialog is removed; Generate receipt is a plain link (data-sale-receipt-button) in the sale details dialog; SaleReceiptPdfTest rewritten (8 tests: customer-safe net data, view with and without returns, unlocked download with rewards OFF, guest and outsider refused, other store's sale 404, POST gets 405, sales page link).
+- Not built: email and coordinator copy (R6b), sale_receipt_events audit table (R6b; downloads not logged yet), sale-form checkbox (R6c), signed public PDF link (R6d). Results pending. Not verified: browser (button at 360 px, PDF content).
+
+### 2026-12-15 - R6b-1 Receipt email backend - SCRIPT SUPPLIED (not yet run or verified)
+- Decision (user): the coordinator gets a copy only when a receipt is emailed, never on a plain download.
+- Reads (user-run): mail rate limiter exists (30/min); reward tables use dateTime columns, restrictOnDelete keys and an append-only event model (patterns copied). R6a own-test result (8 expected) still unconfirmed; R6b-1 depends on SaleReceipt and the receipt view.
+- scripts/r6b_receipt_email.py (creates only; aborts if R6a files are missing or any target exists): migration 2026_12_15_100000 sale_receipt_events (stock_sale_id restrict, event_type, recipient_type, recipient_masked, actor_id, details json, created_at); SaleReceiptEvent (append-only, maskEmail); SaleReceiptMail (PDF attached, signed receipt link, copy wording); SendSaleReceiptEmail (queued, encrypted, rate-limited mail, tries 5; builds the PDF at send time; records sent or failed with a masked address); SendSaleReceipt action (typed address else sale customer_email, valid email required, caps 5 customer sends and 3 coordinator copies per sale under a row lock, coordinator copy skipped when the sender is the coordinator, no email, same address or at the cap); emails/receipts/sale-receipt view; tests/Feature/Stock/SendSaleReceiptTest (11). Independent of RewardsFeature.
+- Not built: Email receipt button and dialog (R6b-2), sale-form option (R6c), public PDF link (R6d). Results pending.
+- Deploy: run migrate on every environment; restart the queue worker after job code changes.
+
+### 2026-12-15 - R6b-2 Email receipt UI - APPLIED; 7 of 8 tests pass; 1 diagnosed as unproven, test made self-diagnosing
+- User-run: scripts/r6b2_receipt_email_ui.py applied (partial, test, controller, route, results view; php -l clean); routes registered: GET stores.sales.sale.receipt, POST stores.sales.sale.receipt.email; view:cache clean. SaleReceiptEmailHttpTest 7 passed / 1 failed; `tests/Feature/Stores tests/Feature/Stock --filter="Sale|Pdf|Receipt|Icon"` 212 passed / 1 failed / 839 assertions (the same test), so no regression.
+- Failing: "a bad address reopens the dialog with the error and queues nothing" (final assertion: the sales page lacks "Enter a valid email address."). The session error and receipt_dialog flash assertions passed. Root cause not proven (HTML output truncated).
+- scripts/r6b2_testfix.py (backup /tmp/SaleReceiptEmailHttpTest.php.r6b2fix.bak): asserts the exact message in the session, then the page, and prints the dialog region on failure. Result pending. No application code changed.
+- Not verified: real send to Mailtrap with the worker running; coordinator copy in an inbox; browser (nested dialog, button row at 360 px).
+### 2026-12-15 - R6b-2 Email receipt UI - testfix script wrong; reverting (diagnosis continues)
+- User-run: scripts/r6b2_testfix.py applied but my edit called $this->assertSessionHasErrors(), which exists only on the response; test now errors "Call to undefined method". Test-only mistake, no application change. Reverting from /tmp/SaleReceiptEmailHttpTest.php.r6b2fix.bak (expected: back to 7 passed / 1 failed).
+- Original failure unchanged: sales page lacks "Enter a valid email address." after a bad address; session error and receipt_dialog flash assertions pass. Root cause UNPROVEN: candidates are a named error bag in the partial/controller, or stray shell text from the garbled terminal echo inside receipt-email.blade.php (grep pending).
+- Reads requested: stray-text grep, partial, StoreSalesController::receiptEmail, test lines 70-100, include in results.blade.php.
+- Not verified: real send to Mailtrap, coordinator copy in an inbox, browser (nested dialog, 360 px).
+### 2026-12-15 - R6b-2 test failure: controller path cleared; test rewritten to follow the redirect
+- User-run reads: index() uses the non-AJAX view branch for page requests; the AJAX branch (lines 120, 187) is not involved. Test helpers url() and back() are plain route helpers. No code replaces $errors.
+- Hypothesis (INFERRED): the separate get() after post() plus the earlier session('errors') read in my diagnostic made the page lose the error bag. Not proven.
+- scripts/r6b2_final.py (test only; starts from /tmp/SaleReceiptEmailHttpTest.php.r6b2fix.bak, removing all diagnostic code; backup of the diagnostic version /tmp/SaleReceiptEmailHttpTest.php.r6bfinal.bak): the bad-address test now posts with followingRedirects() and asserts the page shows the message and the reopened dialog id. Result pending (expected 8 passed). If it still fails, the app drops $errors in the partial and the middleware order will be read next.
+- No application code changed. Stray /tmp/r6b2_diag.txt can be deleted.
+- Not verified: real send to Mailtrap, coordinator copy in an inbox, browser (nested dialog, 360 px).
+### 2026-12-15 - R6b-2 Email receipt UI - VERIFIED (test level)
+- User-run: scripts/r6b2_final.py (test only; rebuilt from /tmp/SaleReceiptEmailHttpTest.php.r6b2fix.bak, diagnostic code removed; backup of the diagnostic version /tmp/SaleReceiptEmailHttpTest.php.r6bfinal.bak). The bad-address test now posts with followingRedirects() and asserts the message and the reopened dialog id. SaleReceiptEmailHttpTest: 8 passed / 30 assertions.
+- Diagnosis record: controller emailReceipt and SendSaleReceipt validation were correct by reading; session held the message; the partial was clean. A separate get() after post() lost the error bag in the earlier test; the reason is NOT proven. The earlier "real defect" claim was withdrawn. No application code changed in this troubleshoot.
+- Earlier wider run: Stores + Stock --filter="Sale|Pdf|Receipt|Icon" 212 passed / 1 failed (this test) before the fix; combined re-run pending.
+- Not verified: real send to Mailtrap with the worker running, coordinator copy in an inbox, browser (nested dialog, button row at 360 px).
+- Uncommitted: R1, R3a, S1a-S1b-3, R5, R6a, R6b-1, R6b-2, email view fixes, EmailViewsCompileTest, log. Stage by name; exclude a.out, scripts/ and scripts/build-release.sh (unreviewed).
+- Next: R6c (receipt option on the sale form). Design presented with defaults; reads requested (controller store, RecordStockSale validation and return, sale form customer area, existing create test). Pending (unchanged): R6d signed public PDF link; D1 delete expired rewards; R2, R3b, R4; caps restore to 1 and 5; Meta WhatsApp blocker 0.4; commit and push (credential issue).
+### 2026-12-15 - R6c CANCELLED (change control); R6d pending confirmation
+- Decision (user): no receipt option on the sale form; staff will send the downloaded receipt to the customer manually. Reason: keep the platform simple.
+- scripts/r6c_sale_receipt_option.py was supplied but never run (no application change). Backups, if it was run by mistake: /tmp/StoreSalesController.php.r6c.bak, /tmp/create.blade.php.r6c.bak. Check supplied: SaleReceiptOnSaleTest.php absent and send_receipt count 0 in the controller and create view.
+- R6a (plain PDF download) and R6b (Email receipt dialog) stay as verified. R6d (signed public PDF link) proposed for cancellation, awaiting confirmation.
+- Remaining: commit (stage by name; exclude a.out, scripts/, scripts/build-release.sh) and push (credential issue); D1 delete expired rewards; R2, R3b, R4; restore reward caps to 1 and 5; Meta WhatsApp blocker 0.4; browser checks outstanding.
+### 2026-12-15 - Stock "Back to Store" fix - VERIFIED (test level)
+- User-run: `php artisan test tests/Feature/Stock tests/Feature/Stores --filter="StockIndex|StockItem|Dashboard"` tail 56 passed / 230 assertions (only the tail was seen; StockIndexBackLinkTest not seen by name). backUrl(): own store for an active coordinator or assistant assignment, else the viewed store, else stores.index or dashboard.
+- Not verified: admin who is also a coordinator, assistant, browser.
+
+### 2026-12-15 - Sale form customer search - SCRIPT SUPPLIED (not yet run or verified)
+- scripts/customer_search.py (all-or-nothing; backup /tmp/create.blade.php.search.bak): search input (data-customer-search, customers as JSON with name, phone, alternate phone, email) above the customer select; JS rebuilds the select (Walk-in and the selected customer always kept; phone match ignores spaces, dashes, leading 0 and 234; match count line); customer_id stays the submitted value; draft restore runs with the full list. No controller, route or migration change. tests/Feature/Stores/SaleCustomerSearchTest (1, markup and data only). Results pending.
+- Not verified: tests, browser (filtering, phone formats, draft restore, 360 px). Client-side only; move server-side if a store reaches thousands of customers.
+- Remaining: R6d proposed cancelled (awaiting confirmation); D1 delete expired rewards; R2, R3b, R4; restore reward caps to 1 and 5; Meta WhatsApp blocker 0.4; commit (stage by name; exclude a.out, scripts/, scripts/build-release.sh) and push (credential issue).
+
+### 2026-12-15 - Commit prepared and made; push to origin
+- Pre-commit review (user-run): secret scan on changed and untracked files found no matches; a.out is empty and never staged. Unlogged view changes (quotations x7, receipts/show, claim done and invalid, manage report and tiers) are restyles by diff (INFERRED presentation-only; suite green with them present). Full suite on this tree: 2694 passed / 0 failed.
+- Commits (HEAD was 03ea789): A rewards switch, claim return guard, resend link, status page, sale receipts (PDF and email), sales page and stock fixes, migrations 2026_12_14_190000 and 2026_12_15_100000; B quotations restyle; C build-release.sh SHA-256 output with trailing newline restored (bash -n clean); D this log. Hashes: see git log.
+- Push: HTTPS remote with a personal access token as the password; credential never pasted in chat.
+- Not verified: browser checks; real WhatsApp send (Meta blocker 0.4, template sale_reward_v2 design pending); production .env.
+- Before deploy: restore REWARDS_CAP_PER_DAY=1 and REWARDS_CAP_PER_30_DAYS=5; set VTpass live keys only on the server; run migrate, RbacSeeder and rewards:seed-tiers; start queue worker; add schedule:run cron.
