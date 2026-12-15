@@ -17,6 +17,24 @@ use Illuminate\View\View;
 
 class StockItemController extends Controller
 {
+    /** Where "Back to Store" goes: the user's own store first, else the store being viewed. */
+    private function backUrl(?int $selectedStoreId): string
+    {
+        $assignment = request()->user()?->activeStoreAssignment;
+
+        if ($assignment && in_array($assignment->role, ['coordinator', 'assistant'], true)) {
+            return route('stores.show', $assignment->store_id);
+        }
+
+        if ($selectedStoreId) {
+            return route('stores.show', $selectedStoreId);
+        }
+
+        return \Illuminate\Support\Facades\Route::has('stores.index')
+            ? route('stores.index')
+            : route('dashboard');
+    }
+
     public function index(Request $request): View|RedirectResponse
     {
         $user = $request->user();
@@ -59,6 +77,7 @@ class StockItemController extends Controller
                 'items' => $items,
                 'stores' => Store::query()->orderBy('name')->get(),
                 'selectedStoreId' => $selectedStoreId,
+                'backUrl' => $this->backUrl($selectedStoreId),
                 'isAdministrator' => true,
                 'canManageItems' => false,
                 'dashboard' => $selectedStoreId
@@ -85,6 +104,7 @@ class StockItemController extends Controller
             'items' => $items,
             'stores' => collect(),
             'selectedStoreId' => $assignment->store_id,
+            'backUrl' => $this->backUrl((int) $assignment->store_id),
             'isAdministrator' => false,
             'canManageItems' => $assignment->role === StoreStaff::ROLE_COORDINATOR && $assignment->store?->is_active,
             'dashboard' => $assignment->store

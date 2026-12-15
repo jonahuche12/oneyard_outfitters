@@ -350,6 +350,7 @@
         $paymentFailed = $saleFailed && ! $returnLine;
         $returnFailed = $saleFailed && $returnLine > 0;
     @endphp
+    @include('stores.sales.partials.receipt-email', ['sale' => $sale, 'store' => $store])
     @include('stores.sales.partials.pdf-range', ['dialogId' => 'pdf-lock-sale-'.$sale->id, 'action' => route('stores.sales.sale.pdf', ['store' => $store, 'sale' => $sale]), 'title' => 'Sale '.$sale->sale_number.' PDF', 'showRange' => false])
 
     <dialog
@@ -490,6 +491,8 @@
 
                 <div class="flex justify-end">
                     <button type="button" data-sale-pdf-link onclick="document.getElementById('pdf-lock-sale-{{ $sale->id }}').showModal()" title="Download sale statement PDF" aria-label="Download sale statement PDF" class="mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-rose-600 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v5M9.5 13.5 12 16l2.5-2.5"/></svg></button>
+                    <a href="{{ route('stores.sales.sale.receipt', ['store' => $store, 'sale' => $sale]) }}" data-sale-receipt-button title="Download a customer receipt PDF" class="mt-1 ml-2 inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1"><svg class="h-4 w-4 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Generate receipt</a>
+                    <button type="button" data-sale-receipt-email-button onclick="document.getElementById('receipt-email-{{ $sale->id }}').showModal()" title="Email a receipt to the customer" class="mt-1 ml-2 inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1"><svg class="h-4 w-4 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Email receipt</button>
                 </div>
                 {{-- Payment history --}}
                 <section>

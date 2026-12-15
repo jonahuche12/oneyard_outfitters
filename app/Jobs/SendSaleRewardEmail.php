@@ -6,6 +6,7 @@ use App\Mail\SaleRewardLink;
 use App\Models\CustomerReward;
 use App\Models\CustomerRewardEvent;
 use App\Support\Rewards\RewardClaimUrl;
+use App\Support\Rewards\RewardsFeature;
 use App\Support\Rewards\SaleReceiptUrl;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -41,6 +42,12 @@ class SendSaleRewardEmail implements ShouldQueue, ShouldBeEncrypted
 
     public function handle(): void
     {
+        if (! RewardsFeature::enabled()) {
+            Log::info('Reward send skipped: rewards are switched off.', ['reward_id' => $this->rewardId]);
+
+            return;
+        }
+
         $reward = CustomerReward::query()->with(['customer', 'sale'])->find($this->rewardId);
 
         if (
@@ -50,7 +57,7 @@ class SendSaleRewardEmail implements ShouldQueue, ShouldBeEncrypted
             || $reward->claim_expires_at === null
             || $reward->claim_expires_at->isPast()
             || ! hash_equals((string) $reward->claim_token_hash, hash('sha256', $this->token))
-            || CustomerRewardEvent::query()->where('customer_reward_id', $reward->id)->where('event_type', 'emailed')->exists()
+            || $this->alreadyEmailed((int) $reward->id)
         ) {
             return;
         }
@@ -73,6 +80,21 @@ class SendSaleRewardEmail implements ShouldQueue, ShouldBeEncrypted
             'event_type' => 'emailed',
             'details' => ['channel' => 'email'],
         ]);
+    }
+
+    /** A deliberate resend starts a new send, so only emails after the latest resend count. */
+    private function alreadyEmailed(int $rewardId): bool
+    {
+        $since = (int) CustomerRewardEvent::query()
+            ->where('customer_reward_id', $rewardId)
+            ->where('event_type', 'link_resent')
+            ->max('id');
+
+        return CustomerRewardEvent::query()
+            ->where('customer_reward_id', $rewardId)
+            ->where('event_type', 'emailed')
+            ->where('id', '>', $since)
+            ->exists();
     }
 
     public function failed(Throwable $exception): void

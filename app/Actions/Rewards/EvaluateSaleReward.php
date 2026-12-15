@@ -141,7 +141,7 @@ class EvaluateSaleReward
             'tier_min_amount' => $due['tier_min_amount'],
         ]);
 
-        if (config('rewards.enabled')) {
+        if (\App\Support\Rewards\RewardsFeature::enabled()) {
             $this->issueClaim($reward);
         }
 

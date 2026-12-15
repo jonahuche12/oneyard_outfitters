@@ -64,6 +64,8 @@ class RewardAdminController extends Controller
             'search' => $search,
             'storeId' => $storeId,
             'stores' => Store::query()->orderBy('name')->get(['id', 'name']),
+            'canSwitch' => Gate::allows('switchFeature', CustomerReward::class),
+            'rewardsOn' => \App\Support\Rewards\RewardsFeature::enabled(),
         ]);
     }
 
@@ -71,12 +73,16 @@ class RewardAdminController extends Controller
     {
         Gate::authorize('view', $reward);
 
-        $reward->load(['sale:id,sale_number', 'store:id,name', 'events.actor:id,name']);
+        $reward->load(['sale:id,sale_number', 'store:id,name', 'customer:id,email', 'events.actor:id,name']);
 
         return view('rewards.manage.show', [
             'reward' => $reward,
             'canRetry' => Gate::allows('retry', $reward),
             'canReview' => Gate::allows('markReviewed', $reward),
+            'canResend' => Gate::allows('resendLink', $reward),
+            'resendHint' => $this->resendHint($reward),
+            'hasEmail' => filled($reward->customer?->email),
+            'whatsappOn' => (bool) config('services.whatsapp.enabled'),
         ]);
     }
 
@@ -96,6 +102,50 @@ class RewardAdminController extends Controller
         return redirect()->route('rewards.manage.show', $reward)->with('status', 'The delivery was retried.');
     }
 
+    public function resendLink(Request $request, CustomerReward $reward): RedirectResponse
+    {
+        Gate::authorize('resendLink', $reward);
+
+        $channels = array_values(array_intersect(['email', 'whatsapp'], (array) $request->input('channels', [])));
+
+        try {
+            $result = app(\App\Actions\Rewards\ResendRewardLink::class)
+                ->execute($request->user(), $reward->id, (string) $request->input('resend_reason', ''), $channels);
+        } catch (ValidationException $e) {
+            $errors = [];
+            foreach ($e->errors() as $key => $messages) {
+                $errors['resend_'.$key] = $messages;
+            }
+
+            return redirect()->route('rewards.manage.show', $reward)
+                ->withErrors($errors)->withInput()->with('reopen', 'reward-resend');
+        } catch (AuthorizationException $e) {
+            abort(403, $e->getMessage());
+        }
+
+        $message = $result->status === CustomerReward::STATUS_DELIVERED
+            ? 'The vendor shows this reward was already delivered, so it was marked delivered and no link was sent.'
+            : 'A new claim link is on its way. The old link no longer works.';
+
+        return redirect()->route('rewards.manage.show', $reward)->with('status', $message);
+    }
+
+    /** Why the Resend button is hidden, for staff who could otherwise use it. */
+    private function resendHint(CustomerReward $reward): ?string
+    {
+        if (Gate::allows('resendLink', $reward) || ! auth()->user()?->hasPermission('rewards.manage')) {
+            return null;
+        }
+
+        return match ($reward->status) {
+            CustomerReward::STATUS_UNKNOWN => 'The vendor result is still being confirmed. The link can be resent once it settles as failed.',
+            CustomerReward::STATUS_CLAIMED, CustomerReward::STATUS_DELIVERING => 'Delivery is in progress, so the link cannot be resent.',
+            CustomerReward::STATUS_DELIVERED => 'This reward was already credited.',
+            CustomerReward::STATUS_CANCELLED => 'This reward was cancelled.',
+            default => 'The link has already been resent the maximum number of times.',
+        };
+    }
+
     public function markReviewed(Request $request, CustomerReward $reward): RedirectResponse
     {
         Gate::authorize('markReviewed', $reward);
@@ -111,5 +161,35 @@ class RewardAdminController extends Controller
         }
 
         return redirect()->route('rewards.manage.show', $reward)->with('status', 'The review flag was cleared.');
+    }
+
+    /** Super admin only: turn the whole rewards feature on or off, with a reason. */
+    public function switchFeature(Request $request): RedirectResponse
+    {
+        Gate::authorize('switchFeature', CustomerReward::class);
+
+        $value = $request->input('enabled');
+
+        if (! in_array($value, ['0', '1'], true)) {
+            abort(422, 'Choose on or off.');
+        }
+
+        try {
+            app(\App\Actions\Rewards\SetRewardsEnabled::class)
+                ->execute($request->user(), $value === '1', (string) $request->input('switch_reason', ''));
+        } catch (ValidationException $e) {
+            $errors = [];
+            foreach ($e->errors() as $key => $messages) {
+                $errors['switch_'.$key] = $messages;
+            }
+
+            return redirect()->route('rewards.manage.index')
+                ->withErrors($errors)->withInput()->with('reopen', 'rewards-switch');
+        } catch (AuthorizationException $e) {
+            abort(403, $e->getMessage());
+        }
+
+        return redirect()->route('rewards.manage.index')
+            ->with('status', $value === '1' ? 'Rewards are now switched on.' : 'Rewards are now switched off.');
     }
 }

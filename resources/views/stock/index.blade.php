@@ -6,13 +6,8 @@
     {{-- Page identity and primary action --}}
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 px-4 py-5 text-white sm:px-6 sm:py-7">
-            @if ($isAdministrator)
-                <a href="{{ route('stock.index') }}"
-                   class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 transition hover:text-white sm:text-sm">
-            @else
-                <a href="{{ route('stores.show', $selectedStoreId) }}"
-                   class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 transition hover:text-white sm:text-sm">
-            @endif
+            <a href="{{ $backUrl ?? route('stores.show', $selectedStoreId) }}"
+               class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 transition hover:text-white sm:text-sm">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/><path d="M20 12H9"/></svg>
                 Back to Store
             </a>

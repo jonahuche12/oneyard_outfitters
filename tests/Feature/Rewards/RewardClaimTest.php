@@ -68,7 +68,7 @@ class RewardClaimTest extends TestCase
         [$reward, $token] = $this->claimable();
 
         $this->post(route('rewards.claim.store', $token), ['network' => 'mtn', 'product_type' => 'airtime'])
-            ->assertOk()->assertSee('Reward claimed');
+            ->assertRedirect();
 
         $reward->refresh();
         $this->assertSame(CustomerReward::STATUS_CLAIMED, $reward->status);
@@ -84,7 +84,7 @@ class RewardClaimTest extends TestCase
         [$reward, $token] = $this->claimable();
         $reward->forceFill(['status' => CustomerReward::STATUS_SENT, 'sent_at' => now()])->save();
 
-        $this->post(route('rewards.claim.store', $token), ['network' => 'glo', 'product_type' => 'airtime'])->assertOk();
+        $this->post(route('rewards.claim.store', $token), ['network' => 'glo', 'product_type' => 'airtime'])->assertRedirect();
         $this->assertSame(CustomerReward::STATUS_CLAIMED, $reward->fresh()->status);
     }
 
@@ -93,7 +93,7 @@ class RewardClaimTest extends TestCase
         [, $token] = $this->claimable();
         $data = ['network' => 'airtel', 'product_type' => 'airtime'];
 
-        $this->post(route('rewards.claim.store', $token), $data)->assertOk();
+        $this->post(route('rewards.claim.store', $token), $data)->assertRedirect();
         $this->post(route('rewards.claim.store', $token), $data)->assertNotFound();
         $this->get($this->url($token))->assertNotFound();
         $this->assertSame(1, CustomerRewardEvent::query()->where('event_type', 'claimed')->count());
@@ -117,7 +117,7 @@ class RewardClaimTest extends TestCase
         [$reward, $token] = $this->claimable();
         $original = $reward->phone;
 
-        $this->post(route('rewards.claim.store', $token), ['network' => 'mtn', 'product_type' => 'airtime', 'phone' => '2348000000000'])->assertOk();
+        $this->post(route('rewards.claim.store', $token), ['network' => 'mtn', 'product_type' => 'airtime', 'phone' => '2348000000000'])->assertRedirect();
 
         $this->assertSame($original, $reward->fresh()->phone);
     }

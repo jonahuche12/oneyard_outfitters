@@ -6,6 +6,7 @@ use App\Actions\WhatsApp\SendWhatsAppTemplate;
 use App\Models\CustomerReward;
 use App\Models\CustomerRewardEvent;
 use App\Support\Rewards\RewardClaimUrl;
+use App\Support\Rewards\RewardsFeature;
 use App\Support\Rewards\SaleReceiptUrl;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -40,6 +41,12 @@ class SendSaleRewardWhatsApp implements ShouldQueue, ShouldBeEncrypted
 
     public function handle(SendWhatsAppTemplate $sendTemplate): void
     {
+        if (! RewardsFeature::enabled()) {
+            Log::info('Reward send skipped: rewards are switched off.', ['reward_id' => $this->rewardId]);
+
+            return;
+        }
+
         if (! config('services.whatsapp.enabled')) {
             return;
         }

@@ -162,6 +162,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/rewards/{reward}', [\App\Http\Controllers\RewardAdminController::class, 'show'])->whereNumber('reward')->name('rewards.manage.show');
     Route::post('/rewards/{reward}/reviewed', [\App\Http\Controllers\RewardAdminController::class, 'markReviewed'])->whereNumber('reward')->middleware('throttle:10,1')->name('rewards.manage.reviewed');
     Route::post('/rewards/{reward}/retry', [\App\Http\Controllers\RewardAdminController::class, 'retry'])->whereNumber('reward')->middleware('throttle:10,1')->name('rewards.manage.retry');
+    Route::post('/rewards/{reward}/resend', [\App\Http\Controllers\RewardAdminController::class, 'resendLink'])->whereNumber('reward')->middleware('throttle:10,1')->name('rewards.manage.resend');
+    Route::post('/rewards/switch', [\App\Http\Controllers\RewardAdminController::class, 'switchFeature'])->middleware('throttle:10,1')->name('rewards.manage.switch');
     Route::get('/rewards/tiers', [\App\Http\Controllers\RewardTierController::class, 'index'])->name('rewards.tiers.index');
     Route::post('/rewards/tiers', [\App\Http\Controllers\RewardTierController::class, 'store'])->middleware('throttle:20,1')->name('rewards.tiers.store');
     Route::patch('/rewards/tiers/{tier}', [\App\Http\Controllers\RewardTierController::class, 'update'])->whereNumber('tier')->middleware('throttle:20,1')->name('rewards.tiers.update');
@@ -200,6 +202,10 @@ Route::get('/my-store', [\App\Http\Controllers\StoreController::class, 'mine'])
             ->name('report.pdf');
         Route::post('/{sale}/pdf', [\App\Http\Controllers\StoreSalesController::class, 'salePdf'])
             ->whereNumber('sale')->name('sale.pdf');
+        Route::get('/{sale}/receipt', [\App\Http\Controllers\StoreSalesController::class, 'receiptPdf'])
+            ->whereNumber('sale')->name('sale.receipt');
+        Route::post('/{sale}/receipt/email', [\App\Http\Controllers\StoreSalesController::class, 'emailReceipt'])
+            ->whereNumber('sale')->middleware('throttle:10,1')->name('sale.receipt.email');
         Route::post('/returns', [\App\Http\Controllers\StoreSaleReturnController::class, 'store'])
             ->name('returns.store');
         Route::post('/returns/dispose', [\App\Http\Controllers\StoreSaleReturnController::class, 'dispose'])
@@ -752,6 +758,10 @@ Route::post('/rewards/claim/{token}', [\App\Http\Controllers\PublicRewardClaimCo
     ->where('token', '[A-Za-z0-9]{40}')
     ->middleware('throttle:5,1')
     ->name('rewards.claim.store');
+Route::get('/rewards/status/{reward}', [\App\Http\Controllers\PublicRewardClaimController::class, 'status'])
+    ->whereNumber('reward')
+    ->middleware(['signed', 'throttle:60,1'])
+    ->name('rewards.claim.status');
 
 // Signed, read-only customer receipt (no login). The signature covers the sale id.
 Route::get('/receipts/{sale}', [\App\Http\Controllers\PublicReceiptController::class, 'show'])

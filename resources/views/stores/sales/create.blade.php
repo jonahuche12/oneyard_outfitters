@@ -184,12 +184,24 @@
                     <div class="space-y-4 p-3 sm:p-6">
                         <div>
                             <label for="customer_id" class="block text-sm font-semibold text-sky-800">Select customer</label>
+                            @php
+                                $searchList = $customers->map(fn ($c) => [
+                                    'id' => $c->id,
+                                    'name' => (string) $c->name,
+                                    'phone' => (string) $c->phone,
+                                    'alt' => (string) $c->alternate_phone,
+                                    'email' => (string) $c->email,
+                                ])->values();
+                            @endphp
+                            <input id="customer_search" type="search" autocomplete="off" placeholder="Search by name, phone or email" data-customer-search data-customers="{{ $searchList->toJson() }}" class="mt-1.5 mb-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                            <p class="mb-2 text-xs text-slate-500" data-customer-search-count aria-live="polite"></p>
+                            <ul data-customer-search-results role="listbox" class="mb-2 hidden max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-sm"></ul>
                             <select id="customer_id" name="customer_id"
                                     class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
                                 <option value="">Walk-in / no customer record</option>
                                 @foreach ($customers as $customer)
                                     <option value="{{ $customer->id }}" @selected(old('customer_id', $selectedCustomerId) == $customer->id)>
-                                        {{ $customer->name }} — {{ $customer->phone }}
+                                        {{ $customer->name }} — {{ $customer->phone }}@if (filled($customer->email)) — {{ $customer->email }}@endif
                                     </option>
                                 @endforeach
                             </select>
@@ -468,6 +480,77 @@ document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('stock-sale-form');
     const draftKey = form?.dataset.draftKey;
     const customerField = form?.querySelector('[name="customer_id"]');
+
+    // Customer search: visible list of matches under the box; the select stays the submitted value.
+    const customerSearch = document.querySelector('[data-customer-search]');
+    const customerStatus = document.querySelector('[data-customer-search-count]');
+    const customerResults = document.querySelector('[data-customer-search-results]');
+    if (customerSearch && customerField && customerResults) {
+        let allCustomers = [];
+        try { allCustomers = JSON.parse(customerSearch.dataset.customers || '[]'); } catch (e) { allCustomers = []; }
+        const normPhone = (v) => String(v || '').replace(/\D+/g, '').replace(/^234/, '').replace(/^0+/, '');
+        let shown = [];
+
+        const showSelected = () => {
+            if (!customerStatus) return;
+            const opt = customerField.options[customerField.selectedIndex];
+            customerStatus.textContent = customerField.value && opt ? 'Selected: ' + opt.text : '';
+        };
+        const hideList = () => { customerResults.classList.add('hidden'); customerResults.innerHTML = ''; shown = []; };
+        const choose = (c) => {
+            customerField.value = String(c.id);
+            customerField.dispatchEvent(new Event('change', { bubbles: true }));
+            customerSearch.value = '';
+            hideList();
+            showSelected();
+        };
+        const matchesFor = (q) => {
+            const text = q.toLowerCase();
+            const digits = normPhone(q);
+            const phoneQuery = digits.length >= 3 && /^[\d\s+\-()]+$/.test(q);
+            return allCustomers.filter((c) => {
+                if (phoneQuery) return normPhone(c.phone).includes(digits) || normPhone(c.alt).includes(digits);
+                return [c.name, c.email, c.phone, c.alt].some((f) => String(f || '').toLowerCase().includes(text));
+            }).slice(0, 8);
+        };
+        const render = () => {
+            const q = customerSearch.value.trim();
+            if (!q) { hideList(); showSelected(); return; }
+            shown = matchesFor(q);
+            customerResults.innerHTML = '';
+            if (shown.length === 0) {
+                const li = document.createElement('li');
+                li.className = 'px-3 py-2.5 text-sm text-slate-500';
+                li.textContent = 'No matching customer';
+                customerResults.appendChild(li);
+            }
+            shown.forEach((c) => {
+                const li = document.createElement('li');
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.setAttribute('role', 'option');
+                b.className = 'block w-full border-b border-slate-100 px-3 py-2.5 text-left text-sm last:border-b-0 hover:bg-sky-50 focus:bg-sky-50 focus:outline-none';
+                const name = document.createElement('span');
+                name.className = 'block font-semibold text-slate-900';
+                name.textContent = c.name;
+                const meta = document.createElement('span');
+                meta.className = 'block text-xs text-slate-500';
+                meta.textContent = [c.phone, c.email].filter(Boolean).join(' · ');
+                b.appendChild(name); b.appendChild(meta);
+                b.addEventListener('click', () => choose(c));
+                li.appendChild(b);
+                customerResults.appendChild(li);
+            });
+            customerResults.classList.remove('hidden');
+        };
+        customerSearch.addEventListener('input', render);
+        customerSearch.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') { ev.preventDefault(); if (shown.length === 1) choose(shown[0]); }
+            if (ev.key === 'Escape') { hideList(); }
+        });
+        customerField.addEventListener('change', showSelected);
+        showSelected();
+    }
 
     function saveDraft() {
         if (!draftKey || !form) return;

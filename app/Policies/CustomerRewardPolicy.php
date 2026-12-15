@@ -40,6 +40,26 @@ class CustomerRewardPolicy
             && (int) $reward->recorded_by !== (int) $user->id;
     }
 
+    /** Resending a claim link: manage permission, an uncredited reward, under the resend limit. */
+    public function resendLink(User $user, CustomerReward $reward): bool
+    {
+        return $user->is_active
+            && $user->hasPermission(self::MANAGE_PERMISSION)
+            && in_array($reward->status, [
+                CustomerReward::STATUS_PENDING,
+                CustomerReward::STATUS_SENT,
+                CustomerReward::STATUS_EXPIRED,
+                CustomerReward::STATUS_FAILED,
+            ], true)
+            && $reward->events()->where('event_type', 'link_resent')->count() < \App\Actions\Rewards\ResendRewardLink::MAX_RESENDS;
+    }
+
+    /** Switching the rewards feature on or off is for a super admin only. */
+    public function switchFeature(User $user): bool
+    {
+        return $user->is_active && $user->roles()->where('slug', 'super-admin')->exists();
+    }
+
     public function manage(User $user): bool
     {
         return $user->is_active && $user->hasPermission(self::MANAGE_PERMISSION);

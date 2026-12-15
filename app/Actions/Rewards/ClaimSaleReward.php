@@ -12,6 +12,9 @@ class ClaimSaleReward
     /** Returns the claimed reward, or null when the link is not usable. */
     public function execute(string $token, string $network, string $product): ?CustomerReward
     {
+        // R5: re-evaluate the sale first so a returned sale cannot be claimed.
+        $this->recheck($token);
+
         return DB::transaction(function () use ($token, $network, $product): ?CustomerReward {
             $reward = CustomerReward::query()
                 ->where('claim_token_hash', hash('sha256', $token))
@@ -42,6 +45,24 @@ class ClaimSaleReward
 
             return $reward;
         });
+    }
+
+    /**
+     * Apply any returns made since the reward was created. Runs outside the claim
+     * transaction so locks are taken sale first, then reward (same order as everywhere else).
+     * A full return cancels the reward, so usable() fails afterwards; a partial return lowers it.
+     */
+    public function recheck(string $token): void
+    {
+        $probe = CustomerReward::query()
+            ->where('claim_token_hash', hash('sha256', $token))
+            ->first();
+
+        if (! $probe || ! self::usable($probe)) {
+            return;
+        }
+
+        app(EvaluateSaleReward::class)->execute((int) $probe->stock_sale_id);
     }
 
     public static function usable(CustomerReward $reward): bool

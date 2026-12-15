@@ -275,6 +275,57 @@ class StoreSalesController extends Controller
         return \App\Support\Pdf\LockedPdf::download($pdf, (string) $request->input('pdf_password'), 'sale-'.\Illuminate\Support\Str::slug($sale->sale_number).'-'.$generated->format('Ymd-His').'.pdf');
     }
 
+    /** Customer-safe receipt for one sale: plain download, no password. Independent of rewards. */
+    public function receiptPdf(Request $request, Store $store, StockSale $sale)
+    {
+        $this->authorizeStoreAccess($request, $store);
+        abort_unless((int) $sale->store_id === (int) $store->id, 404);
+
+        $generated = now(config('stores.timezone', 'Africa/Lagos'));
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('stores.sales.pdf.receipt', [
+            'store' => $store,
+            'r' => \App\Support\Stores\SaleReceipt::forSale($sale),
+            'generatedAt' => $generated->format('d M Y, h:i A'),
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf
+            ->download('receipt-'.\Illuminate\Support\Str::slug($sale->sale_number).'-'.$generated->format('Ymd-His').'.pdf')
+            ->header('Cache-Control', 'no-store, private');
+    }
+
+    /** Email the customer-safe receipt to the customer (and a copy to the coordinator). Independent of rewards. */
+    public function emailReceipt(Request $request, Store $store, StockSale $sale): \Illuminate\Http\RedirectResponse
+    {
+        $this->authorizeStoreOperatorAccess($request, $store);
+        abort_unless((int) $sale->store_id === (int) $store->id, 404);
+
+        $back = route('stores.sales.index', $store).'#sale-'.$sale->id;
+        $email = $request->input('email');
+
+        try {
+            $sent = app(\App\Actions\Stock\SendSaleReceipt::class)->execute(
+                $request->user(),
+                $store,
+                $sale,
+                is_string($email) ? $email : null
+            );
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return redirect()->to($back)
+                ->withErrors($e->errors())
+                ->withInput($request->only('email'))
+                ->with('receipt_dialog', 'receipt-email-'.$sale->id);
+        }
+
+        $message = 'Receipt for '.$sale->sale_number.' is being emailed to '.$sent['customer'].'.';
+
+        if ($sent['coordinator']) {
+            $message .= ' A copy is going to the store coordinator.';
+        }
+
+        return redirect()->to($back)->with('success', $message);
+    }
+
     public function payment(
         Request $request,
         Store $store,
