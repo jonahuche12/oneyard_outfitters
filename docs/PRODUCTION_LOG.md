@@ -8886,3 +8886,84 @@ grep -rn "data-open-dialog" resources/views/stores/pool/show.blade.php | head -3
 - Push: HTTPS remote with a personal access token as the password; credential never pasted in chat.
 - Not verified: browser checks; real WhatsApp send (Meta blocker 0.4, template sale_reward_v2 design pending); production .env.
 - Before deploy: restore REWARDS_CAP_PER_DAY=1 and REWARDS_CAP_PER_30_DAYS=5; set VTpass live keys only on the server; run migrate, RbacSeeder and rewards:seed-tiers; start queue worker; add schedule:run cron.
+
+### 2026-12-15 - REQUEST: sale form stock list ordered by last updated - SCOPE LOGGED (design only, reads requested)
+- User request: on the sale page, list the stocks properly by last updated, and apply the same order in the item options.
+- Default (unconfirmed): "last updated" = stock_levels.updated_at, newest first; applies to the stock list feeding the sale form item selects. Only the order changes; which items are listed, validation and RecordStockSale are unchanged. Sale drafts save item ids, so they are unaffected.
+- Reads requested: StoreSalesController::create, the item select and options in create.blade.php, timestamp columns on stock_levels and stock_items, any tests asserting option order. Also the R6c reads.
+- Pending: R6b-2 last test (scripts/r6b2_testfix.py result), manual Mailtrap send, R6c, D1, R2, R3b, R4; caps back to 1 and 5; Meta blocker 0.4; commit and push (stage by name; exclude a.out and scripts/build-release.sh).
+- Status: DESIGN ONLY. No code changed.
+
+### 2026-12-15 - Sale form: stock list ordered by last updated - SCRIPT SUPPLIED (not yet run or verified)
+- Reads (user-run): StoreSalesController::create ordered stock levels by stock_item_id; stock_levels has updated_at; the select options loop over $stockLevels; no existing test asserts option order. RecordStockSale reads only $validated, so extra request keys are ignored (settles the R6c risk).
+- Default applied (user did not specify): "last updated" = stock_levels.updated_at, newest first, higher id first on a tie. Only the order changes; which items are listed, prices, quantities and validation are unchanged.
+- scripts/sale_form_stock_order.py (backup /tmp/StoreSalesController.php.stockorder.bak): orderByDesc('updated_at') then orderByDesc('id'); tests/Feature/Stock/SaleFormStockOrderTest (3: order, an updated item moves to the top, tie-break). Prints the $stockLevels lines in the view so the JS options source can be confirmed. Results pending.
+- Limit: ordering follows stock_levels.updated_at; a stock operation that changes quantity without touching it would not move the item (check by restocking or selling in the browser).
+- Pending: R6b-2 last test (scripts/r6b2_testfix.py result), manual Mailtrap send, R6c, D1, R2, R3b, R4; caps back to 1 and 5; Meta blocker 0.4; commit and push.
+
+### 2026-12-15 - Rewards: CHANGE CONTROL - airtime vendor VTpass -> Flutterwave - DESIGN PRESENTED (awaiting approval)
+- Decision (user): customers' reward claims are delivered through Flutterwave; test keys saved in local .env (FLUTERWAVE_* spelling, one T, to be confirmed or renamed).
+- Plan: FlutterwaveAirtimeVendor behind the existing vendor interface, config block, AirtimeVendors registration, Http::fake mapping tests, read-only biller check command. VTpass class kept dormant. Never-rebuy rule, requery polling and number-on-record rule unchanged.
+- Flutterwave Bills API details UNCONFIRMED (endpoints, biller codes, status values, test-mode support, live IP rules); to be taken from the docs.
+- Risks: rewards with VTpass references need VTpass requery; float moves to the Flutterwave wallet; test mode may not simulate airtime.
+- Reads requested: interface, VendorResult, AirtimeVendors, VtpassAirtimeVendor, VendorReference, config/rewards.php, RequeryRewards, DeliverReward vendor call, VtpassAirtimeVendorTest, local reward statuses.
+- Status: DESIGN ONLY. No application code changed.
+### 2026-12-15 - Rewards: Flutterwave F1 - docs reviewed, mapping design presented (awaiting approval)
+- Reads received (user-run): AirtimeVendor (purchase, query), VendorResult (delivered, failed, unknown with code and details), AirtimeVendors (match on rewards.vendor; vtpass arm and production sandbox guard), VendorReference (Lagos YYYYMMDDHHmm prefix + OYR + id + random), VtpassAirtimeVendor, config/rewards.php (vendor, vtpass block), RequeryRewards and DeliverReward (vendor-agnostic). Local rewards by status: delivered 4, failed 1, pending 4, unknown 4. config('rewards.vendor') = vtpass. F0 env rename result not reported.
+- Flutterwave docs (developer.flutterwave.com): pay via POST /v3/billers/{biller_code}/items/{item_code}/payment (country, customer_id = phone, amount, optional reference); bearer secret key; status via GET /v3/bills/{reference}?verbose; pay response is pending first, final result by webhook or poll; payments come from the Flutterwave wallet; example MTN/9mobile/Airtel biller BIL099 item AT099 (examples only, Glo unknown).
+- UNCONFIRMED: status strings, whether status accepts our reference or only tx_ref, test-mode airtime support, error bodies, live IP rules.
+- Design: unclear = unknown (requery, never rebuy); 401/403 = failed plus admin alert; Reversed = failed plus review flag; not found = unknown for 10 minutes then failed; undocumented refusals map to unknown until real bodies are seen. VendorReference unchanged. VtpassAirtimeVendor stays dormant.
+- Plan: F2 read-only discovery script; F3 one sandbox probe; F4 vendor class, config, AirtimeVendors arm, tests, check command; F5 store tx_ref if needed; F6 go-live (funded wallet, low-balance alert, live key on server only, one live test).
+- Risk: 4 unknown local rewards carry VTpass references; dev data only.
+- Status: DESIGN ONLY. No application code changed.
+### 2026-12-15 - Rewards: Flutterwave F2 - read-only discovery script SUPPLIED (not yet run)
+- Decisions (user): mapping principle approved (unclear = unknown, never rebuy, Reversed flags for review); the 4 unknown local rewards (VTpass references, dev data) will be marked failed later through a review step; F3 may make one 100-naira sandbox purchase to a number supplied by the user (passed to the script as an argument, not pasted in chat).
+- scripts/flw_discover.py (stdlib only, GET only, key never printed, prints key mode TEST/LIVE): lists airtime billers and airtime items (biller_code, item_code, min, max, fee) from GET /v3/bills/AIRTIME/billers?country=NG and GET /v3/billers/{code}/items. Falls back to FLUTERWAVE_ old spelling if the F0 rename was not applied. Nothing is purchased.
+- Open questions to answer from the output: item and biller codes per network (Glo unknown), whether one item serves all networks (network picked by number prefix), minimum and maximum amounts.
+- Next: F3 sandbox probe script (one purchase, status lookups by our reference and by tx_ref, raw bodies with secrets masked), after the codes are known.
+- Status: SCRIPT SUPPLIED, NOT VERIFIED. No application code changed.
+### 2026-12-15 - Rewards: Flutterwave F2 - first discovery run: IP whitelisting required (user-run)
+- Output: key mode TEST. Airtime billers call returned HTTP 0 (URLError, likely transient local network/DNS, no Flutterwave reply). Items call for BIL099 returned HTTP 400 {"status":"error","message":"Please enable IP Whitelisting to access this service"}. Nothing purchased.
+- Finding: Flutterwave bill services require the caller's public IP to be whitelisted, including with test keys. Dev machine IP must be whitelisted now; production server needs a static whitelisted IP (add to F6 go-live checklist). A changing dev IP will cause the same error later.
+- Mapping addition (to build in F4): HTTP 400 with an IP-whitelisting message = failed ("server IP not whitelisted at Flutterwave") plus admin alert; no purchase was made. Other refusal bodies stay unknown until F3.
+- Actions (user): get public IP, whitelist it in the Flutterwave dashboard (test mode), rerun scripts/flw_discover.py and paste output.
+- Not verified: biller and item codes, Glo coverage, min/max amounts.
+- Status: BLOCKED ON USER ACTION. No application code changed.
+### 2026-12-15 - Rewards: Flutterwave F2 VERIFIED (discovery); F3 probe script SUPPLIED (not yet run)
+- F2 verified (user-run, key mode TEST): after IP whitelisting, airtime billers HTTP 200: MTN BIL099 / item AT099; Airtel BIL100 / AT100; Glo BIL102 / AT102 (AT133 also listed, purpose unknown); 9mobile BIL103 / AT103 (AT134 also listed, purpose unknown). Each network has its own biller. amount=0 on all items (free amount); min and max not returned. Earlier URLError was transient.
+- F3: scripts/flw_probe.py (stdlib only; refuses a non-TEST key; refuses without --yes; one purchase call, never retried; amount 50-500, default 100; JSON body country NG, customer_id local phone, amount, reference with Lagos YYYYMMDDHHmm prefix; then status lookups by our reference and by tx_ref at 0, 10 and 20 seconds with verbose=1; key and phone masked in all output; --query-only REF [TX_REF] mode; saves the reference to /tmp/flw_probe_last.json). Phone number supplied as a command-line argument, not in chat.
+- Questions it answers: pay response shape, whether status accepts our reference or only tx_ref, status strings, test-mode behaviour, refusal bodies.
+- Not built: application code, tests, .env.example (F4). F5 (store tx_ref) only if lookup by our reference fails. F6 go-live must include the production server's static IP whitelisted at Flutterwave and a funded wallet.
+- Deferred (user decision): mark the 4 unknown local rewards failed through a review step.
+- Status: SCRIPT SUPPLIED, NOT VERIFIED. No application code changed.
+
+### 2026-12-18 - Rewards: Flutterwave F3 probe run - wallet empty (user-run)
+- scripts/flw_probe.py run (key mode TEST, mtn BIL099/AT099, amount 100, one purchase attempt, reference 202612181948OYRPROBE8O7BZB). Purchase returned HTTP 400 {"status":"error","message":"Insufficient funds in your wallet","data":null}. Status lookups by our reference at 0, 10 and 20 seconds returned the same 400. No purchase was made.
+- Verified: key, IP whitelist and request shape are accepted (the call reached the wallet check).
+- Not learned: pay response shape, status strings, whether status accepts our reference or only tx_ref, test-mode airtime behaviour.
+- Mapping addition for F4: "Insufficient funds in your wallet" = failed (definitive refusal, no purchase) plus admin alert; matched on message text like the IP-whitelist 400.
+- Next: fund the test wallet (if the dashboard allows) and re-run the probe, or build F4 with conservative mapping (unclear = unknown, never rebuy). Awaiting user choice.
+- Status: F3 INCOMPLETE. No application code changed.
+### 2026-12-18 - Rewards: per-reward vendor tracking - SCRIPT SUPPLIED (not yet run or verified)
+- Decision (user): track the vendor used for each purchase so requery goes to the right vendor. Supersedes the reference-marker design (F/V after OYR), which is dropped; VendorReference and RewardReferenceTest unchanged.
+- Base URL fix verified earlier: FlutterwaveAirtimeVendorTest 17 passed / 35 assertions.
+- scripts/vendor_tracking.py (all-or-nothing, backups /tmp/*.vendortrack.bak): migration 2026_12_18_100000 adds customer_rewards.vendor (varchar 20, nullable) and backfills rows with a vendor_reference as vtpass; AirtimeVendors::activeName() and ::for($vendor) (legacy empty = vtpass; a container-bound vendor still wins; unconfigured vendor throws); DeliverReward records vendor when it creates a reference, keeps the recorded vendor when a reference exists, and buys through the recorded vendor; RequeryRewards, RetryRewardDelivery and ResendRewardLink query the recorded vendor inside their existing try/catch (a throw = unknown, never failed, so no rebuy); RewardVendorTrackingTest (4).
+- Not done: end-to-end routing tests using the reward fixtures (reads of DeliverRewardTest pending); funded Flutterwave probe; biller check command; F5; go-live.
+- Deploy: run migrate on every environment before the code.
+- Status: IMPLEMENTED, NOT VERIFIED.
+### 2026-12-18 - Rewards: vendor routing tests - SCRIPT SUPPLIED (not yet run or verified)
+- scripts/vendor_routing_tests.py (creates only; aborts if the file exists; php -l): tests/Feature/Rewards/RewardVendorRoutingTest (5) with no bound fake, Http::fake for both vendors: new purchase records and uses the active vendor; vtpass-recorded reward requeried at VTpass while config=flutterwave; flutterwave-recorded reward requeried at Flutterwave while config=vtpass; legacy reward (no vendor) goes to VTpass; unconfigured recorded vendor stays unknown with no HTTP call.
+- Not covered: RetryRewardDelivery and ResendRewardLink routing (signatures unseen).
+- No application code changed. Result pending.
+- Still open: funded Flutterwave probe (success path unconfirmed; keep REWARDS_VENDOR=vtpass), biller check command, F5, go-live; uncommitted F4, base URL fix, vendor tracking, tests, log.
+### 2026-12-18 - Rewards: vendor routing tests - VERIFIED (test level)
+- User-run: RewardVendorRoutingTest 5 passed / 15 assertions (no bound fake; Http::fake for both vendors). Verified: a new purchase records and uses the active vendor; a vtpass reward is requeried at VTpass while config=flutterwave and the reverse; a legacy reward (no vendor) goes to VTpass; an unconfigured recorded vendor stays unknown with no HTTP call.
+- Not covered: RetryRewardDelivery and ResendRewardLink routing tests.
+- Still unconfirmed: Flutterwave success path, status strings and lookup by our reference (F3 probe hit insufficient funds). Keep REWARDS_VENDOR=vtpass until the funded probe.
+- Uncommitted: F4 vendor class, base URL fix, vendor tracking, three test files, this log. Stage by name; exclude .env, scripts/, .bak, a.out.
+- Open: funded probe; biller check command; Retry/Resend routing tests; F5; go-live (static IP whitelisted, funded wallet, live key on server only); caps back to 1 and 5; Meta WhatsApp blocker 0.4; push (credential issue).
+### 2026-12-18 - Rewards: Flutterwave vendor, vendor tracking, routing tests - COMMIT PREPARED
+- Staged by name (12 files): FlutterwaveAirtimeVendor, AirtimeVendors, DeliverReward, RequeryRewards, RetryRewardDelivery, ResendRewardLink, config/rewards.php, .env.example, migration 2026_12_18_100000, FlutterwaveAirtimeVendorTest, RewardVendorTrackingTest, RewardVendorRoutingTest. Secret scan: only fake test strings (FLWSECK_TEST-abc, FLWSECK_TEST-x, FLWSECK-live); no real key.
+- Left out: a.out, docs/PRODUCTION_LOG.md (own commit), StoreSalesController.php and SaleFormStockOrderTest.php (sale form stock order; test result never reported).
+- Commit hash: record from git log.
+- Open: sale form stock order test result and commit; funded Flutterwave probe (keep REWARDS_VENDOR=vtpass until then); biller check command; Retry/Resend routing tests; F5; go-live; caps back to 1 and 5; Meta WhatsApp blocker 0.4; push (credential issue).
