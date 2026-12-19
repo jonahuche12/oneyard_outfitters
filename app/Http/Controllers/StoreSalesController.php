@@ -39,7 +39,8 @@ class StoreSalesController extends Controller
             ->where('quantity', '>', 0)
             ->with('item')
             ->whereHas('item')
-            ->orderBy('stock_item_id')
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
             ->get();
 
         $customers = Customer::query()
