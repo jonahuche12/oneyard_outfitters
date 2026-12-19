@@ -73,7 +73,7 @@ class ResendRewardLink
 
             if (filled($preview->vendor_reference)) {
                 try {
-                    $result = AirtimeVendors::make()->query((string) $preview->vendor_reference);
+                    $result = AirtimeVendors::for($preview->vendor)->query((string) $preview->vendor_reference);
                 } catch (Throwable $e) {
                     $result = VendorResult::unknown('Vendor query did not complete.');
                 }

@@ -19,8 +19,6 @@ class RequeryRewards
     /** Settles unknown and long-stuck delivering rewards. Returns how many were checked. */
     public function execute(): int
     {
-        $vendor = AirtimeVendors::make();
-
         $rewards = CustomerReward::query()
             ->whereNotNull('vendor_reference')
             ->where(function ($q): void {
@@ -30,11 +28,11 @@ class RequeryRewards
                             ->where('updated_at', '<', now()->subMinutes(10));
                     });
             })
-            ->get(['id', 'vendor_reference']);
+            ->get(['id', 'vendor_reference', 'vendor']);
 
         foreach ($rewards as $reward) {
             try {
-                $result = $vendor->query((string) $reward->vendor_reference);
+                $result = AirtimeVendors::for($reward->vendor)->query((string) $reward->vendor_reference);
             } catch (Throwable $e) {
                 $result = VendorResult::unknown('Vendor query did not complete.');
             }

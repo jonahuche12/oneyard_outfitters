@@ -17,7 +17,7 @@ class DeliverReward
     public function execute(int $rewardId): void
     {
         // Resolve first: a misconfigured vendor leaves the reward claimed.
-        $vendor = AirtimeVendors::make();
+        AirtimeVendors::make();
 
         $reward = DB::transaction(function () use ($rewardId): ?CustomerReward {
             $reward = CustomerReward::query()->lockForUpdate()->find($rewardId);
@@ -28,6 +28,9 @@ class DeliverReward
 
             $reward->forceFill([
                 'status' => CustomerReward::STATUS_DELIVERING,
+                'vendor' => $reward->vendor_reference
+                    ? ($reward->vendor ?: 'vtpass')
+                    : AirtimeVendors::activeName(),
                 'vendor_reference' => $reward->vendor_reference
                     ?: VendorReference::make((int) $reward->id),
             ])->save();
@@ -42,7 +45,7 @@ class DeliverReward
         }
 
         try {
-            $result = $vendor->purchase(
+            $result = AirtimeVendors::for($reward->vendor)->purchase(
                 (string) $reward->vendor_reference,
                 (string) $reward->network,
                 (string) $reward->phone,
