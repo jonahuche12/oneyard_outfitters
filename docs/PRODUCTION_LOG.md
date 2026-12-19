@@ -8967,3 +8967,9 @@ grep -rn "data-open-dialog" resources/views/stores/pool/show.blade.php | head -3
 - Left out: a.out, docs/PRODUCTION_LOG.md (own commit), StoreSalesController.php and SaleFormStockOrderTest.php (sale form stock order; test result never reported).
 - Commit hash: record from git log.
 - Open: sale form stock order test result and commit; funded Flutterwave probe (keep REWARDS_VENDOR=vtpass until then); biller check command; Retry/Resend routing tests; F5; go-live; caps back to 1 and 5; Meta WhatsApp blocker 0.4; push (credential issue).
+
+### 2026-12-18 - Commits confirmed; push attempted
+- Commits (user-run): 2da22ac Rewards Flutterwave vendor, vendor tracking, routing tests; ff1bae8 log; 595f9af sale form stock order (diff checked: only orderByDesc updated_at and id). RewardVendorRoutingTest 5 passed / 15 assertions; SaleFormStockOrderTest 3 passed / 6 assertions.
+- Working tree check (user-run): clean except a stray empty a.out (0 bytes), removed and never committed.
+- Not verified: browser check that restocking or selling moves an item to the top of the sale form.
+- Open: funded Flutterwave probe (keep REWARDS_VENDOR=vtpass until then); biller check command; Retry/Resend routing tests; F5; go-live (static IP whitelisted, funded wallet, live key on server only); caps back to 1 and 5; Meta WhatsApp blocker 0.4.
